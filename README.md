@@ -32,6 +32,10 @@
 - **Hybrid In-Process Plugin Engine**:
   - **Python (via Chaquopy)**: Write userbots, parsers, and quick automation scripts on the fly.
   - **Java / Kotlin (DEX)**: High-speed plugins with direct access to Telegram internal memory, TDLib/Mtproto methods, and UI hierarchy.
+- **🔴 Revolutionary `.nplug` Ecosystem & AI Code Auditor**:
+  - Tap any `.nplug` file in any chat to open the frosted glass installation sheet.
+  - Inspect plugin archive contents and source code on the fly.
+  - **Integrated AI Security Auditor** (bring your own OpenAI / DeepSeek / Gemini API key): One-click AI scanning of plugin source code before installation to detect token stealers, spyware, or malicious background queries.
 
 ### 🔴 Open Source & Copyleft
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. 
@@ -56,6 +60,10 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 - **Гибридный движок плагинов**:
   - **Python (через Chaquopy)**: Написание скриптов, быстрых юзерботов и триггеров на лету.
   - **Java / Kotlin (DEX)**: Полноценные производительные плагины, работающие прямо в памяти клиента с доступом к внутренним методам Telegram (`MessagesController`, сетевой стек, хуки интерфейса).
+- **🔴 Экосистема `.nplug` и встроенный ИИ-Аудитор Безопасности**:
+  - Нажатие на файл `.nplug` в чате открывает всплывающую стеклянную панель установки.
+  - Предпросмотр дерева файлов архива и исходного кода плагина.
+  - **ИИ-Аудит Кода** (подключение своего API-ключа ChatGPT / DeepSeek / Gemini): проверка плагина одной кнопкой перед установкой на предмет стилеров токенов, скрытых сетевых запросов и вредоносного кода!
 
 ### 🔴 Открытый код и Лицензия
 Проект распространяется под лицензией **GNU General Public License v3.0 (GPLv3)**.
