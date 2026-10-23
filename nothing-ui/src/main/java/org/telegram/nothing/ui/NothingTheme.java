@@ -1,0 +1,110 @@
+package org.telegram.nothing.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.view.View;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Core styling engine for NothingGram.
+ * Provides authentic Nothing OS typography, monochrome palettes, and liquid frosted glass effects.
+ */
+public class NothingTheme {
+
+    // --- Signature Nothing Colors ---
+    public static final int COLOR_AMOLED_BLACK = 0xFF000000;
+    public static final int COLOR_SURFACE_DARK = 0xFF121212;
+    public static final int COLOR_SURFACE_ELEVATED = 0xFF1C1C1E;
+    public static final int COLOR_GLASS_TINT = 0xCC1A1A1A;
+    public static final int COLOR_PURE_WHITE = 0xFFFFFFFF;
+    
+    // Official Nothing Red accent (used for recording, badges, active toggles)
+    public static final int COLOR_NOTHING_RED = 0xFFD71921;
+
+    // Secondary text & subtle borders
+    public static final int COLOR_TEXT_MUTED = 0xFF8E8E93;
+    public static final int COLOR_BORDER_SUBTLE = 0x22FFFFFF;
+
+    // --- Typefaces ---
+    private static Typeface ndotTypeface;
+    private static Typeface ntypeTypeface;
+    private static String agslShaderCode;
+
+    public static void init(Context context) {
+        try {
+            // Load NDot font if present in assets
+            ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/ndot57.ttf");
+        } catch (Exception ignored) {
+            ndotTypeface = Typeface.MONOSPACE; // Fallback
+        }
+
+        try {
+            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/ntype82.ttf");
+        } catch (Exception ignored) {
+            ntypeTypeface = Typeface.SANS_SERIF; // Fallback
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            loadAgslShader(context);
+        }
+    }
+
+    private static void loadAgslShader(Context context) {
+        try (InputStream is = context.getAssets().open("shaders/nothing_liquid_glass.agsl")) {
+            byte[] buffer = new byte[is.available()];
+            int read = is.read(buffer);
+            if (read > 0) {
+                agslShaderCode = new String(buffer, StandardCharsets.UTF_8);
+            }
+        } catch (Exception e) {
+            agslShaderCode = null;
+        }
+    }
+
+    public static Typeface getNdotFont() {
+        return ndotTypeface != null ? ndotTypeface : Typeface.MONOSPACE;
+    }
+
+    public static Typeface getNtypeFont() {
+        return ntypeTypeface != null ? ntypeTypeface : Typeface.SANS_SERIF;
+    }
+
+    /**
+     * Applies Nothing's frosted liquid glass with ripple/grain noise to a View.
+     */
+    public static void applyLiquidGlassEffect(View targetView, float blurRadius) {
+        if (targetView == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShaderCode != null) {
+            try {
+                // 1. Hardware blur
+                RenderEffect blurEffect = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
+                
+                // 2. Custom AGSL Shader with Nothing noise & monochrome tint
+                RuntimeShader shader = new RuntimeShader(agslShaderCode);
+                shader.setFloatUniform("noiseIntensity", 0.10f); // subtle ripple
+                shader.setFloatUniform("tintDim", 0.90f);
+                
+                RenderEffect shaderEffect = RenderEffect.createRuntimeShaderEffect(shader, "compositedContent");
+                RenderEffect combined = RenderEffect.createChainEffect(shaderEffect, blurEffect);
+
+                targetView.setRenderEffect(combined);
+                return;
+            } catch (Exception ignored) {}
+        }
+
+        // Fallback for Android 12 (API 31/32)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            RenderEffect blur = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
+            targetView.setRenderEffect(blur);
+            targetView.setBackgroundColor(COLOR_GLASS_TINT);
+        }
+    }
+}
