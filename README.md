@@ -7,6 +7,7 @@
 [English](#english) • [Русский](#русский)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-red.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![CI/CD Build](https://github.com/kaktus-nothing/NothingGram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kaktus-nothing/NothingGram/actions/workflows/build-apk.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android-black.svg?logo=android)](#tech-stack)
 [![Style](https://img.shields.io/badge/Style-Nothing_OS_%2B_Material_3-lightgrey.svg)](#features)
 
