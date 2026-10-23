@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "NothingGram"
 include ':nothing-ui'
 include ':nothing-hooks'
+include ':plugin-core'
