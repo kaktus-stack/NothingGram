@@ -39,14 +39,15 @@ public class NothingTheme {
 
     public static void init(Context context) {
         try {
-            // Load NDot font if present in assets
-            ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/ndot57.ttf");
+            // Load official Nothing NDot font
+            ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Ndot-55.otf");
         } catch (Exception ignored) {
             ndotTypeface = Typeface.MONOSPACE; // Fallback
         }
 
         try {
-            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/ntype82.ttf");
+            // Load official Nothing NType clean sans font
+            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
         } catch (Exception ignored) {
             ntypeTypeface = Typeface.SANS_SERIF; // Fallback
         }
