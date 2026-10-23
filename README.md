@@ -17,10 +17,10 @@
 <a name="english"></a>
 ## 🌐 English
 
-### ✦ Philosophy & Vision
+### 🔴 Philosophy & Vision
 **NothingGram** is an experimental open-source Telegram client for Android. It bridges the iconic, retro-futuristic dot-matrix visual identity of **Nothing OS** with modern **Material Design 3** expressiveness, accompanied by a developer-friendly in-process plugin architecture.
 
-### ✦ Key Highlights
+### 🔴 Key Highlights
 - **( NDOT ) Design Language**:
   - Signature typography (NDot / NType) for titles, counters, and metadata.
   - Frosted liquid glass (серое матовое стекло) with dynamic noise/grain AGSL shaders.
@@ -32,7 +32,7 @@
   - **Python (via Chaquopy)**: Write userbots, parsers, and quick automation scripts on the fly.
   - **Java / Kotlin (DEX)**: High-speed plugins with direct access to Telegram internal memory, TDLib/Mtproto methods, and UI hierarchy.
 
-### ✦ Open Source & Copyleft
+### 🔴 Open Source & Copyleft
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. 
 > If you fork or distribute modified versions of this software, you **must** keep your code free and open under the same license terms. Copyleft protects developer freedom!
 
@@ -41,10 +41,10 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 <a name="русский"></a>
 ## 🇷🇺 Русский
 
-### ✦ Философия и Концепция
+### 🔴 Философия и Концепция
 **NothingGram** — экспериментальный форк Telegram для Android с открытым исходным кодом. Он сочетает в себе узнаваемую точечную эстетику **Nothing OS**, выразительность **Material 3** и мощную гибридную систему плагинов с правами приложения.
 
-### ✦ Ключевые особенности
+### 🔴 Ключевые особенности
 - **Стиль Nothing OS**:
   - Фирменная типографика (шрифты NDot / NType) в заголовках, таймкодах и счетчиках.
   - Полупрозрачное «жидкое» матовое стекло (frosted glass) с характерной рябью/шумом на базе нативных AGSL шейдеров.
@@ -56,7 +56,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
   - **Python (через Chaquopy)**: Написание скриптов, быстрых юзерботов и триггеров на лету.
   - **Java / Kotlin (DEX)**: Полноценные производительные плагины, работающие прямо в памяти клиента с доступом к внутренним методам Telegram (`MessagesController`, сетевой стек, хуки интерфейса).
 
-### ✦ Открытый код и Лицензия
+### 🔴 Открытый код и Лицензия
 Проект распространяется под лицензией **GNU General Public License v3.0 (GPLv3)**.
 > **Берите, пользуйтесь и форкайте на здоровье, но держите свой код открытым!** Любые форки и модификации обязаны публиковать свои исходники под этой же свободной лицензией.
 
