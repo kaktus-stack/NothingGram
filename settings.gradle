@@ -16,6 +16,9 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NothingGram"
+include ':TMessagesProj'
 include ':nothing-ui'
 include ':nothing-hooks'
 include ':plugin-core'
+include ':TMessagesProj_Modules:media'
+include ':TMessagesProj_Modules:media3'
