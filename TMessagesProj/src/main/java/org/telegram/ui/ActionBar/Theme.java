@@ -4085,6 +4085,8 @@ public class Theme {
         );
         themes.add(themeInfo);
         themesDict.put("AMOLED", themeInfo);
+        defaultTheme = themeInfo;
+        currentDayTheme = themeInfo;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             themeInfo = new ThemeInfo();
@@ -4169,15 +4171,16 @@ public class Theme {
             final ThemeInfo themeDarkBlue = themesDict.get("Night");
 
             String theme = preferences.getString("theme", null);
-            if ("NekoX".equals(theme)) {
-                theme = "Blue";
+            if (theme == null || "Blue".equals(theme) || "Default".equals(theme) || "NekoX".equals(theme)) {
+                theme = "AMOLED";
                 preferences.edit().putString("theme", theme).apply();
             }
             if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Blue");
+                applyingTheme = themesDict.get("AMOLED");
+                if (applyingTheme == null) applyingTheme = themesDict.get("Blue");
                 applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
             } else if ("Dark".equals(theme)) {
-                applyingTheme = themeDarkBlue;
+                applyingTheme = themesDict.get("AMOLED") != null ? themesDict.get("AMOLED") : themeDarkBlue;
                 applyingTheme.currentAccentId = 9;
             } else if (theme != null) {
                 applyingTheme = themesDict.get(theme);
@@ -4187,19 +4190,30 @@ public class Theme {
                     editor.commit();
                 }
             }
+            if (applyingTheme == null) {
+                applyingTheme = themesDict.get("AMOLED");
+            }
 
             theme = preferences.getString("nighttheme", null);
+            if (theme == null || "Blue".equals(theme) || "Default".equals(theme) || "NekoX".equals(theme)) {
+                theme = "AMOLED";
+                preferences.edit().putString("nighttheme", theme).apply();
+            }
             if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Blue");
+                applyingTheme = themesDict.get("AMOLED");
+                if (applyingTheme == null) applyingTheme = themesDict.get("Blue");
                 applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
             } else if ("Dark".equals(theme)) {
-                currentNightTheme = themeDarkBlue;
-                themeDarkBlue.currentAccentId = 9;
+                currentNightTheme = themesDict.get("AMOLED") != null ? themesDict.get("AMOLED") : themeDarkBlue;
+                if (currentNightTheme != null) currentNightTheme.currentAccentId = 9;
             } else if (theme != null) {
                 ThemeInfo t = themesDict.get(theme);
                 if (t != null) {
                     currentNightTheme = t;
                 }
+            }
+            if (currentNightTheme == null) {
+                currentNightTheme = themesDict.get("AMOLED");
             }
 
             if (currentNightTheme != null && !themeConfig.contains("lastDarkTheme")) {
@@ -6212,6 +6226,31 @@ public class Theme {
         return hsv[1] > .02f ? adaptHue(baseColor, bubbleColor) : baseColor;
     }
 
+    private static void applyNothingThemeOverrides(SparseIntArray colors, boolean isDark) {
+        if (colors == null) return;
+        final int nothingRed = org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+        colors.put(key_chats_unreadCounter, nothingRed);
+        colors.put(key_chats_unreadCounterText, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_chats_actionBackground, nothingRed);
+        colors.put(key_chats_actionIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_switchTrackChecked, nothingRed);
+        colors.put(key_featuredStickers_addButton, nothingRed);
+        colors.put(key_dialogRadioBackgroundChecked, nothingRed);
+        colors.put(key_radioBackgroundChecked, nothingRed);
+        colors.put(key_chat_outSentCheck, nothingRed);
+        colors.put(key_chat_outSentCheckRead, nothingRed);
+
+        if (isDark) {
+            colors.put(key_windowBackgroundWhite, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
+            colors.put(key_windowBackgroundGray, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
+            colors.put(key_actionBarDefault, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
+            colors.put(key_actionBarDefaultTitle, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_actionBarDefaultIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_chat_outBubble, org.telegram.nothing.ui.NothingTheme.COLOR_SURFACE_ELEVATED);
+            colors.put(key_chat_inBubble, org.telegram.nothing.ui.NothingTheme.COLOR_SURFACE_DARK);
+        }
+    }
+
     public static void refreshThemeColors() {
         refreshThemeColors(false, false);
     }
@@ -6225,6 +6264,7 @@ public class Theme {
         }
         applyCalculatedTableColors(currentColorsNoAccent, currentColors, currentTheme.isDark());
         applyCalculatedArticleCodeColors(currentColorsNoAccent, currentColors, currentTheme.isDark());
+        applyNothingThemeOverrides(currentColors, currentTheme != null && currentTheme.isDark());
         if (!messages) {
             boolean async = !(LaunchActivity.getLastFragment() instanceof ChatActivity);
             reloadWallpaper(async);
@@ -7942,9 +7982,9 @@ public class Theme {
     public static void createCommonDialogResources(Context context) {
         if (dialogs_countTextPaint == null) {
             dialogs_countTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_countTextPaint.setTypeface(AndroidUtilities.bold());
+            dialogs_countTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_countTextPaint2 = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_countTextPaint2.setTypeface(AndroidUtilities.bold());
+            dialogs_countTextPaint2.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_countPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dialogs_onlineCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dialogs_tagPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

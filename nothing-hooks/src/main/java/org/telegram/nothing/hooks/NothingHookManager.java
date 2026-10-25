@@ -55,7 +55,6 @@ public class NothingHookManager {
      */
     public static void onActionBarAttached(View actionBarView) {
         if (actionBarView == null) return;
-        // Apply liquid frosted glass with subtle ripple noise
-        NothingTheme.applyLiquidGlassEffect(actionBarView, 35.0f);
+        // In NothingGram, ActionBars maintain clean typography and AMOLED black background
     }
 }

@@ -90,22 +90,28 @@ public class NothingTheme {
                 
                 // 2. Custom AGSL Shader with Nothing noise & monochrome tint
                 RuntimeShader shader = new RuntimeShader(agslShaderCode);
-                shader.setFloatUniform("noiseIntensity", 0.10f); // subtle ripple
+                float w = targetView.getWidth() > 0 ? (float) targetView.getWidth() : 1080f;
+                float h = targetView.getHeight() > 0 ? (float) targetView.getHeight() : 200f;
+                shader.setFloatUniform("size", w, h);
+                shader.setFloatUniform("noiseIntensity", 0.08f);
                 shader.setFloatUniform("tintDim", 0.90f);
+                shader.setFloatUniform("time", 0.0f);
                 
                 RenderEffect shaderEffect = RenderEffect.createRuntimeShaderEffect(shader, "compositedContent");
                 RenderEffect combined = RenderEffect.createChainEffect(shaderEffect, blurEffect);
 
                 targetView.setRenderEffect(combined);
                 return;
-            } catch (Exception ignored) {}
+            } catch (Throwable ignored) {}
         }
 
-        // Fallback for Android 12 (API 31/32)
+        // Fallback for hardware blur
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            RenderEffect blur = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
-            targetView.setRenderEffect(blur);
-            targetView.setBackgroundColor(COLOR_GLASS_TINT);
+            try {
+                RenderEffect blur = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
+                targetView.setRenderEffect(blur);
+                targetView.setBackgroundColor(COLOR_GLASS_TINT);
+            } catch (Throwable ignored) {}
         }
     }
 }
