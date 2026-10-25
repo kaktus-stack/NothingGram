@@ -77,8 +77,6 @@ import androidx.media3.datasource.DataSpec;
 import androidx.media3.exoplayer.upstream.DefaultAllocator;
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
 import androidx.media3.datasource.TransferListener;
-import androidx.media3.exoplayer.video.SurfaceNotValidException;
-import androidx.media3.common.VideoListener;
 import androidx.media3.common.VideoSize;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -117,7 +115,7 @@ import xyz.nextalone.nagram.NaConfig;
 
 @SuppressLint("NewApi")
 @OptIn(markerClass = UnstableApi.class)
-public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsListener, NotificationCenter.NotificationCenterDelegate {
+public class VideoPlayer implements Player.Listener, AnalyticsListener, NotificationCenter.NotificationCenterDelegate {
 
     private static int lastPlayerId = 0;
     public final int playerId = lastPlayerId++;
@@ -327,7 +325,6 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
             player.addAnalyticsListener(this);
             player.addListener(this);
-            player.addVideoListener(this);
             if (textureView != null) {
                 player.setVideoTextureView(textureView);
             } else if (surface != null) {
@@ -700,12 +697,20 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     public TLRPC.Document getCurrentDocument() {
         if (player == null) return null;
         final Format format = player.getVideoFormat();
-        if (format == null || format.documentId == 0)
+        if (format == null)
             return null;
+        long docId = 0;
+        try {
+            if (format.id != null) {
+                docId = Long.parseLong(format.id);
+            }
+        } catch (Throwable ignore) {}
         if (videoQualities != null) {
             for (Quality q : videoQualities) {
                 for (VideoUri u : q.uris) {
-                    if (u.docId == format.documentId)
+                    if (docId != 0 && u.docId == docId)
+                        return u.document;
+                    if (format.width != Format.NO_VALUE && format.height != Format.NO_VALUE && u.width == format.width && u.height == format.height)
                         return u.document;
                 }
             }
@@ -1126,8 +1131,12 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             final int count = MediaCodecList.getCodecCount();
             for (int i = 0; i < count; i++) {
                 final MediaCodecInfo info = MediaCodecList.getCodecInfoAt(i);
-                if (info.isEncoder()) continue;
-                if (!MediaCodecUtil.isHardwareAccelerated(info, mime)) continue;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    if (!info.isHardwareAccelerated()) continue;
+                } else {
+                    String name = info.getName().toLowerCase();
+                    if (name.startsWith("omx.google.") || name.startsWith("omx.ffmpeg.") || name.contains(".sw.") || name.startsWith("c2.android.")) continue;
+                }
                 final String[] supportedTypes = info.getSupportedTypes();
                 for (int j = 0; j < supportedTypes.length; ++j) {
                     if (supportedTypes[j].equalsIgnoreCase(mime)) {
@@ -1466,7 +1475,6 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             player = null;
             exoPlayer.removeAnalyticsListener(this);
             exoPlayer.removeListener(this);
-            exoPlayer.removeVideoListener(this);
             exoPlayer.stop();
             AndroidUtilities.runOnUIThread(exoPlayer::release, delay);
         }
@@ -1918,7 +1926,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
                     return;
                 }
             }
-            if (textureView != null && (!triedReinit && cause instanceof MediaCodecRenderer.DecoderInitializationException || cause instanceof SurfaceNotValidException)) {
+            if (textureView != null && (!triedReinit && cause instanceof MediaCodecRenderer.DecoderInitializationException || (cause != null && "SurfaceNotValidException".equals(cause.getClass().getSimpleName())))) {
                 triedReinit = true;
                 if (player != null) {
                     ViewGroup parent = (ViewGroup) textureView.getParent();
@@ -1978,12 +1986,10 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
         delegate.onRenderedFirstFrame();
     }
 
-    @Override
     public boolean onSurfaceDestroyed(SurfaceTexture surfaceTexture) {
         return delegate.onSurfaceDestroyed(surfaceTexture);
     }
 
-    @Override
     public void onSurfaceTextureUpdated(SurfaceTexture surfaceTexture) {
         delegate.onSurfaceTextureUpdated(surfaceTexture);
     }
@@ -2179,7 +2185,9 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             hdrInfo = new StoryEntry.HDRInfo();
         }
         try {
-            MediaFormat mediaFormat = ((MediaCodecRenderer) player.getRenderer(0)).getCodecOutputMediaFormat();
+            java.lang.reflect.Method m = MediaCodecRenderer.class.getDeclaredMethod("getCodecOutputMediaFormat");
+            m.setAccessible(true);
+            MediaFormat mediaFormat = (MediaFormat) m.invoke(player.getRenderer(0));
             ByteBuffer byteBuffer = mediaFormat.getByteBuffer(MediaFormat.KEY_HDR_STATIC_INFO);
             byteBuffer.order(ByteOrder.LITTLE_ENDIAN);
             if (byteBuffer.get() == 0) {
@@ -2206,11 +2214,6 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     public void setWorkerQueue(DispatchQueue dispatchQueue) {
         workerQueue = dispatchQueue;
-        if (dispatchQueue != null) {
-            player.setWorkerQueue(dispatchQueue::postRunnable);
-        } else {
-            player.setWorkerQueue(null);
-        }
     }
 
     public void setIsStory() {

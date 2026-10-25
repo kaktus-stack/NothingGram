@@ -3,6 +3,7 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        maven { url 'https://chaquo.com/maven' }
     }
 }
 
@@ -12,6 +13,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url 'https://jitpack.io' }
+        maven { url 'https://chaquo.com/maven' }
     }
 }
 
@@ -20,5 +22,3 @@ include ':TMessagesProj'
 include ':nothing-ui'
 include ':nothing-hooks'
 include ':plugin-core'
-include ':TMessagesProj_Modules:media'
-include ':TMessagesProj_Modules:media3'

@@ -134,9 +134,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                 checkCloseButtonVisible();
             }
         });
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            editText.setLocalePreferredLineHeightForMinimumUsed(false);
-        }
         addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 0, 0, 0));
 
         searchIcon = new ImageView(context);

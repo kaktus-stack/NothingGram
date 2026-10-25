@@ -725,9 +725,6 @@ public class InviteContactsActivity extends BaseFragment implements Notification
                     }
                 }
             });
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                editText.setLocalePreferredLineHeightForMinimumUsed(false);
-            }
             editText.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
             editText.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
             addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, 0, 0, 0));

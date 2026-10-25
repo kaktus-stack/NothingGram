@@ -176,14 +176,7 @@ class PipActivityHandler implements IPipActivityHandler {
     @Override
     public void onPictureInPictureUiStateChanged(@NonNull PictureInPictureUiState pipState) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                Log.i(PipUtils.TAG, "[Activity] onPictureInPictureUiStateChanged " + pipState.isStashed() + " " + pipState.isTransitioningToPip());
-                if (pipState.isTransitioningToPip() && hasContentForPictureInPictureMode()) {
-                    dispatchStartEnterPip();
-                }
-            } else {
-                Log.i(PipUtils.TAG, "[Activity] onPictureInPictureUiStateChanged " + pipState.isStashed());
-            }
+            Log.i(PipUtils.TAG, "[Activity] onPictureInPictureUiStateChanged " + pipState.isStashed());
 
             final boolean stashed = pipState.isStashed();
             if (isInPictureInPictureStash != stashed) {

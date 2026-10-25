@@ -5417,7 +5417,7 @@ public class AndroidUtilities {
             final View decorView = window.getDecorView();
             changeSetSystemUiVisibility(decorView, View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR, enable);
 
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            if (Build.VERSION.SDK_INT < 35) {
                 final int statusBarColor = Color.TRANSPARENT;
                 if (window.getStatusBarColor() != statusBarColor) {
                     window.setStatusBarColor(statusBarColor);

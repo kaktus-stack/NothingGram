@@ -1,14 +1,20 @@
 package app.exteraless.plugins.menus;
 
-import java.util.ArrayList;
+import android.widget.LinearLayout;
+import java.util.Collections;
+import java.util.List;
+import app.exteraless.drawer.MainMenuHelper;
+import app.exteraless.plugins.MenuItemRecord;
+import org.telegram.ui.ActionBar.BaseFragment;
 
 public class MenuInjector {
 
     public static class SwipeBackMenu {
         public void dismiss() {}
+        public void refresh() {}
     }
 
-    public static SwipeBackMenu attachSwipeBackMenu(Object parent, MenuItemRecord.MenuType type) {
+    public static SwipeBackMenu attachSwipeBackMenu(Object parent, MenuItemRecord.MenuType type, Object... rest) {
         return null;
     }
 
@@ -21,4 +27,10 @@ public class MenuInjector {
     public static void fillMessageMenu(Object... args) {}
 
     public static void appendMainMenuItems(Object... args) {}
+
+    public static List<MainMenuHelper.MenuItemInfo> mainMenuItems(int currentAccount, BaseFragment fragment) {
+        return Collections.emptyList();
+    }
+
+    public static void appendDrawerItems(LinearLayout container, int currentAccount, Runnable onItemClick) {}
 }

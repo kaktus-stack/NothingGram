@@ -1559,8 +1559,10 @@ extern "C" int ffmpegOnJNILoad(JavaVM *vm, JNIEnv *env) {
             env->FindClass(
                     "androidx/media3/decoder/ffmpeg/FfmpegAudioDecoder");
     if (!clazz) {
-        LOGE("JNI_OnLoad: FindClass failed");
-        return -1;
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return JNI_TRUE;
     }
 
     growOutputBufferMethod =
@@ -1570,8 +1572,10 @@ extern "C" int ffmpegOnJNILoad(JavaVM *vm, JNIEnv *env) {
                     "(Landroidx/media3/decoder/"
                     "SimpleDecoderOutputBuffer;I)Ljava/nio/ByteBuffer;");
     if (!growOutputBufferMethod) {
-        LOGE("JNI_OnLoad: GetMethodID failed");
-        return -1;
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return JNI_TRUE;
     }
 
     static const JNINativeMethod kFfmpegAudioDecoderMethods[] = {
@@ -1596,16 +1600,20 @@ extern "C" int ffmpegOnJNILoad(JavaVM *vm, JNIEnv *env) {
             kFfmpegAudioDecoderMethods,
             sizeof(kFfmpegAudioDecoderMethods) /
             sizeof(kFfmpegAudioDecoderMethods[0])) < 0) {
-        LOGE("JNI_OnLoad: RegisterNatives failed for FfmpegAudioDecoder");
-        return -1;
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return JNI_TRUE;
     }
 
     jclass libraryClazz =
             env->FindClass(
                     "androidx/media3/decoder/ffmpeg/FfmpegLibrary");
     if (!libraryClazz) {
-        LOGE("JNI_OnLoad: FindClass failed for FfmpegLibrary");
-        return -1;
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return JNI_TRUE;
     }
 
     static const JNINativeMethod kFfmpegLibraryMethods[] = {
@@ -1624,8 +1632,10 @@ extern "C" int ffmpegOnJNILoad(JavaVM *vm, JNIEnv *env) {
             kFfmpegLibraryMethods,
             sizeof(kFfmpegLibraryMethods) /
             sizeof(kFfmpegLibraryMethods[0])) < 0) {
-        LOGE("JNI_OnLoad: RegisterNatives failed for FfmpegLibrary");
-        return -1;
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return JNI_TRUE;
     }
 
     return JNI_TRUE;

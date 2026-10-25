@@ -121,7 +121,7 @@ object DeepLTranslator : Translator {
 
         val responseBodyString = response.use {
             val bodyString = try {
-                it.body.string()
+                it.body!!.string()
             } catch (e: IOException) {
                 error("DeepL API response reading failed: ${e.message}")
             }

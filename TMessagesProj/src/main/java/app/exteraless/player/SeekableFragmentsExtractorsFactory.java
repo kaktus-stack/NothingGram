@@ -39,24 +39,6 @@ public final class SeekableFragmentsExtractorsFactory implements ExtractorsFacto
         return wrap(delegate.createExtractors(uri, responseHeaders));
     }
 
-    @Override
-    public ExtractorsFactory experimentalSetTextTrackTranscodingEnabled(boolean textTrackTranscodingEnabled) {
-        delegate.experimentalSetTextTrackTranscodingEnabled(textTrackTranscodingEnabled);
-        return this;
-    }
-
-    @Override
-    public ExtractorsFactory setSubtitleParserFactory(SubtitleParser.Factory subtitleParserFactory) {
-        delegate.setSubtitleParserFactory(subtitleParserFactory);
-        return this;
-    }
-
-    @Override
-    public ExtractorsFactory experimentalSetCodecsToParseWithinGopSampleDependencies(int codecsToParseWithinGopSampleDependencies) {
-        delegate.experimentalSetCodecsToParseWithinGopSampleDependencies(codecsToParseWithinGopSampleDependencies);
-        return this;
-    }
-
     private static Extractor[] wrap(Extractor[] extractors) {
         for (int i = 0; i < extractors.length; i++) {
             if (extractors[i].getUnderlyingImplementation() instanceof FragmentedMp4Extractor) {

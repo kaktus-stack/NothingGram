@@ -24,8 +24,6 @@ import java.util.Map;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-import app.exteraless.plugins.PythonPluginsEngine;
-
 public final class PluginToggleTrace {
 
     private static final long SLOW_MS = 250;
@@ -271,17 +269,6 @@ public final class PluginToggleTrace {
     }
 
     private static String pythonStacks() {
-        final FutureTask<String> task = new FutureTask<>(() -> PythonPluginsEngine.getInstance().debugPythonStacks());
-        final Thread thread = new Thread(task, "plugin-toggle-pystacks");
-        thread.setDaemon(true);
-        thread.start();
-        try {
-            final String stacks = task.get(PYTHON_STACKS_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            return stacks == null ? "      unavailable\n" : stacks;
-        } catch (java.util.concurrent.TimeoutException e) {
-            return String.format(Locale.US, "      no GIL within %d ms: some thread holds it without releasing\n", PYTHON_STACKS_TIMEOUT_MS);
-        } catch (Exception e) {
-            return "      failed: " + e + "\n";
-        }
+        return "      unavailable\n";
     }
 }

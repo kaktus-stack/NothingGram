@@ -35,3 +35,7 @@ venv/
 *.jks
 *.keystore
 signing.properties
+
+.cxx/
+*.apk
+

@@ -141,7 +141,7 @@ object DnsFactory {
                                         throw CustomException("HTTP ${response.code} from $provider")
                                     }
 
-                                    val responseBody = response.body.bytes()
+                                    val responseBody = response.body!!.bytes()
                                     val resultMessage = Message(responseBody)
                                     val rcode = resultMessage.header.rcode
                                     if (rcode != Rcode.NOERROR && rcode != Rcode.NXDOMAIN && rcode != Rcode.NXRRSET) {
@@ -266,7 +266,7 @@ object DnsFactory {
                                     throw CustomException("HTTP ${response.code} from $provider")
                                 }
 
-                                val responseBody = response.body.bytes()
+                                val responseBody = response.body!!.bytes()
                                 val resultMessage = Message(responseBody)
                                 val rcode = resultMessage.header.rcode
                                 if (rcode != Rcode.NOERROR && rcode != Rcode.NXDOMAIN && rcode != Rcode.NXRRSET) {

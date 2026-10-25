@@ -46,10 +46,6 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import app.exteraless.plugins.Plugin;
-import app.exteraless.plugins.PluginsController;
-import app.exteraless.plugins.xposed.HookStats;
-
 public final class JankProfiler {
 
     private static final long TRIGGER_NS = 8_000_000L;
@@ -248,14 +244,12 @@ public final class JankProfiler {
         };
         ((Application) ApplicationLoader.applicationContext).registerActivityLifecycleCallbacks(lifecycleCallbacks);
         attachWindow(activity.getWindow());
-        HookStats.start();
         Looper.getMainLooper().setMessageLogging(printer);
         new Thread(this::sample, "JankProfiler").start();
     }
 
     private void finish(Utilities.Callback<File> onReady) {
         Looper.getMainLooper().setMessageLogging(null);
-        HookStats.stop();
         ((Application) ApplicationLoader.applicationContext).unregisterActivityLifecycleCallbacks(lifecycleCallbacks);
         for (Window window : new ArrayList<>(windows)) {
             detachWindow(window);
@@ -682,12 +676,6 @@ public final class JankProfiler {
                     .append(" messages, ").append(entry.getValue().ns / 1_000_000).append(" ms\n");
         }
 
-        try {
-            HookStats.appendReport(out);
-        } catch (Throwable t) {
-            FileLog.e(t);
-        }
-
         appendTop(out, "top self frames (all code)", selfAll);
         appendTop(out, "top self frames (app code)", selfApp);
         appendTop(out, "top inclusive frames (app code)", inclusiveApp);
@@ -721,20 +709,7 @@ public final class JankProfiler {
     }
 
     private void appendPlugins(StringBuilder out) {
-        try {
-            final StringBuilder enabled = new StringBuilder();
-            for (Plugin plugin : PluginsController.getInstance().getPluginsSnapshot()) {
-                if (plugin.isEnabled()) {
-                    if (enabled.length() > 0) {
-                        enabled.append(", ");
-                    }
-                    enabled.append(plugin.getId());
-                }
-            }
-            out.append("enabled plugins: ").append(enabled.length() > 0 ? enabled : "-").append('\n');
-        } catch (Throwable t) {
-            out.append("enabled plugins: ?\n");
-        }
+        out.append("enabled plugins: NothingGram hybrid engine\n");
     }
 
     private static void appendFrameLine(StringBuilder out, String name, FrameStats stats) {

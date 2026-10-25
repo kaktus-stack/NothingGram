@@ -15,7 +15,7 @@ public class LauncherIconController {
             }
         }
 
-        setIcon(LauncherIcon.EXTERALESS);
+        setIcon(LauncherIcon.NOTHING);
     }
 
     public static boolean isEnabled(LauncherIcon icon) {
@@ -25,7 +25,7 @@ public class LauncherIconController {
         // именно она стоит у <application> в манифесте, и переключатель должен
         // показывать выбранным то, что человек видит на рабочем столе.
         return i == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.EXTERALESS;
+                || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.NOTHING;
     }
 
     public static void setIcon(LauncherIcon icon) {

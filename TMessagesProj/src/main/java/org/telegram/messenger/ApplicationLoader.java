@@ -307,7 +307,10 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             app.exteraless.debug.EnergyProfiler.resumeIfEnabled(applicationContext);
         }
         SharedPrefsHelper.init(applicationContext);
-        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(AndroidUtil.shouldEnableCrashlytics());
+        try {
+            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(AndroidUtil.shouldEnableCrashlytics());
+        } catch (Throwable ignore) {
+        }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
             MessagesController.getInstance(a);
@@ -907,21 +910,22 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
     }
 
     private void installCrashReportFilter() {
-        Thread.UncaughtExceptionHandler crashlyticsHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.UncaughtExceptionHandler defaultHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            app.exteraless.plugins.PluginsWatchdog.onUncaughtException(error);
-            app.exteraless.crash.CrashLog.record(thread, error);
-            if (AndroidUtil.shouldReportCrashToCrashlytics(error)) {
-                if (crashlyticsHandler != null) {
-                    crashlyticsHandler.uncaughtException(thread, error);
-                    return;
-                }
-            } else if (systemUncaughtExceptionHandler != null) {
-                systemUncaughtExceptionHandler.uncaughtException(thread, error);
-                return;
+            Log.e("NothingGram", "CRASH in thread " + (thread != null ? thread.getName() : "unknown"), error);
+            try {
+                app.exteraless.plugins.PluginsWatchdog.onUncaughtException(error);
+                app.exteraless.crash.CrashLog.record(thread, error);
+            } catch (Throwable ignored) {
             }
-            Process.killProcess(Process.myPid());
-            System.exit(10);
+            if (systemUncaughtExceptionHandler != null) {
+                systemUncaughtExceptionHandler.uncaughtException(thread, error);
+            } else if (defaultHandler != null) {
+                defaultHandler.uncaughtException(thread, error);
+            } else {
+                Process.killProcess(Process.myPid());
+                System.exit(10);
+            }
         });
     }
 }

@@ -15,6 +15,10 @@ public class IntentsDispatcher {
         return null;
     }
 
+    public static Map<String, Object> buildIntentContext(Object intent, int account, boolean flag) {
+        return null;
+    }
+
     public static boolean dispatchBefore(Map<String, Object> context) {
         return false;
     }

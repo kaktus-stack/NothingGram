@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.exteraless.OpenExteraConfig;
+import app.exteraless.plugins.Plugin;
 import app.exteraless.appearance.AppearanceConfig;
 import app.exteraless.chats.ChatsConfig;
 import app.exteraless.drawer.MainMenuItem;

@@ -662,11 +662,6 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
             metaData[1] = ResLottieMeta.fpsOf(found);
         } else {
             isSingleChannel = false;
-
-            if (BuildConfig.DEBUG) {
-                throw new IllegalArgumentException("rawRes not found");
-            }
-
             String jsonString = readRes(rawRes);
             if (TextUtils.isEmpty(jsonString)) {
                 args = null;

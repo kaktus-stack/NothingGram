@@ -90,7 +90,7 @@ object TranSmartTranslator : Translator {
 
         try {
             val responseString = httpClient.newCall(request).await().use { response ->
-                val bodyString = response.body.string()
+                val bodyString = response.body!!.string()
                 if (!response.isSuccessful) {
                     error("HTTP ${response.code} : $bodyString")
                 }

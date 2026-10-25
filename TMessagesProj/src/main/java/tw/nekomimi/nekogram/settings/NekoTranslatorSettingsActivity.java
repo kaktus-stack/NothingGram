@@ -1118,34 +1118,33 @@ public class NekoTranslatorSettingsActivity extends BaseNekoXSettingsActivity {
                 boolean divider = position < items.size() - 1;
                 String query = currentQuery[0];
                 int highlightColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4, resourcesProvider);
-                switch (holder.itemView) {
-                    case TextSettingsCell cell -> {
-                        boolean enabled = isSelectableModelItem(item, forceEnabledModels);
-                        cell.setTextColor(Theme.getColor(enabled ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-                        cell.setTextValueColor(Theme.getColor(enabled ? Theme.key_windowBackgroundWhiteValueText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-                        cell.setEnabled(enabled);
-                        if (item.type == MODEL_ITEM_TYPE_DEFAULT) {
-                            CharSequence text = formatModelNameForList(item.text);
-                            if (enabled) {
-                                text = highlightQueryInText(text, query, highlightColor);
-                            }
-                            cell.setTextAndValue(text, item.value, divider);
-                            cell.setIcon(0);
-                        } else if (item.type == MODEL_ITEM_TYPE_LOADING) {
-                            cell.setText(item.text, divider);
-                            cell.setIcon(0);
-                        } else if (item.type == MODEL_ITEM_TYPE_MODEL) {
-                            CharSequence text = enabled ? highlightQueryInText(item.text, query, highlightColor) : item.text;
-                            cell.setText(text, divider);
-                            cell.setIcon(0);
-                        } else {
-                            cell.setText(item.text, divider);
-                            cell.setIcon(item.type == MODEL_ITEM_TYPE_ERROR ? R.drawable.msg_retry : 0);
+                if (holder.itemView instanceof TextSettingsCell) {
+                    TextSettingsCell cell = (TextSettingsCell) holder.itemView;
+                    boolean enabled = isSelectableModelItem(item, forceEnabledModels);
+                    cell.setTextColor(Theme.getColor(enabled ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+                    cell.setTextValueColor(Theme.getColor(enabled ? Theme.key_windowBackgroundWhiteValueText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+                    cell.setEnabled(enabled);
+                    if (item.type == MODEL_ITEM_TYPE_DEFAULT) {
+                        CharSequence text = formatModelNameForList(item.text);
+                        if (enabled) {
+                            text = highlightQueryInText(text, query, highlightColor);
                         }
+                        cell.setTextAndValue(text, item.value, divider);
+                        cell.setIcon(0);
+                    } else if (item.type == MODEL_ITEM_TYPE_LOADING) {
+                        cell.setText(item.text, divider);
+                        cell.setIcon(0);
+                    } else if (item.type == MODEL_ITEM_TYPE_MODEL) {
+                        CharSequence text = enabled ? highlightQueryInText(item.text, query, highlightColor) : item.text;
+                        cell.setText(text, divider);
+                        cell.setIcon(0);
+                    } else {
+                        cell.setText(item.text, divider);
+                        cell.setIcon(item.type == MODEL_ITEM_TYPE_ERROR ? R.drawable.msg_retry : 0);
                     }
-                    case TextInfoPrivacyCell cell -> cell.setText(item.text);
-                    default -> {
-                    }
+                } else if (holder.itemView instanceof TextInfoPrivacyCell) {
+                    TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
+                    cell.setText(item.text);
                 }
             }
         };
@@ -1241,7 +1240,7 @@ public class NekoTranslatorSettingsActivity extends BaseNekoXSettingsActivity {
         builder.setTitle(getString(R.string.LlmModelName));
 
         final int screenHeightDp = (int) (AndroidUtilities.displaySize.y / AndroidUtilities.density);
-        final int viewHeightDp = Math.clamp((int) (screenHeightDp * 0.6f), 320, 600);
+        final int viewHeightDp = Math.max(320, Math.min(600, (int) (screenHeightDp * 0.6f)));
 
         builder.setView(container, viewHeightDp);
         builder.setNegativeButton(getString(R.string.Cancel), null);

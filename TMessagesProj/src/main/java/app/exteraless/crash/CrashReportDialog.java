@@ -19,8 +19,6 @@ import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 
-import app.exteraless.plugins.PluginsWatchdog;
-
 public final class CrashReportDialog {
 
     private static boolean shown;
@@ -59,7 +57,7 @@ public final class CrashReportDialog {
 
         final LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
-        final String notice = PluginsWatchdog.consumeStartupNotice();
+        final String notice = null;
         if (!TextUtils.isEmpty(notice)) {
             final TextView noticeView = new TextView(context);
             noticeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);

@@ -67,7 +67,7 @@ object LingoTranslator : Translator {
         val responseString: String
         try {
             responseString = httpClient.newCall(request).await().use { response ->
-                    val bodyString = response.body.string()
+                    val bodyString = response.body!!.string()
                     FileLog.d("doTranslate: HTTP response status: ${response.code}")
                     FileLog.d("doTranslate: HTTP response body: $bodyString")
                     if (!response.isSuccessful) {
