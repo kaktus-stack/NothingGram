@@ -172,6 +172,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
         @Override
         protected void onDraw(Canvas canvas) {
+            canvas.drawColor(Theme.isCurrentThemeDark() ? 0xFF000000 : 0xFFFFFFFF);
             if (backgroundDrawable == null || skipBackgroundDrawing) {
                 return;
             }
@@ -261,8 +262,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                         canvas.save();
                         canvas.clipRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - bottomClip);
                     }
-                    drawable.setBounds(0, 0, getMeasuredWidth(), getRootView().getMeasuredHeight());
-                    drawable.draw(canvas);
+                    canvas.drawColor(((ColorDrawable) drawable).getColor());
                     checkSnowflake(canvas);
                     if (bottomClip != 0) {
                         canvas.restore();
@@ -560,13 +560,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
     private void checkSnowflake(Canvas canvas) {
-        if (((backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) || NaConfig.INSTANCE.getChatDecoration().Int() == 1) && NaConfig.INSTANCE.getChatDecoration().Int() != 2) {
-            if (snowflakesEffect == null) {
-                snowflakesEffect = new SnowflakesEffect(1);
-                snowflakesEffect.setForcedColor(0xFFFFFFFF);
-            }
-            snowflakesEffect.onDraw(backgroundView, canvas);
-        }
+        // Disabled for NothingGram - maintain pure solid AMOLED background without patterns/snowflakes
     }
 
     protected boolean useRootView() {

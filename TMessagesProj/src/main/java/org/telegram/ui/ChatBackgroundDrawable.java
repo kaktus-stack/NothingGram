@@ -187,6 +187,11 @@ public class ChatBackgroundDrawable extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        int solidBg = themeIsDark ? 0xFF000000 : 0xFFFFFFFF;
+        canvas.drawColor(solidBg);
+        if (isPattern || (wallpaper != null && (wallpaper.pattern || "d".equals(wallpaper.slug)))) {
+            return;
+        }
         if (motionBackgroundDrawable != null) {
             motionBackgroundDrawable.setBounds(getBounds());
             motionBackgroundDrawable.setAlpha(alpha);
@@ -230,7 +235,7 @@ public class ChatBackgroundDrawable extends Drawable {
 
     @Override
     public int getOpacity() {
-        return 0;
+        return android.graphics.PixelFormat.OPAQUE;
     }
 
     private boolean attached;

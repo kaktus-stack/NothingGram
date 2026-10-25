@@ -496,10 +496,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     fireworksEffect = null;
                 }
             }
+            // Disabled for NothingGram: pure AMOLED design without decorative particles
             if (snowflakesEffect != null) {
-                snowflakesEffect.onDraw(this, canvas);
-            } else if (fireworksEffect != null) {
-                fireworksEffect.onDraw(this, canvas);
+                snowflakesEffect = null;
+            }
+            if (fireworksEffect != null) {
+                fireworksEffect = null;
             }
         }
         if (clip) {

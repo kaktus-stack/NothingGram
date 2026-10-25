@@ -4586,7 +4586,7 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation;
+        return false;
     }
 
     public static int getEventType() {
@@ -10283,8 +10283,10 @@ public class Theme {
     public static Drawable getCachedWallpaperNonBlocking() {
         if (themedWallpaper != null) {
             return themedWallpaper;
-        } else {
+        } else if (wallpaper != null) {
             return wallpaper;
+        } else {
+            return isCurrentThemeDark() ? new ColorDrawable(0xFF000000) : new ColorDrawable(0xFFFFFFFF);
         }
     }
 
@@ -10293,8 +10295,7 @@ public class Theme {
     }
 
     public static boolean isPatternWallpaper() {
-        String selectedBgSlug = getSelectedBackgroundSlug();
-        return isPatternWallpaper || "CJz3BZ6YGEYBAAAABboWp6SAv04".equals(selectedBgSlug) || "qeZWES8rGVIEAAAARfWlK1lnfiI".equals(selectedBgSlug);
+        return false;
     }
 
     public static BackgroundGradientDrawable getCurrentGradientWallpaper() {
