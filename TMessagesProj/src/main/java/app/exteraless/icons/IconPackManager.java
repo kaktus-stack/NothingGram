@@ -845,7 +845,9 @@ public class IconPackManager {
             "bar_selector", "blockpanel", "circle", "circle_big", "dice", "dino_pic",
             "camera_btn", "cancel_big", "etg_splash", "ev_minus", "ev_plus",
             "chats_archive_arrow", "chats_archive_box", "chats_archive_muted", "chats_archive_pin",
-            "chats_widget_preview", "contacts_widget_preview", "fast_scroll_empty", "field_carret_empty"
+            "chats_widget_preview", "contacts_widget_preview", "fast_scroll_empty", "field_carret_empty",
+            "msg_check", "msg_check_s", "msg_halfcheck", "msg_halfcheck_s", "list_check", "list_halfcheck",
+            "msg_text_check", "msg_mini_checks"
     ));
 
     /**

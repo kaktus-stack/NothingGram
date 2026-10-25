@@ -35,43 +35,28 @@ public class NothingTheme {
     // --- Typefaces ---
     private static Typeface ndotTypeface;
     private static Typeface ntypeTypeface;
+    private static Typeface secondaryTypeface;
     private static String agslShaderCode;
 
     public static void init(Context context) {
         try {
-            // Priority 1: System NDot77JPExtended on Nothing OS devices (has native Cyrillic & Latin)
-            if ("Nothing".equalsIgnoreCase(Build.MANUFACTURER)) {
-                try {
-                    Typeface tf = Typeface.create("NDot77JPExtended", Typeface.NORMAL);
-                    if (tf != null && tf != Typeface.DEFAULT) {
-                        ndotTypeface = tf;
-                    }
-                } catch (Exception ignored) {}
-            }
-            // Priority 2: Bundled Cyrillic NDot font
-            if (ndotTypeface == null) {
-                ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Ndot-55.otf");
-            }
+            // Bundled Cyrillic + Latin NDot font
+            ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Ndot-55.otf");
         } catch (Exception ignored) {
             ndotTypeface = Typeface.MONOSPACE; // Fallback
         }
 
         try {
-            // Priority 1: System NType82 on Nothing OS devices
-            if ("Nothing".equalsIgnoreCase(Build.MANUFACTURER)) {
-                try {
-                    Typeface tf = Typeface.create("NType82-Regular", Typeface.NORMAL);
-                    if (tf != null && tf != Typeface.DEFAULT) {
-                        ntypeTypeface = tf;
-                    }
-                } catch (Exception ignored) {}
-            }
-            // Priority 2: Bundled NType82 font
-            if (ntypeTypeface == null) {
-                ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
-            }
+            // Bundled Cyrillic + Latin Geist geometric font for messages and secondary text
+            secondaryTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Geist-Regular.ttf");
         } catch (Exception ignored) {
-            ntypeTypeface = Typeface.SANS_SERIF; // Fallback
+            secondaryTypeface = Typeface.SANS_SERIF;
+        }
+
+        try {
+            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
+        } catch (Exception ignored) {
+            ntypeTypeface = secondaryTypeface;
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -97,6 +82,10 @@ public class NothingTheme {
 
     public static Typeface getNtypeFont() {
         return ntypeTypeface != null ? ntypeTypeface : Typeface.SANS_SERIF;
+    }
+
+    public static Typeface getSecondaryFont() {
+        return secondaryTypeface != null ? secondaryTypeface : Typeface.SANS_SERIF;
     }
 
     /**

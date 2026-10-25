@@ -6335,6 +6335,13 @@ public class Theme {
         colors.put(key_profile_actionPressedBackground, nothingRedPressed);
         colors.put(key_profile_actionIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
 
+        // Chat Wallpaper (Pure AMOLED pitch black for dark mode, pure white for day mode, zero patterns)
+        colors.put(key_chat_wallpaper, isDark ? 0xFF000000 : 0xFFFFFFFF);
+        colors.put(key_chat_wallpaper_gradient_to1, 0);
+        colors.put(key_chat_wallpaper_gradient_to2, 0);
+        colors.put(key_chat_wallpaper_gradient_to3, 0);
+        colors.put(key_chat_wallpaper_gradient_rotation, 0);
+
         // Ripples / Selectors (Neutral monochrome, not blue!)
         int rippleColor = isDark ? 0x1AFFFFFF : 0x12000000;
         colors.put(key_listSelector, rippleColor);
@@ -8169,29 +8176,36 @@ public class Theme {
             dialogs_messagePrintingPaint = new TextPaint[2];
             for (int a = 0; a < 2; a++) {
                 dialogs_namePaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                dialogs_namePaint[a].setTypeface(AndroidUtilities.bold());
+                dialogs_namePaint[a].setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 dialogs_nameEncryptedPaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                dialogs_nameEncryptedPaint[a].setTypeface(AndroidUtilities.bold());
+                dialogs_nameEncryptedPaint[a].setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 dialogs_messagePaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                dialogs_messagePaint[a].setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 dialogs_messagePrintingPaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                dialogs_messagePrintingPaint[a].setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
             }
             dialogs_searchNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_searchNamePaint.setTypeface(AndroidUtilities.bold());
+            dialogs_searchNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_searchNameEncryptedPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_searchNameEncryptedPaint.setTypeface(AndroidUtilities.bold());
+            dialogs_searchNameEncryptedPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_messageNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_messageNamePaint.setTypeface(AndroidUtilities.bold());
+            dialogs_messageNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_timePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            dialogs_timePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_timePaintBold = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            dialogs_timePaintBold.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_timePaintBoldAccent = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            dialogs_timePaintBoldAccent.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_archiveTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_archiveTextPaint.setTypeface(AndroidUtilities.bold());
+            dialogs_archiveTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_archiveTextPaintSmall = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_archiveTextPaintSmall.setTypeface(AndroidUtilities.bold());
+            dialogs_archiveTextPaintSmall.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             dialogs_onlinePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            dialogs_onlinePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
             dialogs_offlinePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            dialogs_offlinePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
             dialogs_tagTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            dialogs_tagTextPaint.setTypeface(AndroidUtilities.bold());
+            dialogs_tagTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
 
             dialogs_tabletSeletedPaint = new Paint();
             dialogs_pinnedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -8354,26 +8368,34 @@ public class Theme {
         synchronized (sync) {
             if (chat_msgTextPaint == null) {
                 chat_msgTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                chat_msgTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 chat_msgGameTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                chat_msgGameTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 chat_msgTextPaintEmoji = new TextPaint[6];
                 chat_msgTextPaintOneEmoji = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 chat_msgTextPaintTwoEmoji = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 chat_msgTextPaintThreeEmoji = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 chat_msgBotButtonPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-                chat_msgBotButtonPaint.setTypeface(AndroidUtilities.bold());
+                chat_msgBotButtonPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_namePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                chat_namePaint.setTypeface(AndroidUtilities.bold());
+                chat_namePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_replyNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                chat_replyNamePaint.setTypeface(AndroidUtilities.bold());
+                chat_replyNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_replyTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_replyTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 chat_quoteTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_quoteTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 chat_explanationTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_explanationTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
                 chat_titleLabelTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 chat_topicTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                chat_topicTextPaint.setTypeface(AndroidUtilities.bold());
+                chat_topicTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_forwardNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_forwardNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_adminPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_adminPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_timePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+                chat_timePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
                 chat_msgTextCodePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 chat_msgTextCodePaint.setTypeface(AndroidUtilities.mono());
                 chat_msgTextCode2Paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -8456,21 +8478,26 @@ public class Theme {
             chat_contactPhonePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             chat_durationPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             chat_gamePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            chat_gamePaint.setTypeface(AndroidUtilities.bold());
+            chat_gamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_shipmentPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             chat_timePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            chat_timePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_adminPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            chat_adminPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_ephemeralPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
             chat_namePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            chat_namePaint.setTypeface(AndroidUtilities.bold());
+            chat_namePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_forwardNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            chat_forwardNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_replyNamePaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            chat_replyNamePaint.setTypeface(AndroidUtilities.bold());
+            chat_replyNamePaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_replyTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            chat_replyTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
             chat_topicTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-            chat_topicTextPaint.setTypeface(AndroidUtilities.bold());
+            chat_topicTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
             chat_titleLabelTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
             chat_commentTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+            chat_commentTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
             chat_instantViewPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             chat_instantViewPaint.setTypeface(AndroidUtilities.bold());
             chat_instantViewRectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -9815,7 +9842,7 @@ public class Theme {
             settings.isPatternWallpaper = currentTheme.patternBgColor != 0;
         }
         if (!overrideTheme) {
-            int backgroundColor = defaultTheme ? 0 : currentColors.get(key_chat_wallpaper);
+            int backgroundColor = currentColors.get(key_chat_wallpaper);
             int gradientToColor3 = currentColors.get(key_chat_wallpaper_gradient_to3);
             int gradientToColor2 = currentColors.get(key_chat_wallpaper_gradient_to2);
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
@@ -10039,14 +10066,11 @@ public class Theme {
     }
 
     public static Drawable createDefaultWallpaper(int w, int h) {
-        MotionBackgroundDrawable motionBackgroundDrawable = new MotionBackgroundDrawable(0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884, w != 0);
-        if (w <= 0 || h <= 0) {
-            w = Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
-            h = Math.max(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
+        if (isCurrentThemeDark()) {
+            return new ColorDrawable(0xFF000000);
+        } else {
+            return new ColorDrawable(0xFFFFFFFF);
         }
-        motionBackgroundDrawable.setPatternBitmap(34, SvgHelper.getBitmap(R.raw.default_pattern, w, h, Color.BLACK, 1f, SvgHelper.ScaleMode.ByWidth));
-        motionBackgroundDrawable.setPatternColorFilter(motionBackgroundDrawable.getPatternColor());
-        return motionBackgroundDrawable;
     }
 
     private static Bitmap loadScreenSizedBitmap(FileInputStream stream, int offset) {
