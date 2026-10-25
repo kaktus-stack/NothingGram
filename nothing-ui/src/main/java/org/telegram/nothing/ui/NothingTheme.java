@@ -39,15 +39,37 @@ public class NothingTheme {
 
     public static void init(Context context) {
         try {
-            // Load official Nothing NDot font
-            ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Ndot-55.otf");
+            // Priority 1: System NDot77JPExtended on Nothing OS devices (has native Cyrillic & Latin)
+            if ("Nothing".equalsIgnoreCase(Build.MANUFACTURER)) {
+                try {
+                    Typeface tf = Typeface.create("NDot77JPExtended", Typeface.NORMAL);
+                    if (tf != null && tf != Typeface.DEFAULT) {
+                        ndotTypeface = tf;
+                    }
+                } catch (Exception ignored) {}
+            }
+            // Priority 2: Bundled Cyrillic NDot font
+            if (ndotTypeface == null) {
+                ndotTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Ndot-55.otf");
+            }
         } catch (Exception ignored) {
             ndotTypeface = Typeface.MONOSPACE; // Fallback
         }
 
         try {
-            // Load official Nothing NType clean sans font
-            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
+            // Priority 1: System NType82 on Nothing OS devices
+            if ("Nothing".equalsIgnoreCase(Build.MANUFACTURER)) {
+                try {
+                    Typeface tf = Typeface.create("NType82-Regular", Typeface.NORMAL);
+                    if (tf != null && tf != Typeface.DEFAULT) {
+                        ntypeTypeface = tf;
+                    }
+                } catch (Exception ignored) {}
+            }
+            // Priority 2: Bundled NType82 font
+            if (ntypeTypeface == null) {
+                ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
+            }
         } catch (Exception ignored) {
             ntypeTypeface = Typeface.SANS_SERIF; // Fallback
         }

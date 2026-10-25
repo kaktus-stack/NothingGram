@@ -28,14 +28,14 @@ object IconPacksConfig {
 
     /** Главный выключатель подсистемы: пока выключен — подмена иконок не выполняется вообще. */
     @JvmField
-    val enabled = addConfig("OEIconPacksEnabled", ConfigItem.configTypeBool, false)
+    val enabled = addConfig("OEIconPacksEnabled", ConfigItem.configTypeBool, true)
 
     /**
      * Упорядоченный список id включённых паков через запятую.
      * Первый пак в списке имеет наивысший приоритет при конфликте имён иконок.
      */
     @JvmField
-    val activePacks = addConfig("OEIconPacksActive", ConfigItem.configTypeString, "")
+    val activePacks = addConfig("OEIconPacksActive", ConfigItem.configTypeString, "custom.f98e3580-37b3-4078-b1f4-3db27c697a40")
 
     /**
      * Id пака, который сейчас редактируется точечной заменой иконок.

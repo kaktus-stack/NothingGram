@@ -6311,8 +6311,16 @@ public class Theme {
         colors.put(key_chat_TextSelectionCursor, nothingRed);
 
         // Messages & Checks
-        colors.put(key_chat_outSentCheck, nothingRed);
+        colors.put(key_chats_sentCheck, isDark ? 0x80FFFFFF : 0x80000000);
+        colors.put(key_chats_sentReadCheck, nothingRed);
+        colors.put(key_chats_sentClock, isDark ? 0x80FFFFFF : 0x80000000);
+        colors.put(key_chats_verifiedBackground, nothingRed);
+        colors.put(key_chat_outSentCheck, isDark ? 0x80FFFFFF : 0x80000000);
+        colors.put(key_chat_outSentCheckSelected, isDark ? 0xB0FFFFFF : 0xB0000000);
         colors.put(key_chat_outSentCheckRead, nothingRed);
+        colors.put(key_chat_outSentCheckReadSelected, nothingRedPressed);
+        colors.put(key_chat_outSentClock, isDark ? 0x80FFFFFF : 0x80000000);
+        colors.put(key_chat_outSentClockSelected, isDark ? 0xB0FFFFFF : 0xB0000000);
         colors.put(key_chat_messageLinkIn, nothingRed);
         colors.put(key_chat_messageLinkOut, nothingRed);
         colors.put(key_chat_messagePanelSend, nothingRed);

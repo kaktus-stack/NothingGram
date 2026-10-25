@@ -363,8 +363,10 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
 
         // Initialize NothingGram Visual & Plugin Engines
         try {
+            org.telegram.nothing.ui.NothingTheme.init(applicationContext);
             org.telegram.nothing.hooks.NothingHookManager.init(applicationContext);
             org.telegram.nothing.plugins.PluginManager.getInstance().init(applicationContext);
+            app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
         } catch (Throwable e) {
             FileLog.e(e);
         }

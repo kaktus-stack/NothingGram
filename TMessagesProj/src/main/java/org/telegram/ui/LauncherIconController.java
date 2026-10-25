@@ -57,7 +57,7 @@ public class LauncherIconController {
         MONO("MonoIcon", R.drawable.mono_icon_background,
                 R.drawable.app_icon_empty_foreground, R.string.AppIconMono),
         NOTHING("NothingIcon", R.drawable.nothing_icon_background,
-                R.drawable.app_icon_empty_foreground, R.string.AppIconNothing),
+                R.drawable.nothing_icon_foreground, R.string.AppIconNothing),
         PLUS("PlusIcon", R.drawable.plus_icon_background,
                 R.drawable.app_icon_empty_foreground, R.string.AppIconPlus),
         TELEGRAM("TelegramIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconTelegramOriginal),

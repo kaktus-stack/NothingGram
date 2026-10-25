@@ -156,6 +156,10 @@ public class TypefaceHelper {
     }
 
     private static Typeface baseTypeface() {
+        Typeface nothingFont = org.telegram.nothing.ui.NothingTheme.getNtypeFont();
+        if (nothingFont != null && nothingFont != Typeface.SANS_SERIF && nothingFont != Typeface.DEFAULT) {
+            return nothingFont;
+        }
         if (!shouldUsePixelGoogleSans()) {
             return Typeface.create("sans-serif", Typeface.NORMAL);
         }

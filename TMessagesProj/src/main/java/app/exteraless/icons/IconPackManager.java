@@ -95,9 +95,39 @@ public class IconPackManager {
         Utilities.globalQueue.postRunnable(this::reloadInternal);
     }
 
+    public static void checkAndInstallBundledPack() {
+        try {
+            final String DEFAULT_PACK_ID = "custom.f98e3580-37b3-4078-b1f4-3db27c697a40";
+            if (IconPackStorage.findPackById(DEFAULT_PACK_ID) == null && ApplicationLoader.applicationContext != null) {
+                File cacheFile = new File(ApplicationLoader.applicationContext.getCacheDir(), "bundled_NOTHING.icons");
+                try (InputStream is = ApplicationLoader.applicationContext.getAssets().open("NOTHING.icons");
+                     OutputStream os = new FileOutputStream(cacheFile)) {
+                    byte[] buf = new byte[8192];
+                    int r;
+                    while ((r = is.read(buf)) > 0) {
+                        os.write(buf, 0, r);
+                    }
+                }
+                IconPackStorage.installPack(cacheFile);
+                cacheFile.delete();
+            }
+            if (!IconPacksConfig.enabled()) {
+                IconPacksConfig.enabled.setConfigBool(true);
+            }
+            List<String> activeIds = IconPacksConfig.getActivePackIds();
+            if (!activeIds.contains(DEFAULT_PACK_ID)) {
+                activeIds.add(0, DEFAULT_PACK_ID);
+                IconPacksConfig.setActivePackIds(activeIds);
+            }
+        } catch (Throwable t) {
+            FileLog.e("openExtera: failed to auto-install bundled NOTHING icon pack", t);
+        }
+    }
+
     /** Синхронная перезагрузка. */
     public void reloadInternal() {
         try {
+            checkAndInstallBundledPack();
             IconPacksConfig.loadConfig(false);
             List<IconPack> packs = new ArrayList<>();
             if (IconPacksConfig.enabled()) {
