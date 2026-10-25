@@ -723,17 +723,30 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         private final GenericProvider<Void, Bitmap> appIconProvider = v -> {
             int size = dp(ICON_HEIGHT_DP);
-            int bleed = size / 4;
             Bitmap icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas iconCanvas = new Canvas(icon);
             Resources resources = getParentActivity().getResources();
-            for (int resId : new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}) {
-                Drawable layer = resources.getDrawable(resId);
-                if (layer == null) {
-                    continue;
-                }
-                layer.setBounds(-bleed, -bleed, size + bleed, size + bleed);
+            Drawable layer = null;
+            try {
+                layer = resources.getDrawable(R.drawable.img_death_palette_girl);
+            } catch (Exception ignore) {}
+            if (layer != null) {
+                float scale = Math.max((float) size / layer.getIntrinsicWidth(), (float) size / layer.getIntrinsicHeight());
+                int w = (int) (layer.getIntrinsicWidth() * scale);
+                int h = (int) (layer.getIntrinsicHeight() * scale);
+                int left = (size - w) / 2;
+                int top = (size - h) / 2;
+                layer.setBounds(left, top, left + w, top + h);
                 layer.draw(iconCanvas);
+            } else {
+                for (int resId : new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}) {
+                    Drawable l = resources.getDrawable(resId);
+                    if (l == null) {
+                        continue;
+                    }
+                    l.setBounds(0, 0, size, size);
+                    l.draw(iconCanvas);
+                }
             }
             Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(bm);
