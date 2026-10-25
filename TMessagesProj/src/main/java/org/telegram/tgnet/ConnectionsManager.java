@@ -246,9 +246,13 @@ public class ConnectionsManager extends BaseController {
         try {
             systemLangCode = LocaleController.getSystemLocaleStringIso639().toLowerCase();
             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
-            deviceModel = Build.MANUFACTURER + Build.MODEL;
-            //PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
-            appVersion = BuildConfig.VERSION_NAME.split("-")[0];
+            String detectedNothing = org.telegram.nothing.device.NothingDeviceManager.getInstance().getEffectiveModel();
+            if (detectedNothing != null) {
+                deviceModel = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(detectedNothing);
+            } else {
+                deviceModel = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+            }
+            appVersion = "NothingGram " + BuildConfig.VERSION_NAME.split("-")[0];
             /*if (BuildVars.DEBUG_PRIVATE_VERSION) {
                 appVersion += " pbeta";
             } else if (BuildVars.DEBUG_VERSION) {

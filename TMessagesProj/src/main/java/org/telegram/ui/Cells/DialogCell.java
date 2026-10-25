@@ -4741,7 +4741,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     } else {
                         bx = nameLeft + dp(50);
                     }
-                    int by = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 13.5f : 16.5f);
+                    int by = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 11f : 14f);
                     if (hasTags()) {
                         by -= dp(9);
                     }

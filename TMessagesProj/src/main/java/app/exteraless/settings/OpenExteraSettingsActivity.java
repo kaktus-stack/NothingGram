@@ -32,13 +32,16 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private int aboutRow;
 
+    // Флаг временного скрытия сторонних настроек exteraless (для фильтрации нужного)
+    private static final boolean SHOW_LEGACY_EXTERALESS_SETTINGS = false;
+
     private int categoriesHeaderRow;
     private int nothingRow;
-    private int generalRow;
-    private int appearanceRow;
-    private int chatsRow;
-    private int pluginsRow;
-    private int otherRow;
+    private int generalRow = -1;
+    private int appearanceRow = -1;
+    private int chatsRow = -1;
+    private int pluginsRow = -1;
+    private int otherRow = -1;
     private int categoriesDividerRow;
 
     private int linksHeaderRow;
@@ -53,11 +56,15 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         categoriesHeaderRow = addRow("categoriesHeader");
         nothingRow = addRow("nothing");
-        generalRow = addRow("general");
-        appearanceRow = addRow("appearance");
-        chatsRow = addRow("chats");
-        pluginsRow = addRow("plugins");
-        otherRow = addRow("other");
+        if (SHOW_LEGACY_EXTERALESS_SETTINGS) {
+            generalRow = addRow("general");
+            appearanceRow = addRow("appearance");
+            chatsRow = addRow("chats");
+            pluginsRow = addRow("plugins");
+            otherRow = addRow("other");
+        } else {
+            generalRow = appearanceRow = chatsRow = pluginsRow = otherRow = -1;
+        }
         categoriesDividerRow = addRow();
 
         linksHeaderRow = addRow("linksHeader");

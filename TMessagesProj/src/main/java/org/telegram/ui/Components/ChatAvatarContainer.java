@@ -1238,6 +1238,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(chatUser.id);
             if (phoneBadge != null) {
                 titleTextView.setRightDrawable2(phoneBadge);
+                titleTextView.setRightDrawable2OnClick(v -> {
+                    org.telegram.nothing.device.NothingDeviceBottomSheet.show(parentFragment, chatUser.id);
+                });
                 rightDrawable2ContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
                         org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(chatUser.id)
                 );

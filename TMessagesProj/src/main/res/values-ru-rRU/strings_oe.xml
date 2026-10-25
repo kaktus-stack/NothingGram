@@ -86,4 +86,7 @@
     <string name="NothingDeviceBadgeShow">Показывать значки моделей</string>
     <string name="NothingDeviceBadgeInfo">Отображает значок вашей модели Nothing Phone рядом с именем. Другие пользователи NothingGram будут видеть вашу модель.</string>
     <string name="NothingDeviceBadgeUpdated">Модель телефона обновлена: %1$s</string>
+    <string name="NothingDeviceSheetTitle">%1$s использует %2$s</string>
+    <string name="NothingDeviceSheetSubtitle">Подтверждено через NothingGram</string>
+    <string name="NothingDeviceSheetClose">Закрыть</string>
 </resources>

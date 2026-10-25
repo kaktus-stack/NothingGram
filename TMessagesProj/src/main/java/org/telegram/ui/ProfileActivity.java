@@ -12013,11 +12013,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         nameTextView[a].setRightDrawable2(getThemedDrawable(Theme.key_drawable_muteIconDrawable));
                         nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.NotificationsMuted);
                     } else {
-                        Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(userId != 0 ? userId : (user != null ? user.id : 0));
+                        long targetUid = userId != 0 ? userId : (user != null ? user.id : 0);
+                        Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(targetUid);
                         if (phoneBadge != null) {
                             nameTextView[a].setRightDrawable2(phoneBadge);
+                            nameTextView[a].setRightDrawable2OnClick(v -> org.telegram.nothing.device.NothingDeviceBottomSheet.show(this, targetUid));
                             nameTextViewRightDrawable2ContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
-                                    org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(userId != 0 ? userId : (user != null ? user.id : 0))
+                                    org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(targetUid)
                             );
                         } else {
                             nameTextView[a].setRightDrawable2(null);
@@ -12056,9 +12058,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         nameTextView[a].setRightDrawable2(getBadgeDrawable(userBadge, true, a));
                         nameTextView[a].setRightDrawable2OnClick(v -> BadgesController.INSTANCE.showBadgeBulletin(this, userBadge, user, resourcesProvider, currentAccount));
                     } else {
-                        Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(userId != 0 ? userId : (user != null ? user.id : 0));
+                        long targetUid = userId != 0 ? userId : (user != null ? user.id : 0);
+                        Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(targetUid);
                         if (phoneBadge != null) {
                             nameTextView[a].setRightDrawable2(phoneBadge);
+                            nameTextView[a].setRightDrawable2OnClick(v -> org.telegram.nothing.device.NothingDeviceBottomSheet.show(this, targetUid));
                         } else {
                             nameTextView[a].setRightDrawable2(null);
                         }

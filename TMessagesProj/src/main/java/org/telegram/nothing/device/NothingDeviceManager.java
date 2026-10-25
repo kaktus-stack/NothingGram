@@ -295,14 +295,31 @@ public class NothingDeviceManager {
         Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
         if (d != null) {
             d = d.mutate();
-            // Scale to horizontal badge size: ~14dp height, ~29dp width
-            int h = AndroidUtilities.dp(14);
+            // Scale to horizontal badge size: ~20dp height, ~42dp width
+            int h = AndroidUtilities.dp(20);
             int w = (int) (h * (d.getIntrinsicWidth() / (float) Math.max(1, d.getIntrinsicHeight())));
             d.setBounds(0, 0, Math.max(1, w), h);
             badgeDrawables.put(modelKey, d);
             return d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d;
         }
         return null;
+    }
+
+    public static int getPreviewDrawableResId(String model) {
+        if (model == null) return 0;
+        switch (model) {
+            case MODEL_PHONE_1: return R.drawable.img_nothing_preview_phone_1;
+            case MODEL_PHONE_2: return R.drawable.img_nothing_preview_phone_2;
+            case MODEL_PHONE_2A: return R.drawable.img_nothing_preview_phone_2a;
+            case MODEL_PHONE_3: return R.drawable.img_nothing_preview_phone_3;
+            case MODEL_PHONE_3A: return R.drawable.img_nothing_preview_phone_3a;
+            case MODEL_PHONE_3A_LITE: return R.drawable.img_nothing_preview_phone_3a_lite;
+            case MODEL_PHONE_3A_PRO: return R.drawable.img_nothing_preview_phone_3a_pro;
+            case MODEL_PHONE_4A: return R.drawable.img_nothing_preview_phone_4a;
+            case MODEL_PHONE_4A_PRO: return R.drawable.img_nothing_preview_phone_4a_pro;
+            case MODEL_PHONE_4B: return R.drawable.img_nothing_preview_phone_4b;
+            default: return 0;
+        }
     }
 
     public static int getDrawableResId(String model) {
