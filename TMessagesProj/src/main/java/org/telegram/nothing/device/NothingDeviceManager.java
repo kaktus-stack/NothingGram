@@ -1,0 +1,445 @@
+package org.telegram.nothing.device;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.text.TextUtils;
+
+import androidx.core.content.ContextCompat;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Manages Nothing Phone device detection, badges, and peer synchronization.
+ * Connects to the NothingGram device server via PortWarp (https://pkunzoyi.free.tryportwarp.cc).
+ */
+public class NothingDeviceManager {
+
+    private static final String TAG = "NothingDeviceManager";
+    public static final String SERVER_URL = "https://pkunzoyi.free.tryportwarp.cc";
+
+    // Supported 10 models
+    public static final String MODEL_PHONE_1 = "phone_1";
+    public static final String MODEL_PHONE_2 = "phone_2";
+    public static final String MODEL_PHONE_2A = "phone_2a";
+    public static final String MODEL_PHONE_3 = "phone_3";
+    public static final String MODEL_PHONE_3A = "phone_3a";
+    public static final String MODEL_PHONE_3A_LITE = "phone_3a_lite";
+    public static final String MODEL_PHONE_3A_PRO = "phone_3a_pro";
+    public static final String MODEL_PHONE_4A = "phone_4a";
+    public static final String MODEL_PHONE_4A_PRO = "phone_4a_pro";
+    public static final String MODEL_PHONE_4B = "phone_4b";
+
+    public static final String[] ALL_MODELS = {
+            MODEL_PHONE_1,
+            MODEL_PHONE_2,
+            MODEL_PHONE_2A,
+            MODEL_PHONE_3,
+            MODEL_PHONE_3A,
+            MODEL_PHONE_3A_LITE,
+            MODEL_PHONE_3A_PRO,
+            MODEL_PHONE_4A,
+            MODEL_PHONE_4A_PRO,
+            MODEL_PHONE_4B
+    };
+
+    private static final String PREFS_NAME = "nothing_device_badges";
+    private static final String KEY_OVERRIDE_MODEL = "override_device_model";
+    private static final String KEY_SHOW_BADGES = "show_device_badges";
+    private static final String KEY_CACHED_PREFIX = "device_user_";
+
+    private static volatile NothingDeviceManager instance;
+
+    public static NothingDeviceManager getInstance() {
+        if (instance == null) {
+            synchronized (NothingDeviceManager.class) {
+                if (instance == null) {
+                    instance = new NothingDeviceManager();
+                }
+            }
+        }
+        return instance;
+    }
+
+    private final ConcurrentHashMap<Long, String> userDeviceMap = new ConcurrentHashMap<>();
+    private final Set<Long> pendingLookups = new HashSet<>();
+    private final ConcurrentHashMap<String, Drawable> badgeDrawables = new ConcurrentHashMap<>();
+    private boolean lookupScheduled = false;
+
+    private NothingDeviceManager() {
+        loadCachedFromPrefs();
+        AndroidUtilities.runOnUIThread(() -> {
+            for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
+                NotificationCenter.getInstance(i).addObserver((id, account, args) -> {
+                    registerSelf();
+                }, NotificationCenter.mainUserInfoChanged);
+            }
+        });
+    }
+
+    private SharedPreferences getPrefs() {
+        return ApplicationLoader.applicationContext != null
+                ? ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                : null;
+    }
+
+    private void loadCachedFromPrefs() {
+        SharedPreferences prefs = getPrefs();
+        if (prefs == null) return;
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith(KEY_CACHED_PREFIX)) {
+                try {
+                    long uid = Long.parseLong(key.substring(KEY_CACHED_PREFIX.length()));
+                    String model = prefs.getString(key, null);
+                    if (model != null) {
+                        userDeviceMap.put(uid, model);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    /**
+     * Auto-detects the Nothing Phone model based on system build properties.
+     */
+    public String detectDeviceModel() {
+        String model = Build.MODEL != null ? Build.MODEL.toUpperCase(Locale.ROOT) : "";
+        String device = Build.DEVICE != null ? Build.DEVICE.toLowerCase(Locale.ROOT) : "";
+        String product = Build.PRODUCT != null ? Build.PRODUCT.toLowerCase(Locale.ROOT) : "";
+
+        if (model.contains("A063") || device.contains("spacewar") || product.contains("spacewar")) {
+            return MODEL_PHONE_1;
+        } else if (model.contains("A065") || device.contains("pong") || product.contains("pong")) {
+            return MODEL_PHONE_2;
+        } else if (model.contains("A142P") || device.contains("pacmanpro") || product.contains("pacmanpro")) {
+            return MODEL_PHONE_2A;
+        } else if (model.contains("A142") || device.contains("pacman") || product.contains("pacman")) {
+            return MODEL_PHONE_2A;
+        } else if (model.contains("A059") || device.contains("asteroids") || product.contains("asteroids")) {
+            return MODEL_PHONE_3A;
+        } else if (model.contains("3A LITE") || device.contains("3a_lite")) {
+            return MODEL_PHONE_3A_LITE;
+        } else if (model.contains("3A PRO") || device.contains("3a_pro")) {
+            return MODEL_PHONE_3A_PRO;
+        } else if (model.contains("4A PRO") || device.contains("4a_pro")) {
+            return MODEL_PHONE_4A_PRO;
+        } else if (model.contains("4A") || device.contains("4a")) {
+            return MODEL_PHONE_4A;
+        } else if (model.contains("4B") || device.contains("4b")) {
+            return MODEL_PHONE_4B;
+        } else if (model.contains("PHONE (3)") || model.contains("PHONE 3") || device.contains("phone3")) {
+            return MODEL_PHONE_3;
+        }
+
+        if ("Nothing".equalsIgnoreCase(Build.MANUFACTURER)) {
+            return MODEL_PHONE_3A;
+        }
+        return null;
+    }
+
+    /**
+     * Returns the effective model for the local user (override or auto-detected).
+     */
+    public String getEffectiveModel() {
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            String override = prefs.getString(KEY_OVERRIDE_MODEL, null);
+            if (!TextUtils.isEmpty(override)) {
+                return override;
+            }
+        }
+        return detectDeviceModel();
+    }
+
+    public boolean isShowBadgesEnabled() {
+        SharedPreferences prefs = getPrefs();
+        return prefs == null || prefs.getBoolean(KEY_SHOW_BADGES, true);
+    }
+
+    public void setShowBadgesEnabled(boolean enabled) {
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_SHOW_BADGES, enabled).apply();
+        }
+        NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
+                NotificationCenter.updateInterfaces,
+                MessagesController.UPDATE_MASK_NAME
+        );
+    }
+
+    public String getOverrideModel() {
+        SharedPreferences prefs = getPrefs();
+        return prefs != null ? prefs.getString(KEY_OVERRIDE_MODEL, null) : null;
+    }
+
+    public void setOverrideModel(String modelKey) {
+        SharedPreferences prefs = getPrefs();
+        if (prefs != null) {
+            if (modelKey == null) {
+                prefs.edit().remove(KEY_OVERRIDE_MODEL).apply();
+            } else {
+                prefs.edit().putString(KEY_OVERRIDE_MODEL, modelKey).apply();
+            }
+        }
+        int account = UserConfig.selectedAccount;
+        long clientUserId = UserConfig.getInstance(account).getClientUserId();
+        String eff = getEffectiveModel();
+        if (clientUserId > 0 && eff != null) {
+            userDeviceMap.put(clientUserId, eff);
+        }
+        registerSelf();
+        NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
+                NotificationCenter.updateInterfaces,
+                MessagesController.UPDATE_MASK_NAME
+        );
+    }
+
+    /**
+     * Registers the current user's device model with the server.
+     */
+    public void registerSelf() {
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                long clientUserId = UserConfig.getInstance(account).getClientUserId();
+                if (clientUserId <= 0) return;
+
+                String model = getEffectiveModel();
+                if (TextUtils.isEmpty(model)) return;
+
+                userDeviceMap.put(clientUserId, model);
+
+                JSONObject payload = new JSONObject();
+                payload.put("user_id", clientUserId);
+                payload.put("device_model", model);
+
+                sendPostRequest(SERVER_URL + "/api/device/register", payload);
+                FileLog.d(TAG + ": registered client user " + clientUserId + " with " + model);
+            } catch (Exception e) {
+                FileLog.e(TAG + ": failed to register device", e);
+            }
+        });
+    }
+
+    /**
+     * Returns the phone model for the given user, or null if unknown/not a Nothing device.
+     */
+    public String getDeviceForUser(long userId) {
+        if (userId <= 0) return null;
+        int account = UserConfig.selectedAccount;
+        if (userId == UserConfig.getInstance(account).getClientUserId()) {
+            return getEffectiveModel();
+        }
+
+        String model = userDeviceMap.get(userId);
+        if (model != null) {
+            return model;
+        }
+
+        // Queue for lookup
+        synchronized (pendingLookups) {
+            if (!pendingLookups.contains(userId)) {
+                pendingLookups.add(userId);
+                scheduleLookup();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns a scaled micro-drawable for the given user's Nothing Phone model.
+     */
+    public Drawable getBadgeDrawableForUser(long userId) {
+        if (!isShowBadgesEnabled()) return null;
+        String model = getDeviceForUser(userId);
+        return getBadgeDrawable(model);
+    }
+
+    /**
+     * Returns the micro-drawable for a given model key.
+     */
+    public Drawable getBadgeDrawable(String modelKey) {
+        if (TextUtils.isEmpty(modelKey)) return null;
+        Drawable cached = badgeDrawables.get(modelKey);
+        if (cached != null) {
+            return cached.getConstantState() != null ? cached.getConstantState().newDrawable().mutate() : cached;
+        }
+
+        int resId = getDrawableResId(modelKey);
+        if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
+
+        Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
+        if (d != null) {
+            d = d.mutate();
+            // Scale to sleek badge size: ~10dp width, 20dp height
+            int h = AndroidUtilities.dp(18);
+            int w = (int) (h * (d.getIntrinsicWidth() / (float) Math.max(1, d.getIntrinsicHeight())));
+            d.setBounds(0, 0, Math.max(1, w), h);
+            badgeDrawables.put(modelKey, d);
+            return d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d;
+        }
+        return null;
+    }
+
+    public static int getDrawableResId(String model) {
+        if (model == null) return 0;
+        switch (model) {
+            case MODEL_PHONE_1: return R.drawable.ic_nothing_phone_1;
+            case MODEL_PHONE_2: return R.drawable.ic_nothing_phone_2;
+            case MODEL_PHONE_2A: return R.drawable.ic_nothing_phone_2a;
+            case MODEL_PHONE_3: return R.drawable.ic_nothing_phone_3;
+            case MODEL_PHONE_3A: return R.drawable.ic_nothing_phone_3a;
+            case MODEL_PHONE_3A_LITE: return R.drawable.ic_nothing_phone_3a_lite;
+            case MODEL_PHONE_3A_PRO: return R.drawable.ic_nothing_phone_3a_pro;
+            case MODEL_PHONE_4A: return R.drawable.ic_nothing_phone_4a;
+            case MODEL_PHONE_4A_PRO: return R.drawable.ic_nothing_phone_4a_pro;
+            case MODEL_PHONE_4B: return R.drawable.ic_nothing_phone_4b;
+            default: return 0;
+        }
+    }
+
+    public static String getModelDisplayName(String model) {
+        if (model == null) return "";
+        switch (model) {
+            case MODEL_PHONE_1: return "Nothing Phone (1)";
+            case MODEL_PHONE_2: return "Nothing Phone (2)";
+            case MODEL_PHONE_2A: return "Nothing Phone (2a)";
+            case MODEL_PHONE_3: return "Nothing Phone (3)";
+            case MODEL_PHONE_3A: return "Nothing Phone (3a)";
+            case MODEL_PHONE_3A_LITE: return "Nothing Phone (3a Lite)";
+            case MODEL_PHONE_3A_PRO: return "Nothing Phone (3a Pro)";
+            case MODEL_PHONE_4A: return "Nothing Phone (4a)";
+            case MODEL_PHONE_4A_PRO: return "Nothing Phone (4a Pro)";
+            case MODEL_PHONE_4B: return "Nothing Phone (4b)";
+            default: return model;
+        }
+    }
+
+    private void scheduleLookup() {
+        if (lookupScheduled) return;
+        lookupScheduled = true;
+        AndroidUtilities.runOnUIThread(() -> {
+            lookupScheduled = false;
+            List<Long> batch;
+            synchronized (pendingLookups) {
+                if (pendingLookups.isEmpty()) return;
+                batch = new ArrayList<>(pendingLookups);
+                pendingLookups.clear();
+            }
+            fetchBatchLookups(batch);
+        }, 1500);
+    }
+
+    private void fetchBatchLookups(List<Long> userIds) {
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                JSONArray arr = new JSONArray();
+                for (Long id : userIds) {
+                    arr.put(id);
+                }
+                payload.put("user_ids", arr);
+
+                String response = sendPostRequest(SERVER_URL + "/api/device/lookup", payload);
+                if (response != null) {
+                    JSONObject resObj = new JSONObject(response);
+                    if (resObj.optBoolean("ok")) {
+                        JSONObject devices = resObj.optJSONObject("devices");
+                        if (devices != null) {
+                            SharedPreferences.Editor editor = getPrefs() != null ? getPrefs().edit() : null;
+                            boolean changed = false;
+                            java.util.Iterator<String> keys = devices.keys();
+                            while (keys.hasNext()) {
+                                String uidStr = keys.next();
+                                try {
+                                    long uid = Long.parseLong(uidStr);
+                                    String model = devices.optString(uidStr);
+                                    if (!TextUtils.isEmpty(model)) {
+                                        userDeviceMap.put(uid, model);
+                                        if (editor != null) {
+                                            editor.putString(KEY_CACHED_PREFIX + uid, model);
+                                        }
+                                        changed = true;
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                            if (editor != null) editor.apply();
+                            if (changed) {
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
+                                            NotificationCenter.updateInterfaces,
+                                            MessagesController.UPDATE_MASK_NAME
+                                    );
+                                });
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                FileLog.e(TAG + ": lookup error", e);
+            }
+        });
+    }
+
+    private static String sendPostRequest(String urlStr, JSONObject body) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setDoOutput(true);
+
+            byte[] input = body.toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(input, 0, input.length);
+            }
+
+            int code = conn.getResponseCode();
+            InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+            if (is == null) return null;
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int r;
+            while ((r = is.read(buf)) > 0) {
+                baos.write(buf, 0, r);
+            }
+            return baos.toString(StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            FileLog.e(TAG + ": HTTP error to " + urlStr, e);
+            return null;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+}

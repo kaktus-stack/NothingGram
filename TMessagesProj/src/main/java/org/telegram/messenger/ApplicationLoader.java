@@ -367,6 +367,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             org.telegram.nothing.hooks.NothingHookManager.init(applicationContext);
             org.telegram.nothing.plugins.PluginManager.getInstance().init(applicationContext);
             app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
+            org.telegram.nothing.device.NothingDeviceManager.getInstance().registerSelf();
         } catch (Throwable e) {
             FileLog.e(e);
         }

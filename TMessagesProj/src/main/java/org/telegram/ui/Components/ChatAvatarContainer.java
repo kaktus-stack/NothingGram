@@ -1231,6 +1231,19 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             titleTextView.setRightDrawable(null);
             rightDrawableContentDescription = null;
         }
+
+        // Nothing Phone Badge in Chat ActionBar
+        final TLRPC.User chatUser = parentFragment != null ? parentFragment.getCurrentUser() : null;
+        if (titleTextView.getRightDrawable2() == null && chatUser != null && !scam && !fake && !verified) {
+            Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(chatUser.id);
+            if (phoneBadge != null) {
+                titleTextView.setRightDrawable2(phoneBadge);
+                rightDrawable2ContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
+                        org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(chatUser.id)
+                );
+            }
+        }
+
         checkActionBar(animated);
     }
 

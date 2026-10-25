@@ -95,4 +95,22 @@
     <string name="OEProfileJoinedChannel">You subscribed to **%1$s** on %2$s</string>
     <string name="OEProfileChatCreated">**%1$s** was created on %2$s</string>
     <string name="OEProfileJoinDateUnknown">Join date is unavailable</string>
+
+    <!-- Nothing Phone Models -->
+    <string name="NothingPhoneHeader">Nothing Phone</string>
+    <string name="NothingPhone1">Nothing Phone (1)</string>
+    <string name="NothingPhone2">Nothing Phone (2)</string>
+    <string name="NothingPhone2a">Nothing Phone (2a)</string>
+    <string name="NothingPhone3">Nothing Phone (3)</string>
+    <string name="NothingPhone3a">Nothing Phone (3a)</string>
+    <string name="NothingPhone3aLite">Nothing Phone (3a Lite)</string>
+    <string name="NothingPhone3aPro">Nothing Phone (3a Pro)</string>
+    <string name="NothingPhone4a">Nothing Phone (4a)</string>
+    <string name="NothingPhone4aPro">Nothing Phone (4a Pro)</string>
+    <string name="NothingPhone4b">Nothing Phone (4b)</string>
+    <string name="NothingDeviceBadgeTitle">Nothing Phone Model</string>
+    <string name="NothingDeviceBadgeAuto">Auto-detect</string>
+    <string name="NothingDeviceBadgeShow">Show device badges</string>
+    <string name="NothingDeviceBadgeInfo">Displays a micro-badge of your Nothing Phone model next to your name. Other NothingGram users will see your device model.</string>
+    <string name="NothingDeviceBadgeUpdated">Phone model updated: %1$s</string>
 </resources>

@@ -4723,6 +4723,27 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 (drawScam == 1 ? Theme.dialogs_scamDrawable : Theme.dialogs_fakeDrawable).draw(canvas);
             }
 
+            // Draw Nothing Phone badge if available
+            if (currentDialogId > 0 && !drawVerified && drawScam == 0) {
+                Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(currentDialogId);
+                if (phoneBadge != null) {
+                    int bx;
+                    if (nameLayout != null && nameLayout.getLineCount() > 0) {
+                        bx = (int) (nameLeft + nameLayout.getLineWidth(0) + dp(5));
+                    } else if (nameMuteLeft > 0) {
+                        bx = nameMuteLeft + dp(20);
+                    } else {
+                        bx = nameLeft + dp(50);
+                    }
+                    int by = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 11.5f : 14.5f);
+                    if (hasTags()) {
+                        by -= dp(9);
+                    }
+                    setDrawableBounds(phoneBadge, bx, by);
+                    phoneBadge.draw(canvas);
+                }
+            }
+
             if (drawReorder || reorderIconProgress != 0) {
                 if (!LocaleController.isRTL) {
                     final Paint reorderGradientPaint = getPaintReorderGradient();
