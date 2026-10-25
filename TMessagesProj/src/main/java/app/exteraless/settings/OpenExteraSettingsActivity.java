@@ -33,6 +33,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int aboutRow;
 
     private int categoriesHeaderRow;
+    private int nothingRow;
     private int generalRow;
     private int appearanceRow;
     private int chatsRow;
@@ -51,6 +52,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         aboutRow = addRow("about");
 
         categoriesHeaderRow = addRow("categoriesHeader");
+        nothingRow = addRow("nothing");
         generalRow = addRow("general");
         appearanceRow = addRow("appearance");
         chatsRow = addRow("chats");
@@ -168,7 +170,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == generalRow) {
+        if (position == nothingRow) {
+            presentFragment(new OpenExteraGlyphActivity());
+        } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearanceRow) {
             presentFragment(new OpenExteraAppearanceActivity());
@@ -217,7 +221,13 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 }
                 case TYPE_TEXT: {
                     TextCell cell = (TextCell) holder.itemView;
-                    if (position == generalRow) {
+                    if (position == nothingRow) {
+                        cell.setTextAndValueAndIcon(getString(R.string.NothingPhoneHeader),
+                                org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
+                                        org.telegram.nothing.device.NothingDeviceManager.getInstance().getEffectiveModel()
+                                ),
+                                R.drawable.deproko_baseline_lamp_filled_24, true);
+                    } else if (position == generalRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == appearanceRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAppearance), R.drawable.msg_theme, true);

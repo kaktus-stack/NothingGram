@@ -75,12 +75,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     /** Две карточки-превью формы плавающей кнопки. */
     private static final int TYPE_FAB_SHAPE = 106;
 
-    // Nothing Phone
-    private int nothingHeaderRow;
-    private int nothingShowBadgesRow;
-    private int nothingDeviceModelRow;
-    private int nothingDividerRow;
-
     // Appearance
     private int appearanceHeaderRow;
     private int fabShapeRow;
@@ -207,11 +201,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         playerStyleRow = addRow("playerStyle");
         hidingRow = addRow("hiding");
         linksDividerRow = addRow();
-
-        nothingHeaderRow = addRow("nothingHeader");
-        nothingShowBadgesRow = addRow("nothingShowBadges");
-        nothingDeviceModelRow = addRow("nothingDeviceModel");
-        nothingDividerRow = addRow();
 
         appearanceHeaderRow = addRow("appearanceHeader");
         fabShapeRow = addRow("fabShape");
@@ -766,48 +755,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 showPowerSaverNotice();
             }
             return;
-        } else if (position == nothingShowBadgesRow) {
-            boolean enabled = !org.telegram.nothing.device.NothingDeviceManager.getInstance().isShowBadgesEnabled();
-            org.telegram.nothing.device.NothingDeviceManager.getInstance().setShowBadgesEnabled(enabled);
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(enabled);
-            }
-            return;
-        } else if (position == nothingDeviceModelRow) {
-            if (getParentActivity() == null) {
-                return;
-            }
-            org.telegram.nothing.device.NothingDeviceManager dm = org.telegram.nothing.device.NothingDeviceManager.getInstance();
-            String detected = dm.detectDeviceModel();
-            String autoLabel = getString(R.string.NothingDeviceBadgeAuto) + (detected != null ? " (" + org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(detected) + ")" : "");
-
-            String[] allModels = org.telegram.nothing.device.NothingDeviceManager.ALL_MODELS;
-            CharSequence[] items = new CharSequence[allModels.length + 1];
-            items[0] = autoLabel;
-            for (int i = 0; i < allModels.length; i++) {
-                items[i + 1] = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(allModels[i]);
-            }
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle(getString(R.string.NothingDeviceBadgeTitle));
-            builder.setItems(items, (dialog, which) -> {
-                String chosenModel;
-                if (which == 0) {
-                    dm.setOverrideModel(null);
-                    chosenModel = autoLabel;
-                } else {
-                    String modelKey = allModels[which - 1];
-                    dm.setOverrideModel(modelKey);
-                    chosenModel = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(modelKey);
-                }
-                if (listAdapter != null) {
-                    listAdapter.notifyItemChanged(position);
-                }
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.done, formatString(R.string.NothingDeviceBadgeUpdated, chosenModel)).show();
-            });
-            builder.setNegativeButton(getString(R.string.Cancel), null);
-            showDialog(builder.create());
-            return;
         } else if (position == separateHeadersRow
                 && AppearanceConfig.sectionsSeparatedHeadersForced()) {
             // При «Сегментах» строка нарисована выключенной,
@@ -951,8 +898,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setText(getString(R.string.OEAppearanceFolders));
                     } else if (position == linksHeaderRow) {
                         cell.setText(getString(R.string.OEAppearanceInterface));
-                    } else if (position == nothingHeaderRow) {
-                        cell.setText(getString(R.string.NothingPhoneHeader));
                     }
                     break;
                 }
@@ -985,9 +930,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndValueAndCheck(getString(R.string.OEAppearanceForceSnow), getString(R.string.OEAppearanceForceSnowInfo), NekoConfig.actionBarDecoration.Int() == 1, true, true);
                     } else if (position == senderMiniAvatarsRow) {
                         cell.setTextAndCheck(getString(R.string.OEAppearanceSenderMiniAvatars), AppearanceConfig.senderMiniAvatars.Bool(), false);
-                    } else if (position == nothingShowBadgesRow) {
-                        cell.setTextAndCheck(getString(R.string.NothingDeviceBadgeShow),
-                                org.telegram.nothing.device.NothingDeviceManager.getInstance().isShowBadgesEnabled(), true);
                     }
                     break;
                 }
@@ -1073,17 +1015,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         int titleText = clamp(AppearanceConfig.titleText.Int(), v.length);
                         cell.setTextAndValue(getString(R.string.OEAppearanceTitleText),
                                 titleText == AppearanceConfig.TITLE_TEXT_CUSTOM ? NaConfig.INSTANCE.getCustomTitle().String() : v[titleText], false);
-                    } else if (position == nothingDeviceModelRow) {
-                        org.telegram.nothing.device.NothingDeviceManager dm = org.telegram.nothing.device.NothingDeviceManager.getInstance();
-                        String override = dm.getOverrideModel();
-                        String displayValue;
-                        if (TextUtils.isEmpty(override)) {
-                            String detected = dm.detectDeviceModel();
-                            displayValue = getString(R.string.NothingDeviceBadgeAuto) + (detected != null ? " (" + org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(detected) + ")" : "");
-                        } else {
-                            displayValue = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(override);
-                        }
-                        cell.setTextAndValue(getString(R.string.NothingDeviceBadgeTitle), displayValue, false);
                     }
                     break;
                 }
@@ -1121,8 +1052,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                         cell.setText(getString(R.string.OEAppearanceChatListInfo));
                     } else if (position == foldersDividerRow) {
                         cell.setText(getString(R.string.OEAppearanceFoldersInfo));
-                    } else if (position == nothingDividerRow) {
-                        cell.setText(getString(R.string.NothingDeviceBadgeInfo));
                     } else {
                         cell.setText(null);
                     }
@@ -1163,18 +1092,13 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 return TYPE_SECTION_SLIDER;
             } else if (position == appearanceHeaderRow || position == sectionsHeaderRow
                     || position == blurHeaderRow || position == chatListHeaderRow
-                    || position == foldersHeaderRow || position == linksHeaderRow
-                    || position == nothingHeaderRow) {
+                    || position == foldersHeaderRow || position == linksHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == appearanceDividerRow || position == sectionsDividerRow
                     || position == blurDividerRow || position == avatarsDividerRow
                     || position == chatListDividerRow || position == foldersDividerRow
-                    || position == linksDividerRow || position == nothingDividerRow) {
+                    || position == linksDividerRow) {
                 return TYPE_INFO_PRIVACY;
-            } else if (position == nothingShowBadgesRow) {
-                return TYPE_CHECK;
-            } else if (position == nothingDeviceModelRow) {
-                return TYPE_SETTINGS;
             } else if (position == fabShapeRow) {
                 return TYPE_FAB_SHAPE;
             } else if (position == appNavigationRow || position == iconPacksRow

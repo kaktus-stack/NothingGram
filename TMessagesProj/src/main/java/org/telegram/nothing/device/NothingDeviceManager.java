@@ -295,8 +295,8 @@ public class NothingDeviceManager {
         Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
         if (d != null) {
             d = d.mutate();
-            // Scale to sleek badge size: ~10dp width, 20dp height
-            int h = AndroidUtilities.dp(18);
+            // Scale to horizontal badge size: ~14dp height, ~29dp width
+            int h = AndroidUtilities.dp(14);
             int w = (int) (h * (d.getIntrinsicWidth() / (float) Math.max(1, d.getIntrinsicHeight())));
             d.setBounds(0, 0, Math.max(1, w), h);
             badgeDrawables.put(modelKey, d);
