@@ -164,8 +164,8 @@ android {
         }
 
         // official 3rd-party fork API ID & Hash (non-revocable by MTProto)
-        def appId = '12935793'
-        def appHash = 'a2926e8cbd01ded5bed25b48cf622927'
+        def appId = '32489034'
+        def appHash = '818bbb2ed1e6d7cceadeec92f73a4fda'
 
         // obtain your own key at https://developers.google.com/maps/documentation/android-sdk/get-api-key
         // Android keys are restricted by package name and signing certificate,

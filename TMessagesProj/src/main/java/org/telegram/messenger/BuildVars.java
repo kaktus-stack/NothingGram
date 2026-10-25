@@ -27,8 +27,8 @@ public class BuildVars {
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
     public static String BUILD_COMMIT_ID = BuildConfig.BUILD_COMMIT_ID;
 
-    public static int APP_ID = 4;
-    public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";
+    public static int APP_ID = 32489034;
+    public static String APP_HASH = "818bbb2ed1e6d7cceadeec92f73a4fda";
     private static final int EXTERA_APP_ID;
     private static final String EXTERA_APP_HASH;
 
