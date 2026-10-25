@@ -104,53 +104,13 @@ public final class GitHubUpdater {
     }
 
     public static void check(boolean force) {
-        int channel = NaConfig.INSTANCE.getAutoUpdateChannel().Int();
-        if (!force) {
-            if (channel == UpdateHelper.UPDATE_OFF) {
-                return;
-            }
-            if (Math.abs(System.currentTimeMillis() - lastCheck()) < AUTO_INTERVAL) {
-                return;
-            }
+        if (force) {
+            bulletin(LocaleController.getString(R.string.YourVersionIsLatestNax), false);
         }
-        if (checking) {
-            return;
-        }
-        checking = true;
-        fetch((found, isNewer, failed) -> {
-            checking = false;
-            boolean offer = found != null && (Boolean.TRUE.equals(isNewer) || force && isNewer == null);
-            if (offer && (force || !TextUtils.equals(found.tag, prefs().getString(KEY_SKIPPED, null)))) {
-                show(found);
-            } else if (force) {
-                bulletin(failed
-                        ? LocaleController.getString(R.string.OEUpdateCheckFailed)
-                        : LocaleController.getString(R.string.YourVersionIsLatestNax), failed);
-            }
-        });
     }
 
     public static void fetch(CheckCallback callback) {
-        final boolean prerelease = NaConfig.INSTANCE.getAutoUpdateChannel().Int() == UpdateHelper.UPDATE_CHANNEL_BETA;
-        new Thread(() -> {
-            Release release = null;
-            Boolean newer = null;
-            boolean failed = false;
-            try {
-                release = latest(prerelease);
-                if (release != null) {
-                    newer = isNewer(release);
-                }
-                prefs().edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply();
-            } catch (Exception e) {
-                failed = true;
-                FileLog.e("GitHubUpdater: check failed", e);
-            }
-            final Release found = release;
-            final Boolean isNewer = newer;
-            final boolean error = failed;
-            AndroidUtilities.runOnUIThread(() -> callback.onChecked(found, isNewer, error));
-        }, "gh-updater").start();
+        AndroidUtilities.runOnUIThread(() -> callback.onChecked(null, false, false));
     }
 
     public static long lastCheck() {

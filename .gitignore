@@ -39,3 +39,4 @@ signing.properties
 .cxx/
 *.apk
 
+.kotlin

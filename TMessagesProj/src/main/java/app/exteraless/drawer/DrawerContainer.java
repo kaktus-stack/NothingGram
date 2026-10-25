@@ -1049,20 +1049,20 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         final SharedPreferences preferences =
                 ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE);
 
-        String dayThemeName = preferences.getString("lastDayTheme", "Blue");
+        String dayThemeName = preferences.getString("lastDayTheme", "Day");
         if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-            dayThemeName = "Blue";
+            dayThemeName = "Day";
         }
-        String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
+        String nightThemeName = preferences.getString("lastDarkTheme", "AMOLED");
         if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-            nightThemeName = "Dark Blue";
+            nightThemeName = "AMOLED";
         }
         final Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
         if (dayThemeName.equals(nightThemeName)) {
-            if (activeTheme.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
-                dayThemeName = "Blue";
+            if (activeTheme.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night") || dayThemeName.equals("AMOLED")) {
+                dayThemeName = "Day";
             } else {
-                nightThemeName = "Dark Blue";
+                nightThemeName = "AMOLED";
             }
         }
 

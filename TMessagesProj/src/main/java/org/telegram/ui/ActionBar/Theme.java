@@ -4085,8 +4085,8 @@ public class Theme {
         );
         themes.add(themeInfo);
         themesDict.put("AMOLED", themeInfo);
-        defaultTheme = themeInfo;
-        currentDayTheme = themeInfo;
+        defaultTheme = themesDict.get("Day") != null ? themesDict.get("Day") : themeInfo;
+        currentDayTheme = defaultTheme;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             themeInfo = new ThemeInfo();
@@ -4223,8 +4223,12 @@ public class Theme {
             }
 
             String lastDayTheme = themeConfig.getString("lastDayTheme", null);
-            if ("NekoX".equals(lastDayTheme)) {
-                themeConfig.edit().putString("lastDayTheme", "Blue").apply();
+            if (lastDayTheme == null || "Blue".equals(lastDayTheme) || "NekoX".equals(lastDayTheme)) {
+                themeConfig.edit().putString("lastDayTheme", "Day").apply();
+            }
+            String lastDarkTheme = themeConfig.getString("lastDarkTheme", null);
+            if (lastDarkTheme == null || "Dark Blue".equals(lastDarkTheme) || "Night".equals(lastDarkTheme)) {
+                themeConfig.edit().putString("lastDarkTheme", "AMOLED").apply();
             }
 
             SharedPreferences.Editor oldEditor = null;
@@ -6229,25 +6233,176 @@ public class Theme {
     private static void applyNothingThemeOverrides(SparseIntArray colors, boolean isDark) {
         if (colors == null) return;
         final int nothingRed = org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+        final int nothingRedPressed = 0xFFB8141B;
+        final int nothingRedRipple = 0x25D71921;
+
+        // --- Signature Nothing Red Accents (Both Day & Night) ---
+        colors.put(key_telegram_color, nothingRed);
+        colors.put(key_telegram_color_text, nothingRed);
+        colors.put(key_glass_tabSelected, nothingRed);
+        colors.put(key_glass_tabSelectedText, nothingRed);
         colors.put(key_chats_unreadCounter, nothingRed);
         colors.put(key_chats_unreadCounterText, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_chats_unreadCounterMuted, isDark ? 0xFF2A2A2A : 0xFFCCCCCC);
         colors.put(key_chats_actionBackground, nothingRed);
+        colors.put(key_chats_actionPressedBackground, nothingRedPressed);
         colors.put(key_chats_actionIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_chats_archivePullDownBackgroundActive, nothingRed);
+        colors.put(key_chats_archiveBackground, nothingRed);
+        colors.put(key_chats_verifiedBackground, nothingRed);
+        colors.put(key_chats_tabUnreadActiveBackground, nothingRed);
+        colors.put(key_chat_attachActiveTab, nothingRed);
+        colors.put(key_fastScrollActive, nothingRed);
+        colors.put(key_inappPlayerPlayPause, nothingRed);
+
+        // Switches & Toggles
         colors.put(key_switchTrackChecked, nothingRed);
-        colors.put(key_featuredStickers_addButton, nothingRed);
-        colors.put(key_dialogRadioBackgroundChecked, nothingRed);
+        colors.put(key_switch2TrackChecked, nothingRed);
+        colors.put(key_switchTrackBlue, isDark ? 0xFF3E3E3E : 0xFFCCCCCC);
+        colors.put(key_switchTrackBlueChecked, nothingRed);
+        colors.put(key_switchTrackBlueThumb, isDark ? 0xFF8E8E93 : 0xFFFFFFFF);
+        colors.put(key_switchTrackBlueThumbChecked, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_switchTrackBlueSelectorChecked, nothingRedRipple);
+
+        // Checkboxes & Radio buttons
+        colors.put(key_checkbox, nothingRed);
+        colors.put(key_checkboxCheck, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_checkboxSquareBackground, nothingRed);
+        colors.put(key_checkboxSquareCheck, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
         colors.put(key_radioBackgroundChecked, nothingRed);
+        colors.put(key_dialogRadioBackgroundChecked, nothingRed);
+        colors.put(key_dialogCheckboxSquareBackground, nothingRed);
+        colors.put(key_dialogCheckboxSquareCheck, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_dialogRoundCheckBox, nothingRed);
+        colors.put(key_dialogRoundCheckBoxCheck, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+
+        // Input Fields & Active Outlines
+        colors.put(key_windowBackgroundWhiteInputFieldActivated, nothingRed);
+        colors.put(key_dialogInputFieldActivated, nothingRed);
+
+        // Buttons & Links (Replacing Telegram Blue)
+        colors.put(key_windowBackgroundWhiteBlueButton, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueIcon, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText2, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText3, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText4, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText5, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText6, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueText7, nothingRed);
+        colors.put(key_windowBackgroundWhiteBlueHeader, nothingRed);
+        colors.put(key_windowBackgroundWhiteLinkText, nothingRed);
+        colors.put(key_windowBackgroundWhiteValueText, nothingRed);
+
+        // Dialogs & Alerts
+        colors.put(key_dialogButton, nothingRed);
+        colors.put(key_dialogButtonSelector, nothingRedRipple);
+        colors.put(key_dialogTextBlue, nothingRed);
+        colors.put(key_dialogTextBlue2, nothingRed);
+        colors.put(key_dialogTextBlue4, nothingRed);
+        colors.put(key_dialogTextLink, nothingRed);
+        colors.put(key_dialogFloatingButton, nothingRed);
+        colors.put(key_dialogFloatingButtonPressed, nothingRedPressed);
+        colors.put(key_dialogLinkSelection, nothingRedRipple);
+        colors.put(key_windowBackgroundWhiteLinkSelection, nothingRedRipple);
+        colors.put(key_chat_outTextSelectionHighlight, nothingRedRipple);
+        colors.put(key_chat_outTextSelectionCursor, nothingRed);
+        colors.put(key_chat_inTextSelectionHighlight, nothingRedRipple);
+        colors.put(key_chat_TextSelectionCursor, nothingRed);
+
+        // Messages & Checks
         colors.put(key_chat_outSentCheck, nothingRed);
         colors.put(key_chat_outSentCheckRead, nothingRed);
+        colors.put(key_chat_messageLinkIn, nothingRed);
+        colors.put(key_chat_messageLinkOut, nothingRed);
+        colors.put(key_chat_messagePanelSend, nothingRed);
+        colors.put(key_chat_messagePanelCursor, nothingRed);
+        colors.put(key_chat_recordedVoiceDot, nothingRed);
+        colors.put(key_chat_recordVoiceCancel, nothingRed);
+        colors.put(key_chat_recordTime, nothingRed);
+        colors.put(key_featuredStickers_addButton, nothingRed);
+        colors.put(key_featuredStickers_buttonText, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+        colors.put(key_featuredStickers_addButtonPressed, nothingRedPressed);
+        colors.put(key_profile_actionBackground, nothingRed);
+        colors.put(key_profile_actionPressedBackground, nothingRedPressed);
+        colors.put(key_profile_actionIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
 
+        // Ripples / Selectors (Neutral monochrome, not blue!)
+        int rippleColor = isDark ? 0x1AFFFFFF : 0x12000000;
+        colors.put(key_listSelector, rippleColor);
+        colors.put(key_settings_listSelector, rippleColor);
+        colors.put(key_actionBarDefaultSelector, rippleColor);
+        colors.put(key_actionBarWhiteSelector, rippleColor);
+        colors.put(key_actionBarActionModeDefaultSelector, rippleColor);
+        colors.put(key_actionBarDefaultArchivedSelector, rippleColor);
+        colors.put(key_actionBarTabSelector, rippleColor);
+        colors.put(key_avatar_actionBarSelectorBlue, rippleColor);
+        colors.put(key_profile_tabSelector, rippleColor);
+        colors.put(key_stickers_menuSelector, rippleColor);
+        colors.put(key_chat_serviceBackgroundSelector, rippleColor);
+        colors.put(key_chat_emojiPanelStickerPackSelector, rippleColor);
+        colors.put(key_chat_emojiPanelStickerPackSelectorLine, nothingRed);
+
+        // --- Surface Palettes ---
         if (isDark) {
             colors.put(key_windowBackgroundWhite, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
             colors.put(key_windowBackgroundGray, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
             colors.put(key_actionBarDefault, org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
             colors.put(key_actionBarDefaultTitle, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
             colors.put(key_actionBarDefaultIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_actionBarDefaultSubmenuItem, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_actionBarDefaultSubmenuItemIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
             colors.put(key_chat_outBubble, org.telegram.nothing.ui.NothingTheme.COLOR_SURFACE_ELEVATED);
+            colors.put(key_chat_outBubbleSelected, 0xFF2A2A2A);
+            colors.put(key_chat_outBubbleGradient1, 0);
+            colors.put(key_chat_outBubbleGradient2, 0);
+            colors.put(key_chat_outBubbleGradient3, 0);
+            colors.put(key_chat_outBubbleGradientAnimated, 0);
             colors.put(key_chat_inBubble, org.telegram.nothing.ui.NothingTheme.COLOR_SURFACE_DARK);
+            colors.put(key_chat_inBubbleSelected, 0xFF202020);
+            colors.put(key_chat_messageTextIn, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_chat_messageTextOut, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_windowBackgroundWhiteBlackText, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_windowBackgroundWhiteGrayText, 0xFF8E8E93);
+            colors.put(key_windowBackgroundWhiteGrayText2, 0xFF8E8E93);
+            colors.put(key_telegram_color_dialogsLogo, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_glass_tabUnselected, 0xFF8E8E93);
+            colors.put(key_actionBarTabLine, 0xFF333333);
+            colors.put(key_actionBarTabActiveText, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
+            colors.put(key_actionBarTabUnactiveText, 0xFF8E8E93);
+            colors.put(key_chats_tabUnreadUnactiveBackground, 0xFF2A2A2A);
+            colors.put(key_chat_outTimeText, 0xFF8E8E93);
+            colors.put(key_chat_inTimeText, 0xFF8E8E93);
+        } else {
+            // Nothing Day Mode: Pure White + Clean Monochrome Surfaces
+            colors.put(key_windowBackgroundWhite, 0xFFFFFFFF);
+            colors.put(key_windowBackgroundGray, 0xFFF2F2F2);
+            colors.put(key_actionBarDefault, 0xFFFFFFFF);
+            colors.put(key_actionBarDefaultTitle, 0xFF000000);
+            colors.put(key_actionBarDefaultIcon, 0xFF000000);
+            colors.put(key_actionBarDefaultSubmenuItem, 0xFF000000);
+            colors.put(key_actionBarDefaultSubmenuItemIcon, 0xFF000000);
+            colors.put(key_chat_outBubble, 0xFFEBEBEB);
+            colors.put(key_chat_outBubbleSelected, 0xFFE0E0E0);
+            colors.put(key_chat_outBubbleGradient1, 0);
+            colors.put(key_chat_outBubbleGradient2, 0);
+            colors.put(key_chat_outBubbleGradient3, 0);
+            colors.put(key_chat_outBubbleGradientAnimated, 0);
+            colors.put(key_chat_inBubble, 0xFFFFFFFF);
+            colors.put(key_chat_inBubbleSelected, 0xFFF5F5F5);
+            colors.put(key_chat_messageTextIn, 0xFF000000);
+            colors.put(key_chat_messageTextOut, 0xFF000000);
+            colors.put(key_windowBackgroundWhiteBlackText, 0xFF000000);
+            colors.put(key_windowBackgroundWhiteGrayText, 0xFF707579);
+            colors.put(key_windowBackgroundWhiteGrayText2, 0xFF707579);
+            colors.put(key_telegram_color_dialogsLogo, 0xFF000000);
+            colors.put(key_glass_tabUnselected, 0xFF707579);
+            colors.put(key_actionBarTabLine, 0xFFE0E0E0);
+            colors.put(key_actionBarTabActiveText, 0xFF000000);
+            colors.put(key_actionBarTabUnactiveText, 0xFF707579);
+            colors.put(key_chats_tabUnreadUnactiveBackground, 0xFFCCCCCC);
+            colors.put(key_chat_outTimeText, 0xFF707579);
+            colors.put(key_chat_inTimeText, 0xFF707579);
         }
     }
 
@@ -9257,6 +9412,12 @@ public class Theme {
                 useDefault = currentTheme.isDefaultMainAccent();
             }
             if (useDefault) {
+                if (currentColors != null) {
+                    int idx = currentColors.indexOfKey(key);
+                    if (idx >= 0) {
+                        return currentColors.valueAt(idx);
+                    }
+                }
                 if (key == key_chat_serviceBackground) {
                     return serviceMessageColor;
                 } else if (key == key_chat_serviceBackgroundSelected) {
