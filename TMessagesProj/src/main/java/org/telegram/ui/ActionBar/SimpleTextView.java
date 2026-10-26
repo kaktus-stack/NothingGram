@@ -1379,7 +1379,9 @@ public class SimpleTextView extends View implements Drawable.Callback {
             }
         }
         if (rightDrawable2OnClickListener != null && rightDrawable2 != null) {
-            AndroidUtilities.rectTmp.set(rightDrawable2X - dp(16), rightDrawable2Y - dp(16), rightDrawable2X + dp(16), rightDrawable2Y + dp(16));
+            int rw = Math.max(dp(24), (int) (rightDrawable2.getIntrinsicWidth() * rightDrawableScale / 2 + dp(8)));
+            int rh = Math.max(dp(24), (int) (rightDrawable2.getIntrinsicHeight() * rightDrawableScale / 2 + dp(8)));
+            AndroidUtilities.rectTmp.set(rightDrawable2X - rw, rightDrawable2Y - rh, rightDrawable2X + rw, rightDrawable2Y + rh);
             if (event.getAction() == MotionEvent.ACTION_DOWN && !maybeClick && AndroidUtilities.rectTmp.contains((int) event.getX(), (int) event.getY())) {
                 maybeClick2 = true;
                 touchDownX = event.getX();

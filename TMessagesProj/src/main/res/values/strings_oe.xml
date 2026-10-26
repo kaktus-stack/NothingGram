@@ -113,7 +113,52 @@
     <string name="NothingDeviceBadgeShow">Show device badges</string>
     <string name="NothingDeviceBadgeInfo">Displays a micro-badge of your Nothing Phone model next to your name. Other NothingGram users will see your device model.</string>
     <string name="NothingDeviceBadgeUpdated">Phone model updated: %1$s</string>
+    <string name="NothingDeviceSheetTitleSelf">You are using %1$s</string>
     <string name="NothingDeviceSheetTitle">%1$s is using %2$s</string>
     <string name="NothingDeviceSheetSubtitle">Verified via NothingGram</string>
     <string name="NothingDeviceSheetClose">Close</string>
+    <string name="NothingChannelPromptMessage">Подпишитесь на официальный канал @NothingGram_off, чтобы получать обновления, новые темы и плагины.</string>
+    <string name="NothingChannelSubscribe">Подписаться</string>
+    <string name="NothingChannelLater">Позже</string>
+
+    <!-- AI Features -->
+    <string name="NothingAiFeatures">AI Features</string>
+    <string name="NothingAiFeaturesTitle">( NOTHING ) AI</string>
+    <string name="NothingAiFeaturesSubtitle">Neural networks, API keys &amp; translation</string>
+    <string name="NothingAiProvider">AI Provider</string>
+    <string name="NothingAiApiKey">API Key</string>
+    <string name="NothingAiApiKeyHint">Paste API key from OpenRouter, DeepSeek, OpenAI, Gemini...</string>
+    <string name="NothingAiApiKeyNotice">The key is stored locally on device and only sent to the selected AI provider via HTTPS.</string>
+    <string name="NothingAiModel">AI Model</string>
+    <string name="NothingAiModelSelect">Select model from API</string>
+    <string name="NothingAiCustomUrl">Custom Base URL</string>
+    <string name="NothingAiTranslateSection">AI Message Translation</string>
+    <string name="NothingAiTranslateEnable">Translate messages via AI</string>
+    <string name="NothingAiTranslateEnableDesc">Translates messages with your connected neural network when selecting «Translate»</string>
+    <string name="NothingAiTranslateMode">Translation display mode</string>
+    <string name="NothingAiTranslateModeDesc">Replace message text with translation in-place (with Show Original option)</string>
+    <string name="NothingAiTranslateTarget">Target Language</string>
+    <string name="NothingAiTestConnection">Test Connection</string>
+    <string name="NothingAiTestSuccess">Connection successful: response received</string>
+    <string name="NothingAiTestFailed">Connection error: %1$s</string>
+    <string name="NothingAiEnterApiKeyFirst">Please enter API key first</string>
+
+    <!-- Plugins -->
+    <string name="NothingPlugins">Plugins</string>
+    <string name="NothingPluginsTitle">( NOTHING ) PLUGINS</string>
+    <string name="NothingPluginsSubtitle">.nplug extensions &amp; Python scripts</string>
+    <string name="NothingPluginsInstall">Install .nplug</string>
+    <string name="NothingPluginsEmpty">No plugins installed</string>
+    <string name="NothingPluginsEmptyDesc">Place .nplug archives in /NothingGram/plugins/ or click «Install» below.</string>
+    <string name="NothingPluginsInstalledCount">Installed plugins: %1$d</string>
+    <string name="NothingPluginsAuthor">Author: %1$s</string>
+    <string name="NothingPluginsVersion">Version %1$s</string>
+    <string name="NothingPluginsEnabled">Enabled</string>
+    <string name="NothingPluginsDisabled">Disabled</string>
+    <string name="NothingPluginsInstalledSuccess">Plugin %1$s installed successfully!</string>
+    <string name="NothingPluginsInstallFailed">Failed to install plugin: %1$s</string>
+    <string name="NothingPluginsDelete">Delete plugin</string>
+    <string name="NothingPluginsDeleteConfirm">Are you sure you want to delete plugin «%1$s»?</string>
+    <string name="NothingPluginDocs">Plugin Developer Documentation (GitHub)</string>
+    <string name="NothingPluginDocsSubtitle">Guide for creating .nplug packages in Russian &amp; English</string>
 </resources>

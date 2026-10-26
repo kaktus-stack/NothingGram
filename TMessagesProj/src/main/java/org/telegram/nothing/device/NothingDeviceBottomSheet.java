@@ -28,18 +28,24 @@ import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 public class NothingDeviceBottomSheet {
 
     public static void show(BaseFragment fragment, long userId) {
-        if (fragment == null || fragment.getParentActivity() == null || userId <= 0) {
+        if (fragment == null || fragment.getParentActivity() == null) {
             return;
         }
         Context context = fragment.getParentActivity();
         NothingDeviceManager dm = NothingDeviceManager.getInstance();
-        String modelKey = dm.getDeviceForUser(userId);
+        int account = UserConfig.selectedAccount;
+        long myUserId = UserConfig.getInstance(account).getClientUserId();
+        boolean isSelf = (userId <= 0 || userId == myUserId);
+
+        String modelKey = isSelf ? dm.getEffectiveModel() : dm.getDeviceForUser(userId);
+        if (TextUtils.isEmpty(modelKey)) {
+            modelKey = dm.getEffectiveModel();
+        }
         if (TextUtils.isEmpty(modelKey)) {
             return;
         }
 
-        int account = UserConfig.selectedAccount;
-        TLRPC.User user = MessagesController.getInstance(account).getUser(userId);
+        TLRPC.User user = (!isSelf && userId > 0) ? MessagesController.getInstance(account).getUser(userId) : null;
         String name = user != null ? UserObject.getUserName(user) : "Пользователь";
         String modelName = NothingDeviceManager.getModelDisplayName(modelKey);
 
@@ -55,9 +61,13 @@ public class NothingDeviceBottomSheet {
         handle.setBackground(Theme.createRoundRectDrawable(dp(2), Theme.getColor(Theme.key_sheet_scrollUp, fragment.getResourceProvider())));
         container.addView(handle, LayoutHelper.createLinear(36, 4, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 16));
 
-        // Title: "[Имя] использует Nothing Phone (3a)"
+        // Title: "[Имя] использует Nothing Phone (3a)" or "Вы используете Nothing Phone (3a)"
         TextView titleView = new TextView(context);
-        titleView.setText(formatString(R.string.NothingDeviceSheetTitle, name, modelName));
+        if (isSelf) {
+            titleView.setText(formatString(R.string.NothingDeviceSheetTitleSelf, modelName));
+        } else {
+            titleView.setText(formatString(R.string.NothingDeviceSheetTitle, name, modelName));
+        }
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setGravity(Gravity.CENTER);

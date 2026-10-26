@@ -1,0 +1,386 @@
+package org.telegram.nothing.plugins;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Environment;
+import android.text.TextUtils;
+import android.util.Log;
+
+import org.json.JSONObject;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Manager for NothingGram .nplug plugin packages.
+ * Manages discovery, extraction, metadata parsing, and lifecycle of plugins.
+ */
+public class NothingPluginManager {
+
+    private static final String TAG = "NothingPluginManager";
+    private static final String PREFS_NAME = "nothing_plugins_prefs";
+    private static volatile NothingPluginManager instance;
+
+    private final Map<String, NothingPluginRecord> plugins = new LinkedHashMap<>();
+    private boolean initialized = false;
+
+    public static NothingPluginManager getInstance() {
+        if (instance == null) {
+            synchronized (NothingPluginManager.class) {
+                if (instance == null) {
+                    instance = new NothingPluginManager();
+                }
+            }
+        }
+        return instance;
+    }
+
+    private NothingPluginManager() {
+    }
+
+    public static Context getSafeContext(Context context) {
+        if (context != null) return context;
+        return ApplicationLoader.applicationContext;
+    }
+
+    public synchronized void init(Context context) {
+        context = getSafeContext(context);
+        if (context == null) return;
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+        ensurePluginsDirectories(context);
+        ensureDemoPlugin(context);
+        reloadPlugins(context);
+    }
+
+    public static File getExternalPluginsDir() {
+        File dir = new File(Environment.getExternalStorageDirectory(), "NothingGram/plugins");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    public static File getInternalPluginsDir(Context context) {
+        context = getSafeContext(context);
+        if (context == null) {
+            return new File(Environment.getExternalStorageDirectory(), "NothingGram/plugins");
+        }
+        File dir = new File(context.getFilesDir(), "plugins");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    private void ensurePluginsDirectories(Context context) {
+        getExternalPluginsDir();
+        getInternalPluginsDir(context);
+    }
+
+    public synchronized List<NothingPluginRecord> getInstalledPlugins() {
+        return new ArrayList<>(plugins.values());
+    }
+
+    public synchronized NothingPluginRecord getPlugin(String id) {
+        return plugins.get(id);
+    }
+
+    public synchronized void reloadPlugins(Context context) {
+        context = getSafeContext(context);
+        if (context == null) return;
+        plugins.clear();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
+        File internalDir = getInternalPluginsDir(context);
+        scanDirectory(context, internalDir, prefs);
+
+        File externalDir = getExternalPluginsDir();
+        scanDirectory(context, externalDir, prefs);
+    }
+
+    private void scanDirectory(Context context, File baseDir, SharedPreferences prefs) {
+        if (baseDir == null || !baseDir.exists()) return;
+
+        File[] files = baseDir.listFiles();
+        if (files == null) return;
+
+        // 1. Scan for .nplug archives and extract them if needed
+        for (File file : files) {
+            if (file.isFile() && file.getName().toLowerCase().endsWith(".nplug")) {
+                try {
+                    extractNplugArchive(context, file);
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to extract .nplug: " + file.getName(), e);
+                }
+            }
+        }
+
+        // 2. Scan extracted plugin folders
+        File[] folders = baseDir.listFiles();
+        if (folders == null) return;
+        for (File folder : folders) {
+            if (folder.isDirectory()) {
+                File metaFile = new File(folder, "metadata.json");
+                if (metaFile.exists()) {
+                    try {
+                        String jsonStr = readFileToString(metaFile);
+                        NothingPluginRecord record = NothingPluginRecord.fromJson(jsonStr, folder);
+                        if (record != null && !TextUtils.isEmpty(record.id)) {
+                            // Restore enabled state
+                            boolean isEnabled = prefs.getBoolean("plugin_enabled_" + record.id, true);
+                            record.enabled = isEnabled;
+                            plugins.put(record.id, record);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error parsing plugin folder: " + folder.getName(), e);
+                    }
+                }
+            }
+        }
+    }
+
+    public synchronized NothingPluginRecord installNplugFromStream(Context context, InputStream is, String fileName) throws Exception {
+        context = getSafeContext(context);
+        File internalDir = getInternalPluginsDir(context);
+        String baseName = fileName.replaceAll("(?i)\\.nplug$", "").replaceAll("[^a-zA-Z0-9_-]", "_");
+        if (baseName.isEmpty()) {
+            baseName = "plugin_" + System.currentTimeMillis();
+        }
+        File targetDir = new File(internalDir, baseName);
+        if (!targetDir.exists()) {
+            targetDir.mkdirs();
+        }
+
+        unzipStreamToDirectory(is, targetDir);
+
+        File metaFile = new File(targetDir, "metadata.json");
+        if (!metaFile.exists()) {
+            // Delete targetDir if invalid
+            deleteRecursively(targetDir);
+            throw new IllegalArgumentException("Архив .nplug не содержит обязательного файла metadata.json");
+        }
+
+        String json = readFileToString(metaFile);
+        NothingPluginRecord record = NothingPluginRecord.fromJson(json, targetDir);
+        if (record == null) {
+            deleteRecursively(targetDir);
+            throw new IllegalArgumentException("metadata.json повреждён или имеет неверный формат");
+        }
+
+        // Rename folder to plugin id if different
+        if (!targetDir.getName().equals(record.id)) {
+            File renamedDir = new File(internalDir, record.id);
+            if (renamedDir.exists()) {
+                deleteRecursively(renamedDir);
+            }
+            targetDir.renameTo(renamedDir);
+            targetDir = renamedDir;
+            record = NothingPluginRecord.fromJson(json, targetDir);
+        }
+
+        record.enabled = true;
+        setPluginEnabled(context, record.id, true);
+        plugins.put(record.id, record);
+        return record;
+    }
+
+    private void extractNplugArchive(Context context, File nplugFile) throws Exception {
+        String baseName = nplugFile.getName().replaceAll("(?i)\\.nplug$", "");
+        File targetDir = new File(nplugFile.getParentFile(), baseName);
+        if (!targetDir.exists() || targetDir.lastModified() < nplugFile.lastModified()) {
+            if (!targetDir.exists()) {
+                targetDir.mkdirs();
+            }
+            try (FileInputStream fis = new FileInputStream(nplugFile)) {
+                unzipStreamToDirectory(fis, targetDir);
+            }
+        }
+    }
+
+    private void unzipStreamToDirectory(InputStream is, File targetDir) throws Exception {
+        byte[] buffer = new byte[8192];
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(is))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String entryName = entry.getName();
+                // Prevent Zip Slip vulnerability
+                File destFile = new File(targetDir, entryName);
+                String destPath = destFile.getCanonicalPath();
+                if (!destPath.startsWith(targetDir.getCanonicalPath())) {
+                    throw new SecurityException("Zip Slip detected: " + entryName);
+                }
+
+                if (entry.isDirectory()) {
+                    destFile.mkdirs();
+                } else {
+                    File parent = destFile.getParentFile();
+                    if (parent != null && !parent.exists()) {
+                        parent.mkdirs();
+                    }
+                    try (FileOutputStream fos = new FileOutputStream(destFile);
+                         BufferedOutputStream bos = new BufferedOutputStream(fos)) {
+                        int read;
+                        while ((read = zis.read(buffer)) != -1) {
+                            bos.write(buffer, 0, read);
+                        }
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+    }
+
+    public synchronized void setPluginEnabled(Context context, String pluginId, boolean enabled) {
+        context = getSafeContext(context);
+        if (context == null) return;
+        NothingPluginRecord record = plugins.get(pluginId);
+        if (record != null) {
+            record.enabled = enabled;
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putBoolean("plugin_enabled_" + pluginId, enabled).apply();
+        }
+    }
+
+    public synchronized boolean uninstallPlugin(Context context, String pluginId) {
+        context = getSafeContext(context);
+        NothingPluginRecord record = plugins.remove(pluginId);
+        if (record != null && record.installDir != null) {
+            File dir = new File(record.installDir);
+            deleteRecursively(dir);
+
+            // Also check if .nplug exists in external or internal folder
+            File extNplug = new File(getExternalPluginsDir(), pluginId + ".nplug");
+            if (extNplug.exists()) {
+                extNplug.delete();
+            }
+            File intNplug = new File(getInternalPluginsDir(context), pluginId + ".nplug");
+            if (intNplug.exists()) {
+                intNplug.delete();
+            }
+
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().remove("plugin_enabled_" + pluginId).apply();
+            return true;
+        }
+        return false;
+    }
+
+    private static String readFileToString(File file) throws Exception {
+        try (FileInputStream fis = new FileInputStream(file)) {
+            byte[] bytes = new byte[(int) file.length()];
+            int read = 0;
+            while (read < bytes.length) {
+                int r = fis.read(bytes, read, bytes.length - read);
+                if (r == -1) break;
+                read += r;
+            }
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+    }
+
+    private static boolean deleteRecursively(File fileOrDir) {
+        if (fileOrDir.isDirectory()) {
+            File[] children = fileOrDir.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursively(child);
+                }
+            }
+        }
+        return fileOrDir.delete();
+    }
+
+    /**
+     * Creates a demo plugin in /NothingGram/plugins/ if no plugins exist yet.
+     */
+    private void ensureDemoPlugin(Context context) {
+        try {
+            File externalDir = getExternalPluginsDir();
+            File demoDir = new File(externalDir, "glyph_notifier");
+            File demoNplug = new File(externalDir, "glyph_notifier.nplug");
+
+            if (!demoDir.exists() && !demoNplug.exists()) {
+                demoDir.mkdirs();
+
+                // 1. metadata.json
+                JSONObject meta = new JSONObject();
+                meta.put("id", "glyph_notifier");
+                meta.put("name", "Glyph Notifier Pro");
+                meta.put("version", "1.0.0");
+                meta.put("author", "@NothingGram_off");
+                meta.put("author_url", "https://t.me/NothingGram_off");
+                meta.put("description", "Умное управление Glyph-интерфейсом при входящих сообщениях и упоминаниях в Nothing Phone.");
+
+                File metaFile = new File(demoDir, "metadata.json");
+                try (FileOutputStream fos = new FileOutputStream(metaFile)) {
+                    fos.write(meta.toString(2).getBytes(StandardCharsets.UTF_8));
+                }
+
+                // 2. plugin.py
+                String pyCode = "\"\"\"Glyph Notifier Pro Plugin for NothingGram\"\"\"\n\n" +
+                        "from base_plugin import BasePlugin, HookResult\n\n" +
+                        "class GlyphNotifierPlugin(BasePlugin):\n" +
+                        "    def on_plugin_load(self):\n" +
+                        "        self.log('Glyph Notifier Pro loaded successfully!')\n" +
+                        "        self.add_on_send_message_hook()\n\n" +
+                        "    def on_plugin_unload(self):\n" +
+                        "        self.log('Glyph Notifier Pro unloaded')\n\n" +
+                        "    def on_send_message_hook(self, account, params):\n" +
+                        "        # Custom message interception\n" +
+                        "        return HookResult.DEFAULT\n";
+
+                File pyFile = new File(demoDir, "plugin.py");
+                try (FileOutputStream fos = new FileOutputStream(pyFile)) {
+                    fos.write(pyCode.getBytes(StandardCharsets.UTF_8));
+                }
+
+                // Also bundle as .nplug archive
+                createZipArchive(demoDir, demoNplug);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to create demo plugin", e);
+        }
+    }
+
+    private static void createZipArchive(File sourceDir, File zipFile) {
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
+            File[] files = sourceDir.listFiles();
+            if (files != null) {
+                byte[] buffer = new byte[4096];
+                for (File f : files) {
+                    if (f.isFile()) {
+                        ZipEntry entry = new ZipEntry(f.getName());
+                        zos.putNextEntry(entry);
+                        try (FileInputStream fis = new FileInputStream(f)) {
+                            int len;
+                            while ((len = fis.read(buffer)) > 0) {
+                                zos.write(buffer, 0, len);
+                            }
+                        }
+                        zos.closeEntry();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}

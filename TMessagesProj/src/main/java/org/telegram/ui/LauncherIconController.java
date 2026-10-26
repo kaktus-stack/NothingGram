@@ -9,6 +9,17 @@ import org.telegram.messenger.R;
 
 public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx != null) {
+            try {
+                ctx.getPackageManager().setComponentEnabledSetting(
+                        new ComponentName(ctx.getPackageName(), "org.telegram.messenger.ExteralessIcon"),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                );
+            } catch (Throwable ignore) {}
+        }
+
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;
@@ -31,6 +42,13 @@ public class LauncherIconController {
     public static void setIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         PackageManager pm = ctx.getPackageManager();
+        try {
+            pm.setComponentEnabledSetting(
+                    new ComponentName(ctx.getPackageName(), "org.telegram.messenger.ExteralessIcon"),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP
+            );
+        } catch (Throwable ignore) {}
         for (LauncherIcon i : LauncherIcon.values()) {
             pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
@@ -38,8 +56,8 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        EXTERALESS("ExteralessIcon", R.drawable.exteraless_icon_background,
-                R.drawable.exteraless_icon_foreground, R.string.AppIconExteraless),
+        NOTHING("NothingIcon", R.drawable.nothing_icon_background,
+                R.drawable.nothing_icon_foreground, R.string.AppIconNothing),
         BLUEPRINT("BlueprintIcon", R.drawable.blueprint_icon_background,
                 R.drawable.blueprint_icon_foreground, R.string.AppIconBlueprint),
         RED("RedIcon", R.drawable.red_icon_background,
@@ -56,8 +74,6 @@ public class LauncherIconController {
                 R.drawable.app_icon_empty_foreground, R.string.AppIconHand),
         MONO("MonoIcon", R.drawable.mono_icon_background,
                 R.drawable.app_icon_empty_foreground, R.string.AppIconMono),
-        NOTHING("NothingIcon", R.drawable.nothing_icon_background,
-                R.drawable.nothing_icon_foreground, R.string.AppIconNothing),
         PLUS("PlusIcon", R.drawable.plus_icon_background,
                 R.drawable.app_icon_empty_foreground, R.string.AppIconPlus),
         TELEGRAM("TelegramIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconTelegramOriginal),

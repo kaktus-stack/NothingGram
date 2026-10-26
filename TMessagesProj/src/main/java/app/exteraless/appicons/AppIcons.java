@@ -31,7 +31,7 @@ public final class AppIcons {
 
     // пока все подписи пустые, строка под названием не показывается
     static {
-        DESCRIPTIONS.put("EXTERALESS", R.string.AppIconInfoExteraless);
+        DESCRIPTIONS.put("NOTHING", R.string.AppIconInfoNothing);
         DESCRIPTIONS.put("BLUEPRINT", R.string.AppIconInfoBlueprint);
         DESCRIPTIONS.put("RED", R.string.AppIconInfoRed);
         DESCRIPTIONS.put("NYA", R.string.AppIconInfoNya);
@@ -40,7 +40,6 @@ public final class AppIcons {
         DESCRIPTIONS.put("GO", R.string.AppIconInfoGo);
         DESCRIPTIONS.put("HAND", R.string.AppIconInfoHand);
         DESCRIPTIONS.put("MONO", R.string.AppIconInfoMono);
-        DESCRIPTIONS.put("NOTHING", R.string.AppIconInfoNothing);
         DESCRIPTIONS.put("PLUS", R.string.AppIconInfoPlus);
         DESCRIPTIONS.put("TELEGRAM", R.string.AppIconInfoTelegram);
         DESCRIPTIONS.put("VINTAGE", R.string.AppIconInfoVintage);
@@ -96,7 +95,7 @@ public final class AppIcons {
                 return icon;
             }
         }
-        return LauncherIcon.EXTERALESS;
+        return LauncherIcon.NOTHING;
     }
 
     public static void apply(LauncherIcon icon) {

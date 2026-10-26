@@ -86,7 +86,52 @@
     <string name="NothingDeviceBadgeShow">Показывать значки моделей</string>
     <string name="NothingDeviceBadgeInfo">Отображает значок вашей модели Nothing Phone рядом с именем. Другие пользователи NothingGram будут видеть вашу модель.</string>
     <string name="NothingDeviceBadgeUpdated">Модель телефона обновлена: %1$s</string>
+    <string name="NothingDeviceSheetTitleSelf">Вы используете %1$s</string>
     <string name="NothingDeviceSheetTitle">%1$s использует %2$s</string>
     <string name="NothingDeviceSheetSubtitle">Подтверждено через NothingGram</string>
     <string name="NothingDeviceSheetClose">Закрыть</string>
+    <string name="NothingChannelPromptMessage">Подпишитесь на официальный канал @NothingGram_off, чтобы получать обновления, новые темы и плагины.</string>
+    <string name="NothingChannelSubscribe">Подписаться</string>
+    <string name="NothingChannelLater">Позже</string>
+
+    <!-- AI Features -->
+    <string name="NothingAiFeatures">AI функции</string>
+    <string name="NothingAiFeaturesTitle">( NOTHING ) AI</string>
+    <string name="NothingAiFeaturesSubtitle">Нейросети, API ключи и перевод</string>
+    <string name="NothingAiProvider">Провайдер нейросети</string>
+    <string name="NothingAiApiKey">API ключ</string>
+    <string name="NothingAiApiKeyHint">Вставьте ключ от OpenRouter, DeepSeek, OpenAI, Gemini...</string>
+    <string name="NothingAiApiKeyNotice">Ключ хранится локально на устройстве и передаётся только выбранному провайдеру по HTTPS.</string>
+    <string name="NothingAiModel">Модель нейросети</string>
+    <string name="NothingAiModelSelect">Выбрать модель из API</string>
+    <string name="NothingAiCustomUrl">Пользовательский адрес (Base URL)</string>
+    <string name="NothingAiTranslateSection">ИИ Перевод сообщений</string>
+    <string name="NothingAiTranslateEnable">Переводить сообщения через ИИ</string>
+    <string name="NothingAiTranslateEnableDesc">Переводит текст сообщений через подключенную нейросеть при выборе «Перевести»</string>
+    <string name="NothingAiTranslateMode">Отображение перевода</string>
+    <string name="NothingAiTranslateModeDesc">Заменять текст сообщения на перевод (с возможностью вернуть оригинал)</string>
+    <string name="NothingAiTranslateTarget">Язык перевода</string>
+    <string name="NothingAiTestConnection">Проверить подключение</string>
+    <string name="NothingAiTestSuccess">Подключение успешно: ответ получен</string>
+    <string name="NothingAiTestFailed">Ошибка подключения: %1$s</string>
+    <string name="NothingAiEnterApiKeyFirst">Сначала введите API ключ</string>
+
+    <!-- Plugins -->
+    <string name="NothingPlugins">Плагины</string>
+    <string name="NothingPluginsTitle">( NOTHING ) PLUGINS</string>
+    <string name="NothingPluginsSubtitle">Расширения и скрипты .nplug</string>
+    <string name="NothingPluginsInstall">Установить .nplug</string>
+    <string name="NothingPluginsEmpty">Плагины не найдены</string>
+    <string name="NothingPluginsEmptyDesc">Поместите .nplug архивы в папку /NothingGram/plugins/ или нажмите кнопку «Установить» ниже.</string>
+    <string name="NothingPluginsInstalledCount">Установлено плагинов: %1$d</string>
+    <string name="NothingPluginsAuthor">Автор: %1$s</string>
+    <string name="NothingPluginsVersion">Версия %1$s</string>
+    <string name="NothingPluginsEnabled">Включен</string>
+    <string name="NothingPluginsDisabled">Отключен</string>
+    <string name="NothingPluginsInstalledSuccess">Плагин %1$s успешно установлен!</string>
+    <string name="NothingPluginsInstallFailed">Не удалось установить плагин: %1$s</string>
+    <string name="NothingPluginsDelete">Удалить плагин</string>
+    <string name="NothingPluginsDeleteConfirm">Вы уверены, что хотите удалить плагин «%1$s»?</string>
+    <string name="NothingPluginDocs">Документация плагинов (GitHub)</string>
+    <string name="NothingPluginDocsSubtitle">Руководство по созданию .nplug на русском и английском</string>
 </resources>

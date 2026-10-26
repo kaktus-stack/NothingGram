@@ -3103,6 +3103,36 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (dialogStoriesCell != null) {
             dialogStoriesCell.setLogoTitle(actionBarTitleNax, true, false, false);
         }
+        updateHeaderDeviceBadge();
+    }
+
+    public void updateHeaderDeviceBadge() {
+        if (actionBar == null || onlySelect || folderId != 0 || communityId != 0) {
+            if (actionBar != null) {
+                actionBar.setRightDrawable2(null);
+                actionBar.setRightDrawable2OnClick(null);
+            }
+            return;
+        }
+        boolean isOnDefaultTab = filterTabsView == null || filterTabsView.getCurrentTabId() == filterTabsView.getDefaultTabId();
+        if (AppearanceConfig.folderNameAsTitle() && !isOnDefaultTab) {
+            actionBar.setRightDrawable2(null);
+            actionBar.setRightDrawable2OnClick(null);
+            return;
+        }
+        org.telegram.nothing.device.NothingDeviceManager dm = org.telegram.nothing.device.NothingDeviceManager.getInstance();
+        String model = dm.getEffectiveModel();
+        if (model != null && dm.isShowBadgesEnabled()) {
+            Drawable badge = dm.getBadgeDrawable(model);
+            actionBar.setRightDrawable2(badge);
+            actionBar.setRightDrawable2OnClick(v -> {
+                long myUserId = UserConfig.getInstance(currentAccount).getClientUserId();
+                org.telegram.nothing.device.NothingDeviceBottomSheet.show(DialogsActivity.this, myUserId);
+            });
+        } else {
+            actionBar.setRightDrawable2(null);
+            actionBar.setRightDrawable2OnClick(null);
+        }
     }
 
     @SuppressLint("UseCompatLoadingForDrawables")
@@ -3693,6 +3723,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     return false;
                 });
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+                updateHeaderDeviceBadge();
             }
             if (folderId == 0) {
                 actionBar.setSupportsHolidayImage(true);
@@ -4040,6 +4071,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (dialogStoriesCell != null) {
                             dialogStoriesCell.setLogoTitle(actionBarTitleNax, true, animated, forward);
                         }
+                        updateHeaderDeviceBadge();
                     }
                 }
             });
@@ -7293,6 +7325,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        updateHeaderDeviceBadge();
+        org.telegram.nothing.NothingChannelCheck.checkOnLaunch(this);
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -12525,6 +12559,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (statusDrawable != null) {
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+                updateHeaderDeviceBadge();
             }
 
 //            if (scrimPopupWindowItems != null) {

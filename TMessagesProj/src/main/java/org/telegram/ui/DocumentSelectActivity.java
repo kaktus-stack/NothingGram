@@ -1382,7 +1382,7 @@ public class DocumentSelectActivity extends BaseFragment {
             File telegramPath = SharedConfig.getTelegramPath();
             if (telegramPath.exists()) {
                 fs = new ListItem();
-                fs.title = "Telegram";
+                fs.title = "NothingGram";
                 fs.subtitle = LocaleController.getString("AppFolderInfo", R.string.AppFolderInfo);
                 fs.icon = R.drawable.files_folder;
                 fs.file = telegramPath;

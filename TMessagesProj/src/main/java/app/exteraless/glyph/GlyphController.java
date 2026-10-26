@@ -300,9 +300,23 @@ public final class GlyphController {
     /** Превью, отложенное до подключения сервиса глифов (бинд асинхронный). */
     private boolean previewPending;
 
-    /** Кнопка «Предпросмотр» в настройках: логотип на матрице и/или вспышка зон. */
+    /** Запуск только световой пульсации глифов (например, при превью звука в настройках) */
+    public void pulse() {
+        handler.post(() -> {
+            if (!ensureReady()) {
+                return;
+            }
+            if (matrixRegistered) {
+                showMatrixLogo();
+            }
+            pulseStrip();
+        });
+    }
+
+    /** Кнопка «Предпросмотр» в настройках: логотип на матрице и/или вспышка зон со звуком. */
     public void preview() {
         handler.post(() -> {
+            playPreviewSound();
             if (!ensureReady()) {
                 // Сервис ещё биндится — покажем превью из колбэка подключения.
                 previewPending = supported && GlyphConfig.enabled();
@@ -313,6 +327,20 @@ public final class GlyphController {
             }
             pulseStrip();
         });
+    }
+
+    private void playPreviewSound() {
+        try {
+            Context context = ApplicationLoader.applicationContext;
+            if (context == null) return;
+            android.media.MediaPlayer player = android.media.MediaPlayer.create(context, R.raw.nothing_sound_oi);
+            if (player != null) {
+                player.setOnCompletionListener(android.media.MediaPlayer::release);
+                player.start();
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
     }
 
     private void runPendingPreview() {
@@ -398,7 +426,7 @@ public final class GlyphController {
         });
     }
 
-    /** Короткая вспышка всех зон — реакция на входящее сообщение. */
+    /** Короткая ритмичная вспышка зон в такт уведомлению Nothing. */
     private void pulseStrip() {
         if (stripManager == null || !stripSessionOpen) {
             return;
@@ -410,9 +438,9 @@ public final class GlyphController {
                     .buildChannelC()
                     .buildChannelD()
                     .buildChannelE()
-                    .buildPeriod(600)
+                    .buildPeriod(220)
                     .buildCycles(2)
-                    .buildInterval(120)
+                    .buildInterval(80)
                     .build();
             stripManager.animate(frame);
         } catch (Throwable t) {
@@ -482,7 +510,7 @@ public final class GlyphController {
         if (matrixLogoBitmap != null) {
             return matrixLogoBitmap;
         }
-        Drawable icon = context.getDrawable(R.drawable.exteraless_icon_monochrome);
+        Drawable icon = context.getDrawable(R.drawable.nothing_icon_monochrome);
         if (icon == null) {
             return null;
         }

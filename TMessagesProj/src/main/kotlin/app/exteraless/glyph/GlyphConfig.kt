@@ -28,7 +28,7 @@ object GlyphConfig {
 
     /** Мастер-переключатель: без него контроллер не биндится к системному сервису глифов. */
     @JvmField
-    val enabled = addConfig("OEGlyphEnabled", ConfigItem.configTypeBool, false)
+    val enabled = addConfig("OEGlyphEnabled", ConfigItem.configTypeBool, "nothing".equals(android.os.Build.MANUFACTURER, ignoreCase = true))
 
     /** Вспышка глифов на входящее сообщение. */
     @JvmField

@@ -37,15 +37,17 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private int categoriesHeaderRow;
     private int nothingRow;
+    private int aiRow;
+    private int pluginsRow;
     private int generalRow = -1;
     private int appearanceRow = -1;
     private int chatsRow = -1;
-    private int pluginsRow = -1;
     private int otherRow = -1;
     private int categoriesDividerRow;
 
     private int linksHeaderRow;
     private int channelRow;
+    private int pluginDocsRow;
     private int linksDividerRow;
 
     @Override
@@ -56,19 +58,21 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         categoriesHeaderRow = addRow("categoriesHeader");
         nothingRow = addRow("nothing");
+        aiRow = addRow("ai");
+        pluginsRow = addRow("plugins");
         if (SHOW_LEGACY_EXTERALESS_SETTINGS) {
             generalRow = addRow("general");
             appearanceRow = addRow("appearance");
             chatsRow = addRow("chats");
-            pluginsRow = addRow("plugins");
             otherRow = addRow("other");
         } else {
-            generalRow = appearanceRow = chatsRow = pluginsRow = otherRow = -1;
+            generalRow = appearanceRow = chatsRow = otherRow = -1;
         }
         categoriesDividerRow = addRow();
 
         linksHeaderRow = addRow("linksHeader");
         channelRow = addRow("channel");
+        pluginDocsRow = addRow("pluginDocs");
         linksDividerRow = addRow();
     }
 
@@ -179,18 +183,22 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == nothingRow) {
             presentFragment(new OpenExteraGlyphActivity());
+        } else if (position == aiRow) {
+            presentFragment(new org.telegram.nothing.ai.NothingAiSettingsActivity());
+        } else if (position == pluginsRow) {
+            presentFragment(new org.telegram.nothing.plugins.ui.NothingPluginsActivity());
         } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearanceRow) {
             presentFragment(new OpenExteraAppearanceActivity());
         } else if (position == chatsRow) {
             presentFragment(new OpenExteraChatsActivity());
-        } else if (position == pluginsRow) {
-            presentFragment(new app.exteraless.plugins.ui.PluginsActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         } else if (position == channelRow) {
             getMessagesController().openByUserName("NothingGram_off", this, 1);
+        } else if (position == pluginDocsRow) {
+            org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/risin42/NagramX/blob/main/PLUGINS_RU.md");
         }
     }
 
@@ -234,19 +242,27 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                         org.telegram.nothing.device.NothingDeviceManager.getInstance().getEffectiveModel()
                                 ),
                                 R.drawable.deproko_baseline_lamp_filled_24, true);
+                    } else if (position == aiRow) {
+                        int preset = xyz.nextalone.nagram.NaConfig.INSTANCE.getLlmProviderPreset().Int();
+                        cell.setTextAndValueAndIcon(getString(R.string.NothingAiFeatures),
+                                tw.nekomimi.nekogram.llm.LlmConfig.getEffectiveModelName(preset),
+                                R.drawable.msg_bot, true);
+                    } else if (position == pluginsRow) {
+                        cell.setTextAndIcon(getString(R.string.NothingPlugins), R.drawable.msg_plugins, false);
                     } else if (position == generalRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == appearanceRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAppearance), R.drawable.msg_theme, true);
                     } else if (position == chatsRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraChats), R.drawable.msg_discussion, true);
-                    } else if (position == pluginsRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraPlugins), R.drawable.msg_plugins, true);
                     } else if (position == otherRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, false);
                     } else if (position == channelRow) {
                         cell.setTextAndValueAndIcon(getString(R.string.ProfileChannel),
-                                "@NothingGram_off", R.drawable.msg_channel, false);
+                                "@NothingGram_off", R.drawable.msg_channel, true);
+                    } else if (position == pluginDocsRow) {
+                        cell.setTextAndValueAndIcon(getString(R.string.NothingPluginDocs),
+                                "GitHub", R.drawable.msg_help, false);
                     }
                     // ВАЖНО: только после setTextAndIcon* — они сбрасывают imageLeft в 16dp.
                     // Метрики сняты с 12.9.0 (420 dpi): иконка 88px от края экрана, текст 219px,

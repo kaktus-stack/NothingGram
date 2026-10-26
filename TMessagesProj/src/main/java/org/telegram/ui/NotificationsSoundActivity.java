@@ -116,6 +116,7 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
     private Tone startSelectedTone;
     ChatAttachAlert chatAttachAlert;
     Ringtone lastPlayedRingtone;
+    android.media.MediaPlayer lastMediaPlayer;
 
     private final int tonesStreamType = AudioManager.STREAM_ALARM;
 
@@ -371,6 +372,13 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
                 if (lastPlayedRingtone != null) {
                     lastPlayedRingtone.stop();
                 }
+                if (lastMediaPlayer != null) {
+                    try {
+                        lastMediaPlayer.stop();
+                        lastMediaPlayer.release();
+                    } catch (Exception ignored) {}
+                    lastMediaPlayer = null;
+                }
                 try {
                     if (cell.tone.isSystemDefault) {
                         Ringtone r = RingtoneManager.getRingtone(context.getApplicationContext(), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
@@ -378,10 +386,46 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
                         lastPlayedRingtone = r;
                         r.play();
                     } else if (cell.tone.uri != null && !cell.tone.fromServer) {
-                        Ringtone r = RingtoneManager.getRingtone(context.getApplicationContext(), Uri.parse(cell.tone.uri));
-                        r.setStreamType(tonesStreamType);
-                        lastPlayedRingtone = r;
-                        r.play();
+                        Uri uri = Uri.parse(cell.tone.uri);
+                        if (cell.tone.uri.startsWith("android.resource://")) {
+                            try {
+                                android.media.MediaPlayer player = new android.media.MediaPlayer();
+                                if (android.os.Build.VERSION.SDK_INT >= 21) {
+                                    android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+                                            .setLegacyStreamType(tonesStreamType)
+                                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                            .build();
+                                    player.setAudioAttributes(attrs);
+                                } else {
+                                    player.setAudioStreamType(tonesStreamType);
+                                }
+                                player.setDataSource(context.getApplicationContext(), uri);
+                                player.setOnCompletionListener(mp -> {
+                                    try {
+                                        mp.release();
+                                    } catch (Throwable ignored) {}
+                                    if (lastMediaPlayer == mp) {
+                                        lastMediaPlayer = null;
+                                    }
+                                });
+                                player.prepare();
+                                player.start();
+                                lastMediaPlayer = player;
+
+                                // Световой отклик глифов синхронно со звуком Nothing OS
+                                app.exteraless.glyph.GlyphController.getInstance().pulse();
+                            } catch (Throwable t) {
+                                FileLog.e(t);
+                            }
+                        } else {
+                            Ringtone r = RingtoneManager.getRingtone(context.getApplicationContext(), uri);
+                            if (r != null) {
+                                r.setStreamType(tonesStreamType);
+                                lastPlayedRingtone = r;
+                                r.play();
+                            }
+                        }
                     } else if (cell.tone.fromServer) {
                         File file = null;
                         if (!TextUtils.isEmpty(cell.tone.uri)) {
@@ -458,29 +502,8 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
     }
 
     private void loadTones() {
-        getMediaDataController().ringtoneDataStore.loadUserRingtones(false);
         serverTones.clear();
         systemTones.clear();
-        
-        for (int i = 0; i < getMediaDataController().ringtoneDataStore.userRingtones.size(); i++) {
-            RingtoneDataStore.CachedTone cachedTone = getMediaDataController().ringtoneDataStore.userRingtones.get(i);
-            Tone tone = new Tone();
-            tone.stableId = stableIds++;
-            tone.fromServer = true;
-            tone.localId = cachedTone.localId;
-            tone.title = cachedTone.document.file_name_fixed;
-            tone.document = cachedTone.document;
-            trimTitle(tone);
-
-            tone.uri = cachedTone.localUri;
-
-            if (startSelectedTone != null && startSelectedTone.document != null && cachedTone.document != null && startSelectedTone.document.id == cachedTone.document.id) {
-                startSelectedTone = null;
-                selectedTone = tone;
-            }
-
-            serverTones.add(tone);
-        }
 
         RingtoneManager manager = new RingtoneManager(ApplicationLoader.applicationContext);
         manager.setType(RingtoneManager.TYPE_NOTIFICATION);
@@ -498,6 +521,41 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
         defaultTone.title = LocaleController.getString(R.string.DefaultRingtone);
         defaultTone.isSystemDefault = true;
         systemTones.add(defaultTone);
+
+        int[] nothingResIds = new int[] {
+                R.raw.nothing_sound_oi,
+                R.raw.nothing_sound_sharp,
+                R.raw.nothing_sound_swanny,
+                R.raw.nothing_sound_cuckoo,
+                R.raw.nothing_sound_bulb,
+                R.raw.nothing_sound_nope,
+                R.raw.nothing_sound_zip,
+                R.raw.nothing_sound_woo,
+                R.raw.nothing_sound_pulse
+        };
+        String[] nothingTitles = new String[] {
+                "Nothing: Oi!",
+                "Nothing: Sharp",
+                "Nothing: Swanny",
+                "Nothing: Cuckoo",
+                "Nothing: Bulb",
+                "Nothing: Nope",
+                "Nothing: Zip",
+                "Nothing: Woo",
+                "Nothing: Pulse"
+        };
+        for (int i = 0; i < nothingResIds.length; i++) {
+            Tone tone = new Tone();
+            tone.stableId = stableIds++;
+            tone.title = nothingTitles[i];
+            tone.uri = "android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/" + nothingResIds[i];
+
+            if (startSelectedTone != null && startSelectedTone.document == null && (nothingTitles[i].equals(startSelectedTone.title) || tone.uri.equals(startSelectedTone.uri))) {
+                startSelectedTone = null;
+                selectedTone = tone;
+            }
+            systemTones.add(tone);
+        }
 
         if (startSelectedTone != null && startSelectedTone.document == null && startSelectedTone.uri.equals("NoSound")) {
             startSelectedTone = null;
@@ -569,15 +627,6 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
         systemTonesEndRow = -1;
 
         rowCount = 0;
-
-        serverTonesHeaderRow = rowCount++;
-        if (!serverTones.isEmpty()) {
-            serverTonesStartRow = rowCount;
-            rowCount += serverTones.size();
-            serverTonesEndRow = rowCount;
-        }
-        uploadRow = rowCount++;
-        dividerRow = rowCount++;
 
         if (!systemTones.isEmpty()) {
             systemTonesHeaderRow = rowCount++;
@@ -866,6 +915,13 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
+        if (lastMediaPlayer != null) {
+            try {
+                lastMediaPlayer.stop();
+                lastMediaPlayer.release();
+            } catch (Exception ignored) {}
+            lastMediaPlayer = null;
+        }
         if (selectedTone != null && selectedToneChanged) {
             SharedPreferences preferences = getNotificationsSettings();
             SharedPreferences.Editor editor = preferences.edit();

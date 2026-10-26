@@ -612,6 +612,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (AppearanceConfig.titleTextScrolls() && titleScrollNonFitText) {
             titleTextView[i].setScrollNonFitText(true);
         }
+        if (rightDrawable2ToSet != null) {
+            titleTextView[i].setRightDrawable2(rightDrawable2ToSet);
+            titleTextView[i].setRightDrawable2OnClick(rightDrawable2OnClickListener);
+        }
     }
 
     private boolean isCenterTitle;
@@ -654,6 +658,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
                 titleTextView[0].setRightDrawableOnClick(visibleRightDrawable != null ? rightDrawableOnClickListener : null);
             }
+            if (rightDrawable2ToSet != null) {
+                titleTextView[0].setRightDrawable2(rightDrawable2ToSet);
+                titleTextView[0].setRightDrawable2OnClick(rightDrawable2OnClickListener);
+            }
         }
         fromBottom = false;
     }
@@ -669,6 +677,33 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         if (titleTextView[1] != null) {
             titleTextView[1].setRightDrawableOnClick(rightDrawableOnClickListener);
+        }
+    }
+
+    private Drawable rightDrawable2ToSet;
+    private OnClickListener rightDrawable2OnClickListener;
+
+    public void setRightDrawable2(Drawable drawable) {
+        rightDrawable2ToSet = drawable;
+        if (titleTextView[0] != null) {
+            titleTextView[0].setRightDrawable2(drawable);
+        }
+        if (titleTextView[1] != null) {
+            titleTextView[1].setRightDrawable2(drawable);
+        }
+    }
+
+    public Drawable getRightDrawable2() {
+        return rightDrawable2ToSet;
+    }
+
+    public void setRightDrawable2OnClick(OnClickListener onClickListener) {
+        rightDrawable2OnClickListener = onClickListener;
+        if (titleTextView[0] != null) {
+            titleTextView[0].setRightDrawable2OnClick(onClickListener);
+        }
+        if (titleTextView[1] != null) {
+            titleTextView[1].setRightDrawable2OnClick(onClickListener);
         }
     }
 

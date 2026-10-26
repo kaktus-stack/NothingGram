@@ -1765,7 +1765,7 @@ public class SharedConfig {
         if (path == null) {
             path = ApplicationLoader.applicationContext.getExternalFilesDir(null);
         }
-        File telegramPath = new File(path, "Telegram");
+        File telegramPath = new File(path, "NothingGram");
         //noinspection ResultOfMethodCallIgnored
         telegramPath.mkdirs();
         return telegramPath;

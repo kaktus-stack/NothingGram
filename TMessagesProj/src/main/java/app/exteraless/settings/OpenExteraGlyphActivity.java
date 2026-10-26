@@ -42,6 +42,7 @@ public class OpenExteraGlyphActivity extends BaseNekoSettingsActivity {
     private int glyphRecordingRow;
     private int glyphScreenOffRow;
     private int glyphPreviewRow;
+    private int notificationSoundsRow;
     private int glyphDividerRow;
 
     public OpenExteraGlyphActivity() {
@@ -70,6 +71,7 @@ public class OpenExteraGlyphActivity extends BaseNekoSettingsActivity {
         glyphRecordingRow = addRow(GlyphConfig.onRecording.getKey());
         glyphScreenOffRow = addRow(GlyphConfig.screenOffOnly.getKey());
         glyphPreviewRow = addRow("glyphPreview");
+        notificationSoundsRow = addRow("notificationSounds");
         glyphDividerRow = addRow();
     }
 
@@ -185,6 +187,10 @@ public class OpenExteraGlyphActivity extends BaseNekoSettingsActivity {
                 return;
             }
             GlyphController.getInstance().preview();
+        } else if (position == notificationSoundsRow) {
+            android.os.Bundle args = new android.os.Bundle();
+            args.putInt("type", org.telegram.messenger.NotificationsController.TYPE_PRIVATE);
+            presentFragment(new org.telegram.ui.NotificationsSoundActivity(args));
         }
     }
 
@@ -251,7 +257,11 @@ public class OpenExteraGlyphActivity extends BaseNekoSettingsActivity {
                         cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon,
                                 Theme.key_windowBackgroundWhiteBlackText);
                         cell.setTextAndIcon(getString(R.string.OEGlyphPreview),
-                                R.drawable.deproko_baseline_lamp_filled_24, false);
+                                R.drawable.deproko_baseline_lamp_filled_24, true);
+                    } else if (position == notificationSoundsRow) {
+                        cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon,
+                                Theme.key_windowBackgroundWhiteBlackText);
+                        cell.setTextAndValue(getString(R.string.NothingNotificationSounds), "Oi!, Sharp, Swanny...", false);
                     }
                     break;
                 }
@@ -279,7 +289,7 @@ public class OpenExteraGlyphActivity extends BaseNekoSettingsActivity {
                 return TYPE_SETTINGS;
             } else if (position == deviceShowBadgesRow) {
                 return TYPE_CHECK;
-            } else if (position == glyphPreviewRow) {
+            } else if (position == glyphPreviewRow || position == notificationSoundsRow) {
                 return TYPE_TEXT;
             } else if (position == deviceDividerRow || position == glyphDividerRow) {
                 return TYPE_INFO_PRIVACY;

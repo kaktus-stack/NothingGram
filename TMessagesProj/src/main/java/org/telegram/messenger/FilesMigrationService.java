@@ -93,7 +93,7 @@ public class FilesMigrationService extends Service {
         }
 
         File newPath = ApplicationLoader.applicationContext.getExternalFilesDir(null);
-        File telegramPath = new File(newPath, "Telegram");
+        File telegramPath = new File(newPath, "NothingGram");
 
         List<File> oldDirs = new ArrayList<>();
         oldDirs.add(new File(path, "audios"));
@@ -103,11 +103,11 @@ public class FilesMigrationService extends Service {
         oldDirs.add(new File(path, "videos"));
 
         List<File> newDirs = new ArrayList<>();
-        newDirs.add(new File(telegramPath, "Telegram Audio"));
-        newDirs.add(new File(telegramPath, "Telegram Documents"));
-        newDirs.add(new File(telegramPath, "Telegram Images"));
-        newDirs.add(new File(telegramPath, "Telegram Stories"));
-        newDirs.add(new File(telegramPath, "Telegram Video"));
+        newDirs.add(new File(telegramPath, "NothingGram Audio"));
+        newDirs.add(new File(telegramPath, "NothingGram Documents"));
+        newDirs.add(new File(telegramPath, "NothingGram Images"));
+        newDirs.add(new File(telegramPath, "NothingGram Stories"));
+        newDirs.add(new File(telegramPath, "NothingGram Video"));
 
         for (File oldDir : oldDirs) {
             if (oldDir.exists()) {
