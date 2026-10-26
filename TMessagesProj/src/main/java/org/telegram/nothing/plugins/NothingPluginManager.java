@@ -148,6 +148,12 @@ public class NothingPluginManager {
                             boolean isEnabled = prefs.getBoolean("plugin_enabled_" + record.id, true);
                             record.enabled = isEnabled;
                             plugins.put(record.id, record);
+                            if (record.enabled) {
+                                File pyFile = new File(record.directory, "plugin.py");
+                                if (pyFile.exists()) {
+                                    NothingBridge.loadPlugin(record.id, pyFile);
+                                }
+                            }
                         }
                     } catch (Exception e) {
                         Log.e(TAG, "Error parsing plugin folder: " + folder.getName(), e);
@@ -256,6 +262,14 @@ public class NothingPluginManager {
             record.enabled = enabled;
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             prefs.edit().putBoolean("plugin_enabled_" + pluginId, enabled).apply();
+            if (enabled) {
+                File pyFile = new File(record.directory, "plugin.py");
+                if (pyFile.exists()) {
+                    NothingBridge.loadPlugin(pluginId, pyFile);
+                }
+            } else {
+                NothingBridge.unloadPlugin(pluginId);
+            }
         }
     }
 
@@ -336,16 +350,24 @@ public class NothingPluginManager {
 
                 // 2. plugin.py
                 String pyCode = "\"\"\"Glyph Notifier Pro Plugin for NothingGram\"\"\"\n\n" +
-                        "from base_plugin import BasePlugin, HookResult\n\n" +
-                        "class GlyphNotifierPlugin(BasePlugin):\n" +
-                        "    def on_plugin_load(self):\n" +
-                        "        self.log('Glyph Notifier Pro loaded successfully!')\n" +
-                        "        self.add_on_send_message_hook()\n\n" +
-                        "    def on_plugin_unload(self):\n" +
-                        "        self.log('Glyph Notifier Pro unloaded')\n\n" +
-                        "    def on_send_message_hook(self, account, params):\n" +
-                        "        # Custom message interception\n" +
-                        "        return HookResult.DEFAULT\n";
+                        "import nothinggram\n\n" +
+                        "@nothinggram.on_send\n" +
+                        "def handle_outgoing_message(msg):\n" +
+                        "    # Пример модификации текста исходящего сообщения:\n" +
+                        "    if msg.text == \".shrug\":\n" +
+                        "        msg.text = r\"¯\\_(ツ)_/¯\"\n" +
+                        "    elif msg.text == \".ping\":\n" +
+                        "        nothinggram.toast(\"NothingGram Plugin Active! 🔴\")\n" +
+                        "        msg.text = \"Pong! [NothingGram]\"\n" +
+                        "    return msg\n\n" +
+                        "@nothinggram.on_command(\"reverse\")\n" +
+                        "def on_reverse_cmd(msg):\n" +
+                        "    parts = msg.text.split(maxsplit=1)\n" +
+                        "    if len(parts) > 1:\n" +
+                        "        msg.text = parts[1][::-1]\n" +
+                        "    return msg\n\n" +
+                        "def on_load():\n" +
+                        "    nothinggram.log(\"Glyph Notifier Pro successfully activated!\")\n";
 
                 File pyFile = new File(demoDir, "plugin.py");
                 try (FileOutputStream fos = new FileOutputStream(pyFile)) {

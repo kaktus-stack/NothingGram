@@ -4478,6 +4478,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams originalParams) {
+        // NothingGram Modern Plugin Hook (pure Python @nothinggram.on_send)
+        if (originalParams != null && originalParams.message != null) {
+            String processed = org.telegram.nothing.plugins.NothingBridge.dispatchOnSendMessage(
+                    currentAccount, originalParams.peer, originalParams.message, originalParams.replyToMsg != null ? originalParams.replyToMsg.getId() : 0);
+            if (processed == null) {
+                return; // Cancelled / dropped by plugin
+            }
+            originalParams.message = processed;
+        }
+
         app.exteraless.plugins.HookResult hookResult = app.exteraless.plugins.HookResult.DEFAULT;
         // exteraless plugins: исходящее сообщение через on_send_message_hook (CANCEL = не отправлять)
         if (app.exteraless.plugins.PluginsController.getInstance().hasSendMessageHooks()) {

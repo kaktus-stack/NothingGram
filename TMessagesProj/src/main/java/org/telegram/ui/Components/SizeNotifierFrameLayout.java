@@ -560,7 +560,19 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
     private void checkSnowflake(Canvas canvas) {
-        // Disabled for NothingGram - maintain pure solid AMOLED background without patterns/snowflakes
+        if (org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled()) {
+            if (snowflakesEffect == null) {
+                snowflakesEffect = new SnowflakesEffect(1);
+            }
+            snowflakesEffect.onDraw(backgroundView != null ? backgroundView : this, canvas);
+            if (backgroundView != null) {
+                backgroundView.invalidate();
+            } else {
+                invalidate();
+            }
+        } else if (snowflakesEffect != null) {
+            snowflakesEffect = null;
+        }
     }
 
     protected boolean useRootView() {

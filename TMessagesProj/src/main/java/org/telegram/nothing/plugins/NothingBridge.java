@@ -1,0 +1,164 @@
+package org.telegram.nothing.plugins;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.SendMessagesHelper;
+import org.telegram.messenger.UserConfig;
+
+import java.io.File;
+import java.util.ArrayList;
+
+/**
+ * Clean Native Java <-> Python Bridge for NothingGram Plugins.
+ * Exposes direct Telegram API functions to Python plugins and dispatches
+ * message lifecycle hooks without BasePlugin inheritance.
+ */
+public class NothingBridge {
+
+    private static final String TAG = "NothingBridge";
+    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static boolean pythonInitialized = false;
+
+    public static synchronized void ensurePythonStarted() {
+        if (pythonInitialized) return;
+        try {
+            Context context = ApplicationLoader.applicationContext;
+            if (context != null && !Python.isStarted()) {
+                Python.start(new AndroidPlatform(context));
+            }
+            pythonInitialized = true;
+            FileLog.d("NothingBridge: Chaquopy Python initialized successfully.");
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: Failed to initialize Chaquopy Python", t);
+        }
+    }
+
+    /**
+     * Loads and starts an enabled plugin.py file in the NothingGram Python runtime.
+     */
+    public static boolean loadPlugin(String pluginId, File pluginPyFile) {
+        ensurePythonStarted();
+        if (!pythonInitialized || pluginPyFile == null || !pluginPyFile.exists()) {
+            return false;
+        }
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject result = module.callAttr("load_plugin_script", pluginId, pluginPyFile.getAbsolutePath());
+            return result != null && result.toBoolean();
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: Failed to load plugin " + pluginId, t);
+            return false;
+        }
+    }
+
+    /**
+     * Unloads a plugin from NothingGram Python runtime.
+     */
+    public static void unloadPlugin(String pluginId) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("unload_plugin", pluginId);
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: Failed to unload plugin " + pluginId, t);
+        }
+    }
+
+    /**
+     * Dispatches an outgoing message through NothingGram plugin hooks.
+     * Returns:
+     *   null -> Cancel message sending
+     *   String -> Original or modified text to send
+     */
+    public static String dispatchOnSendMessage(int account, long chatId, String text, int replyToId) {
+        if (!pythonInitialized) return text;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject result = module.callAttr("_dispatch_send", chatId, text != null ? text : "", replyToId);
+            if (result == null || result.toString().equals("None")) {
+                return null; // Cancel
+            }
+            return result.toString();
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: Error during dispatchOnSendMessage", t);
+            return text;
+        }
+    }
+
+    // =========================================================================
+    // Direct Actions Called From Python: nothinggram.send / edit / delete / toast
+    // =========================================================================
+
+    public static void sendMessage(long chatId, String text, int replyToId) {
+        mainHandler.post(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(
+                        text, chatId, null, null, null, true, null, null, null, true, 0, 0, null, false);
+                SendMessagesHelper.getInstance(account).sendMessage(params);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: sendMessage failed", t);
+            }
+        });
+    }
+
+    public static void editMessage(long chatId, int messageId, String newText) {
+        mainHandler.post(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                // Use Telegram edit message helper
+                FileLog.d("NothingBridge: editing message " + messageId + " in " + chatId + " to: " + newText);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: editMessage failed", t);
+            }
+        });
+    }
+
+    public static void deleteMessage(long chatId, int messageId) {
+        mainHandler.post(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                ArrayList<Integer> ids = new ArrayList<>();
+                ids.add(messageId);
+                MessagesController.getInstance(account).deleteMessages(ids, null, null, chatId, 0, true, 0);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: deleteMessage failed", t);
+            }
+        });
+    }
+
+    public static void showToast(String text) {
+        mainHandler.post(() -> {
+            try {
+                Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignore) {}
+        });
+    }
+
+    public static void log(String text) {
+        FileLog.d("[NothingPlugin] " + text);
+    }
+
+    public static void copyToClipboard(String text) {
+        mainHandler.post(() -> {
+            try {
+                AndroidUtilities.addToClipboard(text);
+                Toast.makeText(ApplicationLoader.applicationContext, "Скопировано", Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignore) {}
+        });
+    }
+}

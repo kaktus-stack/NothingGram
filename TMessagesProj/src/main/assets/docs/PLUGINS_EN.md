@@ -1,258 +1,158 @@
-# NothingGram Plugin Development Documentation (.nplug)
+# NothingGram Plugin SDK 🔴
 
-> **Specification Version:** 1.0.0  
-> **Package Format:** `.nplug` (ZIP archive)  
-> **Runtime Environment:** Python 3 (Chaquopy) + Java/Kotlin Bridge  
-> **Official Repository:** [github.com/kaktus-nothing/NothingGram](https://github.com/kaktus-nothing/NothingGram)  
-> **Official Channel:** [@NothingGram_off](https://t.me/NothingGram_off)
+Official plugin development guide for NothingGram.  
+No monstrous classes, no `BasePlugin` inheritance, and zero boilerplate — pure, elegant Python with direct access to Telegram and Android APIs.
 
 ---
 
-## 1. Introduction
+## 1. Quick Start: Plugin Structure
 
-**NothingGram Plugins** is an extensible component framework for NothingGram on Android, enabling developers to build custom features, automated workflows, and UI extensions using Python and Java APIs with full access to Telegram internals and Nothing Phone hardware features (including the Glyph Interface).
-
-### Key Plugin Capabilities
-* **Message Interception**: Real-time filtering, pre-send message rewriting, and message blocking.
-* **Incoming Events**: React to incoming messages, channel posts, and system events.
-* **Custom Commands**: Create dot-commands (e.g., `.ping`, `.ai`, `.sh`, `.calc`).
-* **UI Integration**: Add custom items to message bubble context menus, drawer navigation, and chat headers.
-* **Programmatic Messaging**: Send, edit, delete messages, and react to chats on behalf of the user.
-* **Hardware & Glyph Integration**: Trigger Nothing Phone Glyph LEDs and play native notification sounds.
-* **Persistent Settings**: Built-in key-value storage synchronized across app launches.
-
----
-
-## 2. The `.nplug` Package Specification
-
-An `.nplug` package is a standard **ZIP archive** with the `.nplug` file extension. The archive must contain:
+Every plugin is a standard ZIP archive with the `.nplug` extension.
 
 ```
-my_plugin.nplug
-├── metadata.json       (REQUIRED: plugin declaration and metadata)
-├── icon.png            (RECOMMENDED: squircle icon)
-├── plugin.py           (REQUIRED: main Python script)
-├── requirements.txt    (OPTIONAL: pip dependencies)
-└── assets/             (OPTIONAL: additional modules, compiled .pyc, sounds, configs)
+my_plugin.nplug (ZIP archive)
+├── metadata.json       # Plugin manifest
+├── plugin.py           # Main Python code
+└── icon.png            # Plugin icon (square / squircle)
 ```
-
-### Supported Icon Formats
-The icon file in the root directory can be named:
-* `icon.png` (recommended, 512x512 or 256x256 px)
-* `icon.jpg` / `icon.jpeg`
-* `icon.webp`
-* `icon.svg`
-* `icon.gif`
-
-NothingGram displays this icon on a custom card, automatically masked to a Nothing-style squircle (semi-rounded square with 14dp corner radius).
 
 ---
 
-## 3. The `metadata.json` Manifest
+## 2. Manifest: metadata.json
 
-The `metadata.json` file describes the plugin metadata, author details, and permissions.
-
-### Example Manifest:
+Each plugin must include `metadata.json` at the root of the archive:
 
 ```json
 {
-  "id": "glyph_quick_reply",
-  "name": "Glyph Quick Reply",
+  "id": "text_enhancer",
+  "name": "Text Enhancer 🔴",
   "version": "1.0.0",
-  "author": "@developer_tg",
-  "author_url": "https://t.me/developer_tg",
-  "description": "Automatic quick replies via dot-commands and Nothing Glyph alerts on incoming messages.",
-  "requirements": [],
-  "permissions": [
-    "messages.read",
-    "messages.send",
-    "ui"
-  ]
+  "author": "@kaktus_nothing",
+  "author_url": "https://t.me/NothingGram_off",
+  "description": "Automatically expands shortcuts, calculates math, and adds custom slash commands."
 }
 ```
 
-### Field Definitions:
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `id` | `string` | **Yes** | Unique identifier (latin letters, numbers, hyphens, and underscores only). Example: `nothing_tools`. |
-| `name` | `string` | **Yes** | Display name shown on the plugin card in Settings. |
-| `version` | `string` | **Yes** | Semantic version string (e.g., `1.0.0`, `2.1.4-beta`). |
-| `author` | `string` | **Yes** | Author username or handle (e.g., `@NothingGram_off`). |
-| `author_url` | `string` | No | Clickable URL (e.g., `https://t.me/...` or Telegram username). Displayed on the card in Nothing Red accent color. |
-| `description` | `string` | **Yes** | Concise description of the plugin's functionality (up to 3 lines on card). |
-| `requirements` | `array` | No | List of external Python packages (e.g., `["requests"]`). |
-| `permissions` | `array` | No | App permissions requested (`messages.read`, `messages.send`, `ui`, `network`, `files`). |
+* `id` — Unique plugin identifier (alphanumeric, dashes, underscores).
+* `name` — Display name of the plugin.
+* `version` — Semantic version (e.g. `1.0.0`).
+* `author` — Developer username or name.
+* `author_url` — Clickable Telegram link (`https://t.me/...`).
+* `description` — Short summary of plugin capabilities.
 
 ---
 
-## 4. Code Guidelines & Open Source Policy
+## 3. Writing Code: plugin.py
 
-1. **Open Source Core**: The primary entry point and user-facing logic must be delivered as readable Python source (`plugin.py`).
-2. **Bytecode & Binaries**: Developers are permitted to bundle compiled bytecode (`.pyc`) and binary helper assets alongside source files for performance optimization.
-3. **AI Code Audit**: NothingGram includes automated static analysis and AI inspection capabilities to evaluate plugin safety before execution.
+Simply import the `nothinggram` module!
 
----
+### Example 1: Intercept & Modify Outgoing Messages
 
-## 5. Python API Reference (`base_plugin.py`)
-
-All plugins in `plugin.py` inherit from `BasePlugin`.
-
-### Base `plugin.py` Template:
+To edit a message before sending (or drop/cancel it):
 
 ```python
-from base_plugin import BasePlugin, HookResult, MenuItemType
+import nothinggram
 
-class MyPlugin(BasePlugin):
-
-    def on_plugin_load(self):
-        """Called when the plugin is enabled or upon app startup."""
-        self.log("Plugin loaded successfully!")
-        self.add_on_send_message_hook()
-
-    def on_plugin_unload(self):
-        """Called when the plugin is disabled by the user."""
-        self.log("Plugin unloaded")
-
-    def on_send_message_hook(self, account, params):
-        """
-        Intercept outgoing messages before sending.
-        Returns:
-          - HookResult.DEFAULT: allow message unchanged
-          - HookResult.CANCEL: block sending
-          - HookResult(strategy=HookResult.MODIFY, params=params): modify text
-        """
-        message_text = params.get("message", "")
+@nothinggram.on_send
+def modify_outgoing(msg):
+    # msg.text - message text
+    # msg.chat_id - chat ID
+    
+    if msg.text == ".shrug":
+        msg.text = r"¯\_(ツ)_/¯"
         
-        # Example: .ping command
-        if message_text.strip() == ".ping":
-            params["message"] = "🏓 **Pong!** NothingGram Glyph Engine v1.0"
-            return HookResult(strategy=HookResult.MODIFY, params=params)
+    elif msg.text.startswith(".upper "):
+        msg.text = msg.text[7:].upper()
+        
+    elif msg.text == ".secret":
+        msg.cancel()  # cancel transmission
+        nothinggram.toast("Send canceled by plugin!")
 
-        return HookResult.DEFAULT
+    return msg
 ```
 
-### Plugin Lifecycle:
+### Example 2: Custom Slash Commands
 
-* `on_plugin_load(self)`: Setup data structures, register hooks and menu items.
-* `on_plugin_unload(self)`: Release resources, unregister listeners.
-* `on_app_event(self, event_type)`: App events (`AppEvent.START`, `AppEvent.STOP`, `AppEvent.RESUME`, `AppEvent.PAUSE`).
-
-### Sending and Modifying Messages:
+Use `@nothinggram.on_command` to handle custom commands:
 
 ```python
-# Register the hook
-self.add_on_send_message_hook(priority=0)
+import nothinggram
 
-# Client methods
-def send_custom_reply(self, peer_id, text):
-    self.client.send_message(peer_id, text)
-
-def edit_existing_message(self, peer_id, message_id, new_text):
-    self.client.edit_message(peer_id, message_id, new_text)
-
-def delete_messages(self, peer_id, message_ids):
-    self.client.delete_messages(peer_id, message_ids)
-```
-
-### Context Menu Integration:
-
-```python
-def on_plugin_load(self):
-    self.add_menu_item(
-        menu_type=MenuItemType.MESSAGE_CONTEXT_MENU,
-        text="Ask AI Assistant",
-        on_click=self.handle_ai_ask
-    )
-
-def handle_ai_ask(self, context):
-    selected_text = context.get("text", "")
-    self.log(f"User selected: {selected_text}")
-    # Process text or show an in-app Bulletin notification
-```
-
-### Plugin Settings Storage:
-
-```python
-# Read setting with default fallback
-api_key = self.get_setting("custom_key", "default_value")
-
-# Persist setting
-self.set_setting("custom_key", "sk-1234567890")
+@nothinggram.on_command("reverse")
+def cmd_reverse(msg):
+    # /reverse <text> reverses words
+    parts = msg.text.split(maxsplit=1)
+    if len(parts) > 1:
+        msg.text = parts[1][::-1]
+    return msg
 ```
 
 ---
 
-## 6. Practical Examples
+## 4. Direct Actions: Telegram API
 
-### Example 1: In-Chat Calculator (`.calc`)
+The `nothinggram` module provides direct actions:
 
+### `nothinggram.send(chat_id, text, reply_to_id=0)`
+Sends a new text message.
 ```python
-from base_plugin import BasePlugin, HookResult
-
-class CalcPlugin(BasePlugin):
-    def on_plugin_load(self):
-        self.log("CalcPlugin loaded")
-        self.add_on_send_message_hook()
-
-    def on_send_message_hook(self, account, params):
-        text = params.get("message", "").strip()
-        if text.startswith(".calc "):
-            expr = text[6:].strip()
-            try:
-                res = eval(expr, {"__builtins__": None}, {})
-                params["message"] = f"🔢 **Expression:** `{expr}`\n**Result:** `{res}`"
-                return HookResult(strategy=HookResult.MODIFY, params=params)
-            except Exception as e:
-                params["message"] = f"❌ Calculation Error: `{e}`"
-                return HookResult(strategy=HookResult.MODIFY, params=params)
-
-        return HookResult.DEFAULT
+nothinggram.send(msg.chat_id, "Hello from plugin!")
 ```
 
-### Example 2: Auto-Responder for Mentions
-
+### `nothinggram.edit(chat_id, message_id, new_text)`
+Edits an existing sent message.
 ```python
-from base_plugin import BasePlugin, HookResult
+nothinggram.edit(msg.chat_id, msg.message_id, "Updated text")
+```
 
-class MentionResponderPlugin(BasePlugin):
-    def on_plugin_load(self):
-        self.log("MentionResponderPlugin active")
+### `nothinggram.delete(chat_id, message_id)`
+Deletes a message from the chat.
+```python
+nothinggram.delete(msg.chat_id, msg.message_id)
+```
 
-    def on_update_hook(self, update_name, account, update):
-        if update_name in ("updateNewChannelMessage", "updateNewMessage"):
-            # Inspect update and trigger automated responses
-            pass
-        return HookResult.DEFAULT
+### `nothinggram.toast(text)`
+Displays an Android toast notification popup.
+```python
+nothinggram.toast("Plugin activated! 🔴")
+```
+
+### `nothinggram.copy(text)`
+Copies string to Android system clipboard.
+```python
+nothinggram.copy("Secret key")
+```
+
+### `nothinggram.log(text)`
+Outputs text to Android logcat with `[NothingPlugin]` tag.
+```python
+nothinggram.log("Message processed")
 ```
 
 ---
 
-## 7. Packaging and Installation
+## 5. Plugin Lifecycle
 
-### Bundling via Terminal:
-Navigate to your plugin directory and archive the files:
+You can define `on_load()` and `on_unload()` hooks:
 
-```bash
-cd /path/to/my_plugin
-zip -r my_plugin.nplug metadata.json icon.png plugin.py
+```python
+import nothinggram
+
+def on_load():
+    nothinggram.log("Plugin activated!")
+
+def on_unload():
+    nothinggram.log("Plugin deactivated!")
 ```
-
-### Installation Methods:
-1. **Via NothingGram Settings**:
-   * Open **NothingGram Settings** → **Plugins**
-   * Tap **+ Install .nplug** in the top bar or on-screen button
-   * Select your `.nplug` archive using the file picker.
-2. **Via Local Device Storage**:
-   * Copy `.nplug` files into `/sdcard/NothingGram/plugins/`
-   * Open the Plugins screen in NothingGram and tap the **Refresh** icon.
-3. **Directly from Telegram Chats**:
-   * Send an `.nplug` file to Saved Messages or any chat, tap it, and select "Install Plugin".
 
 ---
 
-## 8. Community & Developer Support
+## 6. Installing Plugins in NothingGram
 
-* **Official Channel:** [@NothingGram_off](https://t.me/NothingGram_off)
-* **GitHub Repository:** [github.com/kaktus-nothing/NothingGram](https://github.com/kaktus-nothing/NothingGram)
-* For technical inquiries, bug reports, and API contributions, submit an Issue or PR on GitHub!
+1. **Directly in Chat:**
+   - Tap any `.nplug` file in Telegram chats.
+   - NothingGram automatically opens the installation modal with archive file inspector, AI code security audit, and one-tap install.
+
+2. **From Local Storage:**
+   - Go to **Settings -> Plugins**.
+   - Tap **«+»** at the top right to choose a local file, or place the extracted plugin directory into `/NothingGram/plugins/`.

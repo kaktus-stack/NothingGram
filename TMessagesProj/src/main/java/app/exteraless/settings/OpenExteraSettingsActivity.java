@@ -37,6 +37,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private int categoriesHeaderRow;
     private int nothingRow;
+    private int visualsRow;
     private int aiRow;
     private int pluginsRow;
     private int generalRow = -1;
@@ -58,6 +59,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         categoriesHeaderRow = addRow("categoriesHeader");
         nothingRow = addRow("nothing");
+        visualsRow = addRow("visuals");
         aiRow = addRow("ai");
         pluginsRow = addRow("plugins");
         if (SHOW_LEGACY_EXTERALESS_SETTINGS) {
@@ -183,6 +185,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == nothingRow) {
             presentFragment(new OpenExteraGlyphActivity());
+        } else if (position == visualsRow) {
+            presentFragment(new org.telegram.nothing.visuals.NothingVisualsActivity());
         } else if (position == aiRow) {
             presentFragment(new org.telegram.nothing.ai.NothingAiSettingsActivity());
         } else if (position == pluginsRow) {
@@ -242,6 +246,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                         org.telegram.nothing.device.NothingDeviceManager.getInstance().getEffectiveModel()
                                 ),
                                 R.drawable.deproko_baseline_lamp_filled_24, true);
+                    } else if (position == visualsRow) {
+                        String snowInfo = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled() ? "Снег вкл." : "Снег выкл.";
+                        cell.setTextAndValueAndIcon("Визуалы", snowInfo, R.drawable.msg_theme, true);
                     } else if (position == aiRow) {
                         int preset = xyz.nextalone.nagram.NaConfig.INSTANCE.getLlmProviderPreset().Int();
                         cell.setTextAndValueAndIcon(getString(R.string.NothingAiFeatures),
