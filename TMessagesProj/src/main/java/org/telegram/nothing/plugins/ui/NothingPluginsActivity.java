@@ -23,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -34,6 +33,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.NothingPluginRecord;
 import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -42,6 +42,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.Switch;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -247,25 +248,27 @@ public class NothingPluginsActivity extends BaseFragment {
      * Card view for an installed plugin
      */
     private class PluginCardView extends FrameLayout {
+        private final LinearLayout card;
         private final SquircleIconView iconView;
         private final TextView titleText;
         private final TextView versionBadge;
         private final TextView descText;
         private final TextView authorLink;
-        private final SwitchCompat enableSwitch;
+        private final Switch enableSwitch;
 
         public PluginCardView(Context context) {
             super(context);
             // AMOLED card container
-            LinearLayout card = new LinearLayout(context);
+            card = new LinearLayout(context);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), 0xFF141414));
-            card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14));
+            int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+            card.setBackground(Theme.createRoundRectDrawable(cardRadius, NothingTheme.COLOR_CARD_BLACK));
+            card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
             // Squircle icon (semi-rounded square)
             iconView = new SquircleIconView(context);
-            card.addView(iconView, LayoutHelper.createLinear(54, 54, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            card.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
 
             // Info column
             LinearLayout infoCol = new LinearLayout(context);
@@ -291,7 +294,7 @@ public class NothingPluginsActivity extends BaseFragment {
             versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
             titleRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-            infoCol.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+            infoCol.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 3));
 
             // Row 2: Description
             descText = new TextView(context);
@@ -299,25 +302,29 @@ public class NothingPluginsActivity extends BaseFragment {
             descText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             descText.setMaxLines(2);
             descText.setEllipsize(TextUtils.TruncateAt.END);
-            infoCol.addView(descText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
+            infoCol.addView(descText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
             // Row 3: Author link
             authorLink = new TextView(context);
-            authorLink.setTextColor(0xFF50A7EA); // Telegram Accent Blue / Clickable
+            authorLink.setTextColor(NothingTheme.COLOR_NOTHING_RED);
             authorLink.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             authorLink.setSingleLine(true);
             infoCol.addView(authorLink, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-            card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+            card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
 
-            // Switch on right
-            enableSwitch = new SwitchCompat(context);
-            card.addView(enableSwitch, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+            // Native Telegram Switch
+            enableSwitch = new Switch(context);
+            enableSwitch.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
+            card.addView(enableSwitch, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
 
-            addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 6, 14, 6));
+            addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 4, 14, 4));
         }
 
         public void bind(NothingPluginRecord plugin) {
+            int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+            card.setBackground(Theme.createRoundRectDrawable(cardRadius, NothingTheme.COLOR_CARD_BLACK));
+
             titleText.setText(plugin.name != null ? plugin.name : plugin.id);
             versionBadge.setText("v" + (plugin.version != null ? plugin.version : "1.0.0"));
             descText.setText(plugin.description != null ? plugin.description : "");
@@ -350,10 +357,15 @@ public class NothingPluginsActivity extends BaseFragment {
 
             // Switch
             enableSwitch.setOnCheckedChangeListener(null);
-            enableSwitch.setChecked(plugin.enabled);
-            enableSwitch.setOnCheckedChangeListener((btn, isChecked) -> {
+            enableSwitch.setChecked(plugin.enabled, false);
+            enableSwitch.setOnCheckedChangeListener((view, isChecked) -> {
                 Context ctx = getContext() != null ? getContext() : org.telegram.messenger.ApplicationLoader.applicationContext;
                 NothingPluginManager.getInstance().setPluginEnabled(ctx, plugin.id, isChecked);
+            });
+
+            card.setOnClickListener(v -> {
+                boolean target = !enableSwitch.isChecked();
+                enableSwitch.setChecked(target, true);
             });
 
             setOnLongClickListener(v -> {

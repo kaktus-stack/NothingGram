@@ -231,6 +231,28 @@ public class NothingBridge {
         return result[0];
     }
 
+    public static Object sendRpcSync(org.telegram.tgnet.TLObject req) {
+        int account = UserConfig.selectedAccount;
+        final Object[] holder = new Object[2];
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+
+        ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+            holder[0] = response;
+            holder[1] = error;
+            latch.countDown();
+        });
+
+        try {
+            latch.await(10000, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {}
+
+        if (holder[1] != null && holder[1] instanceof TLRPC.TL_error) {
+            TLRPC.TL_error err = (TLRPC.TL_error) holder[1];
+            throw new RuntimeException("Telegram RPC Error: " + err.code + " " + err.text);
+        }
+        return holder[0];
+    }
+
     public static List<String> getChatMenuActions() {
         if (!pythonInitialized) return Collections.emptyList();
         try {

@@ -33,6 +33,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.NothingPluginRecord;
 import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
@@ -185,10 +186,11 @@ public class NothingPluginInstallBottomSheet {
         container.addView(headerTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
 
         // 3. Card Preview
+        int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), 0xFF141414));
+        card.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
         card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14));
 
         // Squircle Icon
@@ -241,7 +243,7 @@ public class NothingPluginInstallBottomSheet {
         LinearLayout filesHeader = new LinearLayout(context);
         filesHeader.setOrientation(LinearLayout.HORIZONTAL);
         filesHeader.setGravity(Gravity.CENTER_VERTICAL);
-        filesHeader.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), 0xFF1A1A1A));
+        filesHeader.setBackground(Theme.createRoundRectDrawable(r, 0xFF1A1A1A));
         filesHeader.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         ImageView folderIcon = new ImageView(context);
@@ -267,7 +269,7 @@ public class NothingPluginInstallBottomSheet {
         // Files List Container (collapsible)
         LinearLayout filesListContainer = new LinearLayout(context);
         filesListContainer.setOrientation(LinearLayout.VERTICAL);
-        filesListContainer.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), 0xFF141414));
+        filesListContainer.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
         filesListContainer.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
         filesListContainer.setVisibility(View.GONE);
 
@@ -305,13 +307,13 @@ public class NothingPluginInstallBottomSheet {
         aiAuditBtn.setTypeface(NothingTheme.getNdotFont());
         aiAuditBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         aiAuditBtn.setGravity(Gravity.CENTER);
-        aiAuditBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(10), 0xFF182218));
+        aiAuditBtn.setBackground(Theme.createRoundRectDrawable(r, 0xFF182218));
         aiAuditBtn.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
 
         TextView aiResultText = new TextView(context);
         aiResultText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         aiResultText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        aiResultText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(10), 0xFF101010));
+        aiResultText.setBackground(Theme.createRoundRectDrawable(r, 0xFF101010));
         aiResultText.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
         aiResultText.setVisibility(View.GONE);
 
@@ -329,7 +331,7 @@ public class NothingPluginInstallBottomSheet {
         installBtn.setTypeface(NothingTheme.getNdotFont());
         installBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         installBtn.setGravity(Gravity.CENTER);
-        installBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), NothingTheme.COLOR_NOTHING_RED));
+        installBtn.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_NOTHING_RED));
         installBtn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         installBtn.setOnClickListener(v -> {

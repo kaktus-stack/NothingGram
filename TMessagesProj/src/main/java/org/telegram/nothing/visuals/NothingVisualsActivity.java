@@ -40,6 +40,11 @@ public class NothingVisualsActivity extends BaseFragment {
     private TextView stickerValueText;
     private SeekBarView stickerSeekBar;
 
+    private LinearLayout snowCard;
+    private LinearLayout radiusCard;
+    private LinearLayout stickerCard;
+    private LinearLayout minCard;
+
     private static final int MIN_RADIUS = 0;
     private static final int MAX_RADIUS = 28;
 
@@ -73,18 +78,25 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.setOrientation(LinearLayout.VERTICAL);
         contentLayout.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(40));
 
+        int currentRadius = NothingVisualsConfig.getCornerRadius();
+
         // 1. ЭФФЕКТЫ
         contentLayout.addView(createSectionHeader(context, "ЭФФЕКТЫ"));
 
+        snowCard = new LinearLayout(context);
+        snowCard.setOrientation(LinearLayout.VERTICAL);
+        snowCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+
         snowflakesCell = new TextCheckCell(context);
-        snowflakesCell.setBackgroundColor(NothingTheme.COLOR_CARD_BLACK);
+        snowflakesCell.setBackgroundColor(0x00000000);
         snowflakesCell.setTextAndCheck("Снежинки в чатах", NothingVisualsConfig.isSnowflakesEnabled(), false);
         snowflakesCell.setOnClickListener(v -> {
             boolean newVal = !NothingVisualsConfig.isSnowflakesEnabled();
             NothingVisualsConfig.setSnowflakesEnabled(newVal);
             snowflakesCell.setChecked(newVal);
         });
-        contentLayout.addView(snowflakesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+        snowCard.addView(snowflakesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        contentLayout.addView(snowCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView snowDesc = new TextView(context);
         snowDesc.setText("Эффект падающих матричных снежинок поверх темного фона в чатах.");
@@ -96,9 +108,9 @@ public class NothingVisualsActivity extends BaseFragment {
         // 2. СКРУГЛЕНИЯ
         contentLayout.addView(createSectionHeader(context, "СКРУГЛЕНИЯ"));
 
-        LinearLayout radiusCard = new LinearLayout(context);
+        radiusCard = new LinearLayout(context);
         radiusCard.setOrientation(LinearLayout.VERTICAL);
-        radiusCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), NothingTheme.COLOR_CARD_BLACK));
+        radiusCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
         radiusCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
 
         LinearLayout radiusTopRow = new LinearLayout(context);
@@ -116,7 +128,6 @@ public class NothingVisualsActivity extends BaseFragment {
         radiusValueText.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         radiusValueText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         radiusValueText.setTypeface(NothingTheme.getNdotFont());
-        int currentRadius = NothingVisualsConfig.getCornerRadius();
         radiusValueText.setText(currentRadius + " dp");
         radiusTopRow.addView(radiusValueText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -146,6 +157,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         radiusSeekBar = new SeekBarView(context);
         radiusSeekBar.setReportChanges(true);
+        radiusSeekBar.setColors(0x33FFFFFF, NothingTheme.COLOR_NOTHING_RED);
         float initialRadiusProgress = (float) (currentRadius - MIN_RADIUS) / (float) (MAX_RADIUS - MIN_RADIUS);
         radiusSeekBar.setProgress(initialRadiusProgress);
         radiusSeekBar.setDelegate((stop, progress) -> {
@@ -153,6 +165,7 @@ public class NothingVisualsActivity extends BaseFragment {
             NothingVisualsConfig.setCornerRadius(newRadius);
             radiusValueText.setText(newRadius + " dp");
             radiusPreviewBox.invalidate();
+            updateAllCardsRadius(newRadius);
         });
         radiusCard.addView(radiusSeekBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
 
@@ -168,9 +181,9 @@ public class NothingVisualsActivity extends BaseFragment {
         // 3. СТИКЕРЫ
         contentLayout.addView(createSectionHeader(context, "РАЗМЕР СТИКЕРОВ"));
 
-        LinearLayout stickerCard = new LinearLayout(context);
+        stickerCard = new LinearLayout(context);
         stickerCard.setOrientation(LinearLayout.VERTICAL);
-        stickerCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), NothingTheme.COLOR_CARD_BLACK));
+        stickerCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
         stickerCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
 
         LinearLayout stickerTopRow = new LinearLayout(context);
@@ -196,6 +209,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         stickerSeekBar = new SeekBarView(context);
         stickerSeekBar.setReportChanges(true);
+        stickerSeekBar.setColors(0x33FFFFFF, NothingTheme.COLOR_NOTHING_RED);
         float initialStickerProgress = (currentStickerSize - MIN_STICKER) / (float) (MAX_STICKER - MIN_STICKER);
         stickerSeekBar.setProgress(initialStickerProgress);
         stickerSeekBar.setDelegate((stop, progress) -> {
@@ -217,9 +231,9 @@ public class NothingVisualsActivity extends BaseFragment {
         // 4. МИНИМАЛИЗМ NOTHING
         contentLayout.addView(createSectionHeader(context, "МИНИМАЛИЗМ"));
 
-        LinearLayout minCard = new LinearLayout(context);
+        minCard = new LinearLayout(context);
         minCard.setOrientation(LinearLayout.VERTICAL);
-        minCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), NothingTheme.COLOR_CARD_BLACK));
+        minCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
 
         TextCheckCell storiesCell = new TextCheckCell(context);
         storiesCell.setBackgroundColor(0x00000000);
@@ -285,6 +299,14 @@ public class NothingVisualsActivity extends BaseFragment {
 
         fragmentView = scrollView;
         return fragmentView;
+    }
+
+    private void updateAllCardsRadius(int radiusDp) {
+        int r = AndroidUtilities.dp(radiusDp);
+        if (snowCard != null) snowCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (radiusCard != null) radiusCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
     }
 
     private View createSectionHeader(Context context, String title) {

@@ -170,6 +170,131 @@ def get_chat_message_count(chat_id):
             log(f"get_chat_message_count error: {e}")
     return 0
 
+def rpc(query):
+    """Send any raw MTProto RPC request synchronously and return the result TLObject:
+    res = nothinggram.rpc(TLRPC.TL_help_getConfig())
+    """
+    bridge = _get_bridge()
+    if bridge:
+        return bridge.sendRpcSync(query)
+    return None
+
+
+# ==========================================
+# High-Level Entity Models (Chat, User)
+# ==========================================
+
+class Chat:
+    """Represents a Telegram dialog (channel, supergroup, group, or private chat)."""
+    def __init__(self, chat_id, title="", is_channel=False, is_group=False, messages_count=0, members_count=0):
+        self.id = chat_id
+        self.title = title
+        self.is_channel = is_channel
+        self.is_group = is_group
+        self.messages_count = messages_count
+        self.members_count = members_count
+
+    def send(self, text):
+        return send(self.id, text)
+
+    def count_messages(self):
+        self.messages_count = get_chat_message_count(self.id)
+        return self.messages_count
+
+    def __repr__(self):
+        return f"<Chat id={self.id} title='{self.title}' msgs={self.messages_count}>"
+
+class User:
+    """Represents a Telegram user or bot."""
+    def __init__(self, user_id, first_name="", last_name="", username="", phone="", is_bot=False):
+        self.id = user_id
+        self.first_name = first_name
+        self.last_name = last_name
+        self.username = username
+        self.phone = phone
+        self.is_bot = is_bot
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def send(self, text):
+        return send(self.id, text)
+
+    def __repr__(self):
+        return f"<User id={self.id} name='{self.full_name}' username='{self.username}'>"
+
+def get_chat(chat_id):
+    """Returns a rich Chat object with details and helper actions:
+    chat = nothinggram.get_chat(chat_id)
+    """
+    try:
+        MessagesController = jclass("org.telegram.messenger.MessagesController")
+        UserConfig = jclass("org.telegram.messenger.UserConfig")
+        account = UserConfig.selectedAccount
+        controller = MessagesController.getInstance(account)
+        chat = controller.getChat(int(abs(chat_id)))
+        title = str(chat.title) if (chat and chat.title) else f"Chat {chat_id}"
+        is_channel = bool(chat and chat.broadcast) if chat else False
+        is_group = bool(chat and (chat.megagroup or not chat.broadcast)) if chat else False
+        participants = int(chat.participants_count) if (chat and hasattr(chat, "participants_count")) else 0
+        total_msgs = get_chat_message_count(chat_id)
+        return Chat(chat_id=chat_id, title=title, is_channel=is_channel, is_group=is_group,
+                    messages_count=total_msgs, members_count=participants)
+    except Exception as e:
+        log(f"get_chat error: {e}")
+        return Chat(chat_id=chat_id)
+
+def get_user(user_id):
+    """Returns a rich User object with user profile information."""
+    try:
+        MessagesController = jclass("org.telegram.messenger.MessagesController")
+        UserConfig = jclass("org.telegram.messenger.UserConfig")
+        account = UserConfig.selectedAccount
+        controller = MessagesController.getInstance(account)
+        u = controller.getUser(int(user_id))
+        if u:
+            return User(
+                user_id=int(u.id),
+                first_name=str(u.first_name or ""),
+                last_name=str(u.last_name or ""),
+                username=str(u.username or ""),
+                phone=str(u.phone or ""),
+                is_bot=bool(u.bot)
+            )
+    except Exception as e:
+        log(f"get_user error: {e}")
+    return User(user_id=user_id)
+
+
+# ==========================================
+# Direct Core Engine Access
+# ==========================================
+
+class _CoreAccess:
+    """Direct access to all Telegram Android subsystem singletons without imports."""
+    @property
+    def account(self):
+        return jclass("org.telegram.messenger.UserConfig").selectedAccount
+
+    @property
+    def messages_controller(self):
+        return jclass("org.telegram.messenger.MessagesController").getInstance(self.account)
+
+    @property
+    def messages_storage(self):
+        return jclass("org.telegram.messenger.MessagesStorage").getInstance(self.account)
+
+    @property
+    def connections_manager(self):
+        return jclass("org.telegram.tgnet.ConnectionsManager").getInstance(self.account)
+
+    @property
+    def account_instance(self):
+        return jclass("org.telegram.messenger.AccountInstance").getInstance(self.account)
+
+core = _CoreAccess()
+
 
 # ==========================================
 # Direct Java & Android System Access
