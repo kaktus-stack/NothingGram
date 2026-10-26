@@ -38,7 +38,11 @@ public class NothingVisualsConfig {
 
     public static void setCornerRadius(int radius) {
         getPrefs().edit().putInt(KEY_CORNER_RADIUS, radius).apply();
-        SharedConfig.setBubbleRadius(radius);
+        SharedConfig.bubbleRadius = radius;
+        try {
+            org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putInt("bubbleRadius", radius).commit();
+        } catch (Exception ignored) {
+        }
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 

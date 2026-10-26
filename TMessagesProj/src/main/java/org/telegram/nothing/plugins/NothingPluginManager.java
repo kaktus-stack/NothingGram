@@ -149,7 +149,7 @@ public class NothingPluginManager {
                             record.enabled = isEnabled;
                             plugins.put(record.id, record);
                             if (record.enabled) {
-                                File pyFile = new File(record.directory, "plugin.py");
+                                File pyFile = new File(record.installDir, "plugin.py");
                                 if (pyFile.exists()) {
                                     NothingBridge.loadPlugin(record.id, pyFile);
                                 }
@@ -263,7 +263,7 @@ public class NothingPluginManager {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             prefs.edit().putBoolean("plugin_enabled_" + pluginId, enabled).apply();
             if (enabled) {
-                File pyFile = new File(record.directory, "plugin.py");
+                File pyFile = new File(record.installDir, "plugin.py");
                 if (pyFile.exists()) {
                     NothingBridge.loadPlugin(pluginId, pyFile);
                 }

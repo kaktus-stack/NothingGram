@@ -21,6 +21,7 @@ public class NothingTheme {
     // --- Signature Nothing Colors ---
     public static final int COLOR_AMOLED_BLACK = 0xFF000000;
     public static final int COLOR_SURFACE_DARK = 0xFF121212;
+    public static final int COLOR_CARD_BLACK = 0xFF121212;
     public static final int COLOR_SURFACE_ELEVATED = 0xFF1C1C1E;
     public static final int COLOR_GLASS_TINT = 0xCC1A1A1A;
     public static final int COLOR_PURE_WHITE = 0xFFFFFFFF;
