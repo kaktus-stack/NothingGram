@@ -10,6 +10,7 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -24,21 +25,28 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Native Nothing OS Documentation Viewer for NothingGram Plugins.
- * Completely offline, pure AMOLED black, NDot typography, and language switch (RU / EN).
+ * Completely offline, pure AMOLED black, NDot typography, categorized navigation,
+ * copyable code snippets, styled tables, and language switch (RU / EN).
  */
 public class NothingPluginDocsActivity extends BaseFragment {
 
@@ -46,8 +54,11 @@ public class NothingPluginDocsActivity extends BaseFragment {
     private static final int MENU_GITHUB = 2;
 
     private boolean isRussian = true;
+    private ScrollView scrollView;
     private LinearLayout contentLayout;
+    private LinearLayout navChipsLayout;
     private ActionBarMenuItem langItem;
+    private final Map<String, View> sectionAnchorMap = new LinkedHashMap<>();
 
     @Override
     public View createView(Context context) {
@@ -58,6 +69,9 @@ public class NothingPluginDocsActivity extends BaseFragment {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
         actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
+        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
+        actionBar.setItemsBackgroundColor(0x1AFFFFFF, false);
 
         ActionBarMenu menu = actionBar.createMenu();
         langItem = menu.addItem(MENU_LANG, isRussian ? "RU / EN" : "EN / RU");
@@ -89,26 +103,46 @@ public class NothingPluginDocsActivity extends BaseFragment {
             }
         });
 
-        ScrollView scrollView = new ScrollView(context);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+
+        // 1. Quick Navigation Bar (Horizontal chips)
+        HorizontalScrollView navScroll = new HorizontalScrollView(context);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        navScroll.setBackgroundColor(0xFF0A0A0A);
+        navScroll.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
+
+        navChipsLayout = new LinearLayout(context);
+        navChipsLayout.setOrientation(LinearLayout.HORIZONTAL);
+        navScroll.addView(navChipsLayout, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(navScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // 2. Main Scroll Content
+        scrollView = new ScrollView(context);
         scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         scrollView.setVerticalScrollBarEnabled(false);
 
         contentLayout = new LinearLayout(context);
         contentLayout.setOrientation(LinearLayout.VERTICAL);
-        contentLayout.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(40));
+        contentLayout.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(60));
 
         scrollView.addView(contentLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scrollView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         renderDocument(context);
 
-        fragmentView = scrollView;
+        fragmentView = root;
         return fragmentView;
     }
 
     private void renderDocument(Context context) {
         if (contentLayout == null) return;
         contentLayout.removeAllViews();
+        navChipsLayout.removeAllViews();
+        sectionAnchorMap.clear();
 
         String assetFile = isRussian ? "docs/PLUGINS_RU.md" : "docs/PLUGINS_EN.md";
         String content = loadAssetString(context, assetFile);
@@ -123,17 +157,19 @@ public class NothingPluginDocsActivity extends BaseFragment {
         String[] lines = content.split("\n");
         boolean inCodeBlock = false;
         StringBuilder codeBuffer = new StringBuilder();
+        List<String> tableLines = new ArrayList<>();
 
         for (String rawLine : lines) {
             String line = rawLine;
 
+            // Code blocks
             if (line.startsWith("```")) {
                 if (inCodeBlock) {
-                    // Flush code block
                     addCodeBlock(context, codeBuffer.toString().trim());
                     codeBuffer.setLength(0);
                     inCodeBlock = false;
                 } else {
+                    flushTable(context, tableLines);
                     inCodeBlock = true;
                     codeBuffer.setLength(0);
                 }
@@ -145,16 +181,23 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 continue;
             }
 
+            // Tables
+            if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
+                tableLines.add(line.trim());
+                continue;
+            } else if (!tableLines.isEmpty()) {
+                flushTable(context, tableLines);
+            }
+
             line = line.trim();
             if (line.isEmpty()) {
-                // Spacer
                 View spacer = new View(context);
                 contentLayout.addView(spacer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                 continue;
             }
 
+            // Headings
             if (line.startsWith("# ")) {
-                // H1
                 TextView h1 = new TextView(context);
                 h1.setText(line.substring(2));
                 h1.setTextColor(NothingTheme.COLOR_PURE_WHITE);
@@ -162,28 +205,31 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 h1.setTypeface(NothingTheme.getNdotFont());
                 contentLayout.addView(h1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 16, 0, 8));
             } else if (line.startsWith("## ")) {
-                // H2
+                String heading = line.substring(3).trim();
                 TextView h2 = new TextView(context);
-                h2.setText(line.substring(3));
+                h2.setText(heading);
                 h2.setTextColor(NothingTheme.COLOR_PURE_WHITE);
                 h2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
                 h2.setTypeface(NothingTheme.getNdotFont());
-                contentLayout.addView(h2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 16, 0, 6));
 
-                // Subtle red dot divider
+                contentLayout.addView(h2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 20, 0, 6));
+
+                // Red divider
                 View div = new View(context);
                 div.setBackgroundColor(0x33D71921);
-                contentLayout.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 8));
+                contentLayout.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 10));
+
+                // Save anchor and create top chip
+                sectionAnchorMap.put(heading, h2);
+                addNavChip(context, heading, h2);
             } else if (line.startsWith("### ")) {
-                // H3
                 TextView h3 = new TextView(context);
                 h3.setText(line.substring(4));
                 h3.setTextColor(NothingTheme.COLOR_NOTHING_RED);
-                h3.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+                h3.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
                 h3.setTypeface(NothingTheme.getNdotFont());
-                contentLayout.addView(h3, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 4));
+                contentLayout.addView(h3, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 6));
             } else if (line.startsWith("* ") || line.startsWith("- ")) {
-                // Bullet
                 LinearLayout bulletRow = new LinearLayout(context);
                 bulletRow.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -198,9 +244,25 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 text.setTextColor(0xFFD4D4D4);
                 text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
                 text.setTypeface(NothingTheme.getSecondaryFont());
+                text.setLineSpacing(AndroidUtilities.dp(2), 1f);
                 bulletRow.addView(text, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
                 contentLayout.addView(bulletRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 3, 0, 3));
+            } else if (line.startsWith("> ")) {
+                // Callout quote
+                LinearLayout quoteBox = new LinearLayout(context);
+                quoteBox.setOrientation(LinearLayout.VERTICAL);
+                quoteBox.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF141414));
+                quoteBox.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
+
+                TextView quoteText = new TextView(context);
+                quoteText.setText(formatInlineMarkdown(line.substring(2)));
+                quoteText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                quoteText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+                quoteText.setTypeface(NothingTheme.getSecondaryFont());
+                quoteBox.addView(quoteText);
+
+                contentLayout.addView(quoteBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 8));
             } else {
                 // Normal paragraph
                 TextView p = new TextView(context);
@@ -213,32 +275,192 @@ public class NothingPluginDocsActivity extends BaseFragment {
             }
         }
 
+        if (!tableLines.isEmpty()) {
+            flushTable(context, tableLines);
+        }
         if (inCodeBlock && codeBuffer.length() > 0) {
             addCodeBlock(context, codeBuffer.toString().trim());
         }
     }
 
+    private void addNavChip(Context context, String title, View targetView) {
+        TextView chip = new TextView(context);
+        // Shorten title for chip
+        String chipText = title;
+        if (chipText.contains(".")) {
+            chipText = chipText.substring(chipText.indexOf('.') + 1).trim();
+        }
+        chip.setText("[ " + chipText + " ]");
+        chip.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        chip.setTypeface(NothingTheme.getNdotFont());
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+        chip.setBackground(Theme.createRoundRectDrawable(r, 0xFF1C1C1E));
+        chip.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(6), AndroidUtilities.dp(12), AndroidUtilities.dp(6));
+        chip.setOnClickListener(v -> {
+            if (scrollView != null && targetView != null) {
+                scrollView.post(() -> scrollView.smoothScrollTo(0, targetView.getTop() - AndroidUtilities.dp(10)));
+            }
+        });
+        navChipsLayout.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
+    }
+
+    private void flushTable(Context context, List<String> tableLines) {
+        if (tableLines.isEmpty()) return;
+        try {
+            renderMarkdownTable(context, new ArrayList<>(tableLines));
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            tableLines.clear();
+        }
+    }
+
+    private void renderMarkdownTable(Context context, List<String> lines) {
+        if (lines.size() < 2) return;
+
+        LinearLayout tableCard = new LinearLayout(context);
+        tableCard.setOrientation(LinearLayout.VERTICAL);
+        int radius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+        tableCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        tableCard.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+
+        boolean isHeader = true;
+        for (String raw : lines) {
+            if (raw.contains("---")) {
+                isHeader = false;
+                continue;
+            }
+
+            String[] rawCols = raw.split("\\|");
+            List<String> cols = new ArrayList<>();
+            for (String col : rawCols) {
+                String trimmed = col.trim();
+                if (!trimmed.isEmpty()) {
+                    cols.add(trimmed);
+                }
+            }
+            if (cols.isEmpty()) continue;
+
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(0, AndroidUtilities.dp(isHeader ? 6 : 5), 0, AndroidUtilities.dp(isHeader ? 6 : 5));
+
+            for (int i = 0; i < cols.size(); i++) {
+                String text = cols.get(i);
+                TextView cell = new TextView(context);
+                cell.setText(formatInlineMarkdown(text));
+                float weight = (i == 0) ? 1.4f : ((i == 1) ? 2.0f : 1.6f);
+
+                if (isHeader) {
+                    cell.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+                    cell.setTypeface(NothingTheme.getNdotFont());
+                    cell.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+                } else {
+                    cell.setTextColor(i == 0 ? NothingTheme.COLOR_PURE_WHITE : 0xFFCCCCCC);
+                    cell.setTypeface(i == 0 ? Typeface.MONOSPACE : NothingTheme.getSecondaryFont());
+                    cell.setTextSize(TypedValue.COMPLEX_UNIT_DIP, i == 0 ? 11.5f : 12f);
+                }
+                cell.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
+                row.addView(cell, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, weight));
+            }
+
+            tableCard.addView(row);
+
+            if (isHeader) {
+                View div = new View(context);
+                div.setBackgroundColor(0x22FFFFFF);
+                tableCard.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 4, 0, 4));
+            }
+        }
+
+        contentLayout.addView(tableCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 10));
+    }
+
     private void addCodeBlock(Context context, String code) {
+        LinearLayout codeCard = new LinearLayout(context);
+        codeCard.setOrientation(LinearLayout.VERTICAL);
+        int radius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+        codeCard.setBackground(Theme.createRoundRectDrawable(radius, 0xFF141414));
+        codeCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        // Top bar of code box (Language tag + Copy button)
+        LinearLayout topBar = new LinearLayout(context);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView langTag = new TextView(context);
+        langTag.setText("PYTHON");
+        langTag.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        langTag.setTypeface(NothingTheme.getNdotFont());
+        langTag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        topBar.addView(langTag, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView copyBtn = new TextView(context);
+        copyBtn.setText("[ КОПИРОВАТЬ ]");
+        copyBtn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        copyBtn.setTypeface(NothingTheme.getNdotFont());
+        copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        copyBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+        copyBtn.setOnClickListener(v -> {
+            AndroidUtilities.addToClipboard(code);
+            BulletinFactory.of(NothingPluginDocsActivity.this)
+                    .createSimpleBulletin(R.drawable.msg_copy, "Код скопирован в буфер обмена")
+                    .show();
+        });
+        topBar.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        codeCard.addView(topBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
+
         HorizontalScrollView hScroll = new HorizontalScrollView(context);
-        hScroll.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF141414));
-        hScroll.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        hScroll.setHorizontalScrollBarEnabled(false);
 
         TextView tv = new TextView(context);
         tv.setText(code);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         tv.setTextColor(0xFFE2E2E2);
         tv.setTypeface(Typeface.MONOSPACE);
+        tv.setLineSpacing(AndroidUtilities.dp(2), 1f);
 
         hScroll.addView(tv, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        contentLayout.addView(hScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 8));
+        codeCard.addView(hScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(codeCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 10));
     }
 
     private CharSequence formatInlineMarkdown(String text) {
         if (text == null) return "";
-        // Strip bold/code tags for clean readable display
-        return text.replace("**", "").replace("`", "");
+        SpannableStringBuilder ssb = new SpannableStringBuilder();
+
+        // Simple inline parser for `code` and **bold**
+        String[] parts = text.split("`");
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
+            if (i % 2 == 1) {
+                // Inline code
+                int start = ssb.length();
+                ssb.append(" ").append(part).append(" ");
+                ssb.setSpan(new ForegroundColorSpan(NothingTheme.COLOR_NOTHING_RED), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new TypefaceSpan("monospace"), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else {
+                // Check for **bold**
+                String[] boldParts = part.split("\\*\\*");
+                for (int j = 0; j < boldParts.length; j++) {
+                    String bPart = boldParts[j];
+                    if (j % 2 == 1) {
+                        int bStart = ssb.length();
+                        ssb.append(bPart);
+                        ssb.setSpan(new StyleSpan(Typeface.BOLD), bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(NothingTheme.COLOR_PURE_WHITE), bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    } else {
+                        ssb.append(bPart);
+                    }
+                }
+            }
+        }
+        return ssb;
     }
 
     private String loadAssetString(Context context, String assetPath) {

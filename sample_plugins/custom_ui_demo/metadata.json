@@ -1,0 +1,9 @@
+{
+  "id": "custom_ui_demo",
+  "name": "Custom UI Demo",
+  "version": "1.0.0",
+  "author": "@nothing",
+  "authorUrl": "https://t.me/nothing",
+  "description": "Демонстрация внедрения своего интерфейса (кастомный BottomSheet и оверлей-виджет) через nothinggram.ui.",
+  "minAppVersion": "0.1.0"
+}

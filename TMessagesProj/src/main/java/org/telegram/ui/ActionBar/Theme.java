@@ -9422,6 +9422,17 @@ public class Theme {
     }
 
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+        if (key == key_windowBackgroundWhiteBlueHeader || key == key_windowBackgroundWhiteBlueText ||
+            key == key_windowBackgroundWhiteBlueText2 || key == key_windowBackgroundWhiteBlueText3 ||
+            key == key_windowBackgroundWhiteBlueText4 || key == key_windowBackgroundWhiteBlueText5 ||
+            key == key_windowBackgroundWhiteBlueText6 || key == key_windowBackgroundWhiteBlueText7 ||
+            key == key_windowBackgroundWhiteBlueButton || key == key_windowBackgroundWhiteBlueIcon ||
+            key == key_windowBackgroundWhiteLinkText || key == key_dialogTextBlue ||
+            key == key_dialogTextBlue2 || key == key_dialogTextBlue4 || key == key_dialogTextLink ||
+            key == key_dialogButton || key == key_chat_messageLinkIn || key == key_chat_messageLinkOut ||
+            key == key_windowBackgroundWhiteValueText) {
+            return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+        }
         if (!ignoreAnimation && animatingColors != null) {
             int index = animatingColors.indexOfKey(key);
             if (index >= 0) {

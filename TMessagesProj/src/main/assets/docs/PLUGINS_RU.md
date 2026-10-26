@@ -1,187 +1,253 @@
 # NothingGram Plugin SDK 🔴
 
-Официальная, подробная документация по разработке плагинов для NothingGram.  
-Здесь нет тяжеловесных классов `BasePlugin`, сложных иерархий и громоздкого бойлерплейта: только чистый, лаконичный Python, прямой доступ к API Telegram и полные права Android-приложения.
+Современный SDK для разработки плагинов под NothingGram на чистом Python.  
+Никакого громоздкого наследования от `BasePlugin` и бойлерплейта — только лаконичный код, полные права Android-приложения и неограниченные возможности управления Telegram.
 
 ---
 
-## 1. Архитектура и философия
+## 1. Быстрый старт за 1 минуту
 
-В NothingGram плагины разработаны с акцентом на простоту и неограниченную мощь:
-1. **Чистый Python:** Никакого наследования классов. Вы просто импортируете `nothinggram` и используете декораторы (`@nothinggram.on_send`, `@nothinggram.on_command`) или обычные функции.
-2. **Права уровня приложения (Full App Permissions):** Плагин исполняется прямо в процессе NothingGram (через встроенную среду Chaquopy). Он наследует все права приложения: полный доступ к интернету, файловой системе, буферу обмена, системным службам и внутренним объектам Telegram.
-3. **Тихая работа с сетью:** Любые сетевые запросы из плагина (`urllib`, `requests`, `socket`) выполняются **без каких-либо всплывающих окон загрузки, спиннеров или блокировок интерфейса**. В Telegram диалог загрузки показывается только тогда, когда интерфейс сам его явно запрашивает. Системные сокеты Python работают совершенно бесшумно.
-4. **Асинхронность из коробки:** Доступны декоратор `@nothinggram.async_task` и метод `nothinggram.run_async()`, гарантирующие, что сетевой обмен и тяжелые вычисления никогда не заморозят интерфейс чата.
+Создайте минимальный плагин всего из двух файлов:
 
----
-
-## 2. Анатомия плагина
-
-Плагин упаковывается в ZIP-архив с расширением `.nplug`:
-
-```
-my_plugin.nplug (обычный ZIP-архив)
-├── metadata.json       # Обязательный манифест плагина
-├── plugin.py           # Основной исполняемый код на Python
-└── icon.png            # Опциональная иконка для отображения в списке
-```
-
-### 2.1. Манифест metadata.json
-
-Каждый плагин обязан иметь в корне архива файл `metadata.json`:
-
+### Шаг 1: `metadata.json`
 ```json
 {
-  "id": "magic_tools",
-  "name": "Magic Tools 🔴",
+  "id": "my_first_plugin",
+  "name": "Hello Nothing 🔴",
   "version": "1.0.0",
-  "author": "@kaktus_nothing",
-  "author_url": "https://t.me/NothingGram_off",
-  "description": "Шорткаты, автозамена текста, поиск погоды и перевод прямо в поле ввода."
+  "author": "@my_nickname",
+  "author_url": "https://t.me/my_nickname",
+  "description": "Мой первый плагин для NothingGram на Python."
 }
 ```
 
-* `id` — уникальный идентификатор плагина (латиница, цифры, дефисы и знаки подчеркивания).
-* `name` — отображаемое название в интерфейсе.
-* `version` — версия по SemVer (например, `1.0.0`).
-* `author` — имя автора или никнейм.
-* `author_url` — ссылка на Telegram-канал, чат или GitHub автора (при тапе на автора открывается этот URL).
-* `description` — подробное описание того, что плагин умеет.
-
----
-
-## 3. Установка и распространение плагинов
-
-NothingGram поддерживает максимально бесшовный опыт установки:
-
-### Способ 1: Прямо из любого чата Telegram (Рекомендуемый)
-1. Отправьте файл `.nplug` в любой чат, канал или «Избранное».
-2. Нажмите на прикрепленный файл `.nplug`.
-3. NothingGram автоматически распознает плагин и откроет фирменное окно:
-   - Название, версия, автор со ссылкой и описание.
-   - Кнопка **«Просмотр файлов»** — позволяет изучить исходный код и манифест перед запуском.
-   - Кнопка **«ИИ Аудит безопасности»** — проверяет код на потенциальные уязвимости.
-   - Кнопка **«Установить плагин»** — устанавливает и мгновенно активирует плагин без перезапуска Telegram.
-
-### Способ 2: Через Настройки NothingGram
-1. Откройте **Настройки -> [ NOTHING ] ПЛАГИНЫ**.
-2. Нажмите на иконку **«+»** в правом верхнем углу экрана.
-3. Выберите `.nplug` файл в системном проводнике файлов.
-
-### Способ 3: Ручная разработка на устройстве
-Для быстрой отладки можно создать папку прямо на устройстве:
-`/sdcard/NothingGram/plugins/my_plugin/`
-Положите туда `metadata.json` и `plugin.py` — NothingGram подхватит его на лету.
-
----
-
-## 4. Разработка: Модуль `nothinggram`
-
-Весь интерфейс взаимодействия с клиентом доступен через стандартный импорт:
+### Шаг 2: `plugin.py`
 ```python
 import nothinggram
+
+# Кнопка в трёх точках любого чата
+@nothinggram.on_chat_menu("Поздороваться 🔴")
+def on_hello_click(chat_id):
+    chat = nothinggram.get_chat(chat_id)
+    nothinggram.bulletin("Привет из плагина!", f"Чат: {chat.title}")
+
+# Команда /shrug
+@nothinggram.on_command("shrug")
+def on_shrug(msg):
+    msg.text = r"¯\_(ツ)_/¯"
+    return msg
 ```
 
-### 4.1. Перехват отправки сообщений: `@nothinggram.on_send`
+### Шаг 3: Сборка пакета `.nplug`
+Заархивируйте файлы в обычный ZIP с расширением `.nplug`:
+```bash
+zip -r my_first_plugin.nplug metadata.json plugin.py
+```
+Отправьте полученный `.nplug` в «Избранное» Telegram, нажмите на него и тапните **«Установить плагин»**. Готово!
 
-Хук вызывается непосредственно перед отправкой текста пользователем в чат.
+---
 
-Объект сообщения `msg` содержит поля:
-* `msg.text` — строка с текстом сообщения. Вы можете перезаписать её на любой другой текст.
-* `msg.chat_id` — целочисленный идентификатор текущего диалога/чата.
-* `msg.reply_to_id` — ID сообщения, на которое отвечает пользователь (или 0).
-* `msg.cancel()` — отменяет отправку сообщения. Текст не улетит в чат, а строка ввода очистится.
+## 2. Анатомия плагина и управление
 
-#### Пример: Автозамена шорткатов и отмена отправки
+Пакет `.nplug` — это стандартный ZIP-архив следующей структуры:
+```
+my_plugin.nplug
+├── metadata.json       # Обязательный манифест
+├── plugin.py           # Основной исполняемый код Python
+└── icon.png            # Опциональная иконка (48x48+ px)
+```
+
+### Поля `metadata.json`:
+* `id` — уникальный идентификатор (латиница, цифры, `_`).
+* `name` — название плагина в интерфейсе NothingGram.
+* `version` — версия по SemVer (например, `"1.0.0"`).
+* `author` — имя автора или никнейм.
+* `author_url` — ссылка на Telegram автора или репозиторий.
+* `description` — подробное описание возможностей.
+
+### Управление установленными плагинами:
+В **Настройки -> [ NOTHING ] ПЛАГИНЫ**:
+* **Быстрое переключение:** тумблер справа включает/отключает плагин мгновенно.
+* **Долгое зажатие карточки плагина:** открывает меню с тремя действиями:
+  1. ℹ️ **«Описание и файлы»** — просмотр манифеста, системных путей и всех файлов плагина с их размерами.
+  2. ↗️ **«Поделиться плагином»** — мгновенный экспорт установленного плагина обратно в `.nplug` для отправки в чаты или Избранное.
+  3. 🗑️ **«Удалить плагин»** — безопасное удаление плагина с устройства.
+
+---
+
+## 3. Перехват и изменение сообщений
+
+### 3.1. Перехват исходящих сообщений: `@nothinggram.on_send`
+Позволяет читать, изменять или отменять любые исходящие сообщения перед отправкой:
+
 ```python
 import nothinggram
 
 @nothinggram.on_send
-def filter_messages(msg):
-    text = msg.text.strip()
-    
-    # Замена шортката на текстовый мем
-    if text == ".shrug":
-        msg.text = r"¯\_(ツ)_/¯"
-        
-    # Преобразование в CAPS
-    elif text.startswith(".caps "):
-        msg.text = text[6:].upper()
-        
-    # Отмена отправки и уведомление
-    elif text == ".cancel":
+def modify_outgoing(msg):
+    # Добавляем подпись или автозамену
+    if ":heart:" in msg.text:
+        msg.text = msg.text.replace(":heart:", "❤️")
+
+    # Отмена отправки запрещенных фраз
+    if "секретный пароль" in msg.text.lower():
+        nothinggram.bulletin("Отправка отменена", "Сообщение содержит конфиденциальные данные")
         msg.cancel()
-        nothinggram.toast("Отправка отменена плагином!")
 
     return msg
 ```
 
----
+### 3.2. Собственные команды: `@nothinggram.on_command`
+Регистрирует команды с префиксом `/` или `.`:
 
-### 4.2. Регистрация кастомных команд: `@nothinggram.on_command`
-
-Позволяет создавать собственные слэш- или точечные команды. Когда сообщение начинается с `/имя_команды`, вызывается зарегистрированный обработчик.
-
-#### Пример: Команды переворота текста и быстрого калькулятора
 ```python
 import nothinggram
 
 @nothinggram.on_command("reverse")
 def cmd_reverse(msg):
-    # Пользователь ввел: /reverse Привет мир
+    # Пользователь ввел: /reverse Привет
     parts = msg.text.split(maxsplit=1)
     if len(parts) > 1:
         msg.text = parts[1][::-1]
-    return msg
-
-@nothinggram.on_command("calc")
-def cmd_calc(msg):
-    # Пользователь ввел: /calc 25 * 40
-    parts = msg.text.split(maxsplit=1)
-    if len(parts) > 1:
-        expression = parts[1]
-        try:
-            # Безопасный расчет
-            result = eval(expression, {"__builtins__": None}, {})
-            msg.text = f"🧮 {expression} = {result}"
-        except Exception as e:
-            msg.text = f"Ошибка: {e}"
     return msg
 ```
 
 ---
 
-### 4.3. Прямые методы API: Отправка, Редактирование, Удаление
+## 4. Кнопки в меню чата (три точки)
 
-Плагин может сам инициировать действия в Telegram:
+Плагин может добавлять свои пункты в верхнее контекстное меню (3 точки) любого чата Telegram с помощью декоратора `@nothinggram.on_chat_menu`:
 
-| Метод | Описание | Пример |
-|---|---|---|
-| `nothinggram.send(chat_id, text, reply_to_id=0)` | Отправить новое сообщение в чат | `nothinggram.send(msg.chat_id, "Готово!")` |
-| `nothinggram.edit(chat_id, message_id, new_text)` | Отредактировать существующее сообщение | `nothinggram.edit(msg.chat_id, 12345, "Обновлено")` |
-| `nothinggram.delete(chat_id, message_id)` | Удалить сообщение из чата | `nothinggram.delete(msg.chat_id, 12345)` |
-| `nothinggram.toast(text)` | Показать всплывающее системное уведомление | `nothinggram.toast("Статус обновлен")` |
-| `nothinggram.alert(title, text)` | Показать нативный Telegram диалог с кнопкой OK | `nothinggram.alert("Готово", "Задача выполнена")` |
-| `nothinggram.show_message_count(chat_id)` | Показать Alert с реальным количеством сообщений в чате | `nothinggram.show_message_count(chat_id)` |
-| `nothinggram.copy(text)` | Скопировать текст в буфер обмена | `nothinggram.copy("API_TOKEN_123")` |
-| `nothinggram.log(text)` | Записать строку в Android Logcat с тегом `[NothingPlugin]` | `nothinggram.log("Processing...")` |
-| `nothinggram.vibrate(ms=50)` | Тактильная отдача / вибрация устройства | `nothinggram.vibrate(60)` |
-| `nothinggram.get_current_user()` | Получить данные текущего пользователя Telegram | `user = nothinggram.get_current_user()` |
-| `nothinggram.get_app_context()` | Получить Android `Context` приложения | `ctx = nothinggram.get_app_context()` |
-| `nothinggram.jclass(class_name)` | Импортировать любой Java-класс Telegram / Android | `cls = nothinggram.jclass(...)` |
+```python
+import nothinggram
+
+@nothinggram.on_chat_menu("Статистика чата")
+def show_chat_stats(chat_id):
+    chat = nothinggram.get_chat(chat_id)
+    total_messages = chat.count_messages()
+    
+    nothinggram.alert(
+        "[ NOTHING ] СТАТИСТИКА",
+        f"Чат: {chat.title}\n"
+        f"Всего сообщений: {total_messages:,}\n"
+        f"ID диалога: {chat.id}"
+    )
+```
 
 ---
 
-## 5. Сетевые запросы и отсутствие окон загрузки
+## 5. Визуал и темы Telegram
 
-В NothingGram плагины имеют **полные сетевые права**:
-* Доступ к любым сетевым протоколам: HTTP, HTTPS, WebSockets, raw TCP/UDP сокетам.
-* Доступны стандартные библиотеки Python: `urllib.request`, `http.client`, `socket`, `json`.
-* Никаких всплывающих окон загрузки! Сетевые вызовы Python не связаны с UI-потоком диалогов Telegram. Никакой спиннер или прогресс-бар на экране не появляется.
+NothingGram предоставляет плагинам полный контроль над визуальным оформлением Telegram!
 
-### 5.1. Как избежать микрофризов UI: `@nothinggram.async_task`
+### 5.1. Управление Nothing Visuals (`nothinggram.visuals`)
+```python
+import nothinggram
 
-Если сетевой запрос выполняется долго (медленный сервер или слабый сигнал 4G), выполнение в основном потоке может вызвать подергивание анимации. Для фонового выполнения используйте декоратор `@nothinggram.async_task` или функцию `nothinggram.run_async`:
+# Включение или выключение снегопада в чатах
+nothinggram.visuals.snowflakes = True           # или set_snowflakes(True)
+is_snow = nothinggram.visuals.snowflakes
+
+# Настройка скругления интерфейса (от 0 до 28 dp)
+nothinggram.visuals.corner_radius = 16          # или set_corner_radius(16)
+
+# Настройка масштаба стикеров в чатах (от 0.5 до 2.0)
+nothinggram.visuals.sticker_size = 1.3          # или set_sticker_size(1.3)
+```
+
+### 5.2. Динамическое изменение цветов темы (`nothinggram.theme`)
+Мгновенно меняет цвета элементов Telegram прямо во время работы (интерфейс перерисовывается сразу):
+
+```python
+import nothinggram
+
+# Перекрашиваем исходящие сообщения в фирменный красный Nothing Red:
+nothinggram.theme.set_color("chat_outBubble", "#D71921")
+
+# Перекрашиваем верхний бар (ActionBar):
+nothinggram.theme.set_color("actionBarDefault", 0xFF000000)
+
+# Получаем текущий цвет элемента темы:
+bubble_color = nothinggram.theme.get_color("chat_inBubble")
+```
+
+### 5.3. Фирменные всплывающие плашки (`nothinggram.bulletin`)
+Вместо серых Android Toast вызывайте фирменные анимированные уведомления Telegram:
+
+```python
+nothinggram.bulletin("Настройки применены", "Тема переключена на Nothing Red")
+```
+
+---
+
+## 6. Свой интерфейс и замена компонентов TG
+
+Плагины могут создавать **произвольные Android View**, внедрять собственные панели, виджеты и баннеры или заменять штатные компоненты Telegram!
+
+### 6.1. Собственный BottomSheet с кастомным интерфейсом
+```python
+import nothinggram
+
+def open_my_panel():
+    ctx = nothinggram.get_app_context()
+    
+    LinearLayout = nothinggram.jclass("android.widget.LinearLayout")
+    TextView = nothinggram.jclass("android.widget.TextView")
+    Button = nothinggram.jclass("android.widget.Button")
+
+    panel = LinearLayout(ctx)
+    panel.setOrientation(LinearLayout.VERTICAL)
+
+    title = TextView(ctx)
+    title.setText("Моя кастомная панель управления")
+    title.setTextColor(0xFFFFFFFF)
+    panel.addView(title)
+
+    btn = Button(ctx)
+    btn.setText("Включить снег ❄️")
+    # Добавляем обработчик и показываем экран
+    nothinggram.ui.show_bottom_sheet("Управление плагином", panel)
+```
+
+### 6.2. Внедрение оверлея / плавающего виджета (`nothinggram.ui.add_overlay`)
+Добавляет плавающий баннер или кнопку прямо поверх активного экрана Telegram:
+
+```python
+import nothinggram
+
+ctx = nothinggram.get_app_context()
+TextView = nothinggram.jclass("android.widget.TextView")
+
+banner = TextView(ctx)
+banner.setText("🔴 Активен режим Nothing")
+banner.setTextColor(0xFFFFFFFF)
+banner.setBackgroundColor(0xD9D71921)
+banner.setPadding(30, 15, 30, 15)
+
+# Добавляем внизу экрана с отступом 80dp
+nothinggram.ui.add_overlay(banner, gravity="bottom_center", margin_bottom=80)
+```
+
+### 6.3. Замена существующих компонентов Telegram (`nothinggram.ui.replace`)
+Вы можете найти любой View на активном экране и заменить его на свой собственный:
+```python
+root = nothinggram.ui.root_view
+# old_view = root.findViewById(...)
+# nothinggram.ui.replace(old_view, my_new_view)
+```
+
+---
+
+## 7. Сеть, файловая система и асинхронность
+
+Плагины обладают **всеми системными правами приложения** (`android.permission.*`):
+* Доступ в сеть (`urllib.request`, `requests`, `socket`, WebSockets).
+* Работа без системных окон загрузки и блокировок интерфейса.
+* Буфер обмена (`nothinggram.copy(text)`).
+* Тактильная отдача вибромотора (`nothinggram.vibrate(ms)`).
+
+### Декоратор `@nothinggram.async_task`:
+Любые сетевые запросы или тяжелые расчеты выполняйте в фоне, чтобы интерфейс чата не подтормаживал:
 
 ```python
 import nothinggram
@@ -189,84 +255,48 @@ import urllib.request
 import json
 
 @nothinggram.async_task
-def fetch_currency_rate(chat_id):
-    url = "https://api.exchangerate-api.com/v4/latest/USD"
+def fetch_crypto_price(chat_id):
+    url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'NothingGram'})
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())
-            rub = data['rates']['RUB']
-            eur = data['rates']['EUR']
-            # Отправляем результат в чат прямо из фонового потока
-            nothinggram.send(chat_id, f"💵 Курс USD:\n• RUB: {rub}\n• EUR: {eur}")
+            btc_price = data['bitcoin']['usd']
+            nothinggram.bulletin("Курс Bitcoin", f"${btc_price:,} USD")
     except Exception as e:
-        nothinggram.toast(f"Ошибка сети: {e}")
+        nothinggram.bulletin("Ошибка сети", str(e))
 
-@nothinggram.on_command("rate")
-def cmd_rate(msg):
-    # Запускаем фоновый запрос без блокировки ввода
-    fetch_currency_rate(msg.chat_id)
-    # Отменяем отправку самого сообщения /rate
+@nothinggram.on_command("btc")
+def cmd_btc(msg):
+    fetch_crypto_price(msg.chat_id)
     msg.cancel()
     return msg
 ```
 
 ---
 
-## 6. Права приложения и доступ к системным API Android
+## 8. Справочник API SDK
 
-Поскольку плагин работает внутри NothingGram, он обладает **всеми правами приложения** (`android.permission.*`):
-* `INTERNET` / `ACCESS_NETWORK_STATE` — свободный выход в сеть.
-* `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` — работа с файлами на диске.
-* `VIBRATE` — управление вибромотором для тактильной отдачи Nothing Glyph / Haptics.
-* Буфер обмена (`ClipboardManager`) — чтение и запись.
-* Доступ к базе данных и локальному кэшу.
-
-### Прямой вызов Java-классов через `nothinggram.jclass`:
-
-Вы можете получить доступ к любому внутреннему классу Telegram или Android SDK:
-
-```python
-import nothinggram
-
-# Пример: чтение данных аккаунта через Telegram UserConfig
-def show_my_account():
-    UserConfig = nothinggram.jclass("org.telegram.messenger.UserConfig")
-    current_account = UserConfig.selectedAccount
-    user = UserConfig.getInstance(current_account).getCurrentUser()
-    
-    nothinggram.toast(f"Вы вошли как: {user.first_name} (ID: {user.id})")
-
-# Пример: копирование через системный Android Clipboard
-def copy_secret(text):
-    nothinggram.copy(text)
-    nothinggram.vibrate(30)
-```
-
----
-
-## 7. Жизненный цикл плагина: `on_load` и `on_unload`
-
-Если плагину требуется инициализация (создание локального файла настроек, запуск таймера) или очистка ресурсов при отключении:
-
-```python
-import nothinggram
-
-def on_load():
-    nothinggram.log("Плагин успешно активирован!")
-    nothinggram.toast("Magic Tools активен 🔴")
-
-def on_unload():
-    nothinggram.log("Плагин деактивирован!")
-```
-
----
-
-## 8. Отладка и просмотр логов
-
-1. Подключите устройство через USB или Wi-Fi (`adb`).
-2. Запустите фильтрацию логов по тегу `[NothingPlugin]`:
-   ```bash
-   adb logcat -s NothingPlugin:V
-   ```
-3. Все вызовы `nothinggram.log("...")`, а также необработанные исключения Python автоматически транслируются в этот лог.
+| Метод / Свойство | Назначение | Пример использования |
+|---|---|---|
+| `@nothinggram.on_send` | Декоратор перехвата исходящих сообщений | `@nothinggram.on_send def hook(msg): ...` |
+| `@nothinggram.on_command(name)` | Регистрация команды чата (`/cmd`) | `@nothinggram.on_command('calc')` |
+| `@nothinggram.on_chat_menu(title)` | Кнопка в меню 3 точек чата | `@nothinggram.on_chat_menu('Статистика')` |
+| `nothinggram.send(chat_id, text)` | Отправка сообщения в чат | `nothinggram.send(chat_id, 'Привет')` |
+| `nothinggram.edit(chat_id, id, text)` | Редактирование сообщения | `nothinggram.edit(chat_id, msg_id, 'Текст')` |
+| `nothinggram.delete(chat_id, id)` | Удаление сообщения из чата | `nothinggram.delete(chat_id, msg_id)` |
+| `nothinggram.bulletin(title, sub)` | Всплывающее анимированное уведомление | `nothinggram.bulletin('Готово', 'Сохранено')` |
+| `nothinggram.alert(title, text)` | Модальное окно Telegram с кнопкой OK | `nothinggram.alert('Заголовок', 'Текст')` |
+| `nothinggram.get_chat(chat_id)` | Объект чата с методом `.count_messages()` | `chat = nothinggram.get_chat(chat_id)` |
+| `nothinggram.visuals.snowflakes` | Включение/выключение снега в чатах | `nothinggram.visuals.snowflakes = True` |
+| `nothinggram.visuals.corner_radius` | Радиус скруглений UI (0-28 dp) | `nothinggram.visuals.corner_radius = 16` |
+| `nothinggram.visuals.sticker_size` | Масштаб стикеров в чатах (0.5-2.0) | `nothinggram.visuals.sticker_size = 1.2` |
+| `nothinggram.theme.set_color(k, c)` | Мгновенная смена цвета темы Telegram | `nothinggram.theme.set_color('chat_outBubble', '#D71921')` |
+| `nothinggram.ui.show_bottom_sheet()` | Показ BottomSheet с кастомным View | `nothinggram.ui.show_bottom_sheet('Меню', v)` |
+| `nothinggram.ui.add_overlay()` | Вставка оверлея / виджета на экран | `nothinggram.ui.add_overlay(view, 'bottom_center')` |
+| `nothinggram.ui.replace(old, new)` | Замена штатного компонента Telegram | `nothinggram.ui.replace(old_view, new_view)` |
+| `nothinggram.copy(text)` | Копирование текста в буфер обмена | `nothinggram.copy('Секретный ключ')` |
+| `nothinggram.vibrate(ms)` | Тактильная отдача устройства | `nothinggram.vibrate(50)` |
+| `nothinggram.jclass(name)` | Импорт любого Java/Android класса | `View = nothinggram.jclass('android.view.View')` |
+| `@nothinggram.async_task` | Декоратор фонового выполнения | `@nothinggram.async_task def bg(): ...` |
+| `nothinggram.log(text)` | Вывод в Android Logcat `[NothingPlugin]` | `nothinggram.log('Debug info')` |

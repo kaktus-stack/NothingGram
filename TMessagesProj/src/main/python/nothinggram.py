@@ -289,6 +289,82 @@ class _ThemeModule:
 
 theme = _ThemeModule()
 
+
+# ==========================================
+# UI Injection & Custom Views API (nothinggram.ui)
+# ==========================================
+
+class _UiModule:
+    """Allows Python plugins to inject custom Android Views into Telegram screens,
+    replace stock components with custom widgets, or show custom BottomSheets/Dialogs."""
+
+    @property
+    def current_activity(self):
+        """Active LaunchActivity instance."""
+        bridge = _get_bridge()
+        return bridge.getCurrentActivity() if bridge else None
+
+    @property
+    def current_fragment(self):
+        """Active BaseFragment (e.g. ChatActivity, DialogsActivity)."""
+        bridge = _get_bridge()
+        return bridge.getCurrentFragment() if bridge else None
+
+    @property
+    def root_view(self):
+        """Root View of the active screen."""
+        bridge = _get_bridge()
+        return bridge.getFragmentRootView() if bridge else None
+
+    def add_overlay(self, view, gravity="bottom_center", width=-1, height=-2, margin_left=0, margin_top=0, margin_right=0, margin_bottom=0):
+        """Inject any custom Android View over the current Telegram screen.
+        gravity: 'top_left', 'top_center', 'top_right', 'bottom_left', 'bottom_center', 'bottom_right', 'center'
+        width/height: -1 (MATCH_PARENT), -2 (WRAP_CONTENT) or dp value
+        """
+        bridge = _get_bridge()
+        if not bridge or not view:
+            return
+
+        Gravity = jclass("android.view.Gravity")
+        g_map = {
+            "top_left": Gravity.TOP | Gravity.LEFT,
+            "top_center": Gravity.TOP | Gravity.CENTER_HORIZONTAL,
+            "top_right": Gravity.TOP | Gravity.RIGHT,
+            "bottom_left": Gravity.BOTTOM | Gravity.LEFT,
+            "bottom_center": Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL,
+            "bottom_right": Gravity.BOTTOM | Gravity.RIGHT,
+            "center": Gravity.CENTER
+        }
+        g_val = g_map.get(str(gravity).lower(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL)
+        bridge.addOverlayView(view, g_val, int(width), int(height), int(margin_left), int(margin_top), int(margin_right), int(margin_bottom))
+
+    def remove(self, view):
+        """Remove a view from its parent container."""
+        bridge = _get_bridge()
+        if bridge and view:
+            bridge.removeView(view)
+
+    def replace(self, old_view, new_view):
+        """Completely replace any existing Telegram View with a custom View."""
+        bridge = _get_bridge()
+        if bridge and old_view and new_view:
+            bridge.replaceView(old_view, new_view)
+
+    def show_bottom_sheet(self, title, view):
+        """Show a Nothing AMOLED bottom sheet containing your custom View."""
+        bridge = _get_bridge()
+        if bridge and view:
+            bridge.showCustomBottomSheet(str(title) if title else "", view)
+
+    def show_dialog(self, title, view, positive="OK", negative="Cancel", on_positive=None, on_negative=None):
+        """Show an alert dialog containing your custom View."""
+        bridge = _get_bridge()
+        if bridge and view:
+            bridge.showCustomDialog(str(title) if title else "", view, positive, negative, on_positive, on_negative)
+
+ui = _UiModule()
+
+
 def set_snowflakes(enabled: bool):
     """Enable or disable snowflake background effect in chats."""
     visuals.set_snowflakes(enabled)

@@ -145,7 +145,7 @@ public class MonetHelper {
             "dialogTextLink"
     ));
     private static final double NEUTRAL_ACCENT_CHROMA_THRESHOLD = 8.0;
-    private static final double FALLBACK_LINK_HUE = 250.0;
+    private static final double FALLBACK_LINK_HUE = 15.0; // Nothing Red
     private static final double FALLBACK_LINK_CHROMA = 70.0;
 
     private static final HashMap<String, Integer> materialColors = new HashMap<>() {{
@@ -443,9 +443,7 @@ public class MonetHelper {
     }
 
     private static int makeChromaticLink(int original) {
-        double tone = Hct.fromInt(original).getTone();
-        int argb = Hct.from(FALLBACK_LINK_HUE, FALLBACK_LINK_CHROMA, tone).toInt();
-        return ColorUtils.setAlphaComponent(argb, Color.alpha(original));
+        return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
     }
 
     private static Integer computeToken(String token) {

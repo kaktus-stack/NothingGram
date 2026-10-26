@@ -3,6 +3,12 @@ package org.telegram.nothing.plugins;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.chaquo.python.PyObject;
@@ -18,14 +24,17 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 
 import androidx.core.content.ContextCompat;
@@ -380,5 +389,139 @@ public class NothingBridge {
         } catch (Throwable t) {
             FileLog.e("NothingBridge: dispatchChatMenuAction error", t);
         }
+    }
+
+    // =========================================================================
+    // UI Injection, Custom Views & Component Replacement API
+    // =========================================================================
+
+    public static LaunchActivity getCurrentActivity() {
+        return LaunchActivity.instance;
+    }
+
+    public static BaseFragment getCurrentFragment() {
+        return LaunchActivity.getLastFragment();
+    }
+
+    public static View getFragmentRootView() {
+        BaseFragment fragment = LaunchActivity.getLastFragment();
+        return fragment != null ? fragment.getFragmentView() : null;
+    }
+
+    public static void addOverlayView(View customView, int gravity, int widthDp, int heightDp, int leftMargin, int topMargin, int rightMargin, int bottomMargin) {
+        if (customView == null) return;
+        mainHandler.post(() -> {
+            try {
+                BaseFragment fragment = LaunchActivity.getLastFragment();
+                if (fragment != null && fragment.getFragmentView() instanceof ViewGroup) {
+                    ViewGroup root = (ViewGroup) fragment.getFragmentView();
+                    int w = widthDp == -1 ? ViewGroup.LayoutParams.MATCH_PARENT : (widthDp == -2 ? ViewGroup.LayoutParams.WRAP_CONTENT : AndroidUtilities.dp(widthDp));
+                    int h = heightDp == -1 ? ViewGroup.LayoutParams.MATCH_PARENT : (heightDp == -2 ? ViewGroup.LayoutParams.WRAP_CONTENT : AndroidUtilities.dp(heightDp));
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, gravity);
+                    lp.setMargins(AndroidUtilities.dp(leftMargin), AndroidUtilities.dp(topMargin), AndroidUtilities.dp(rightMargin), AndroidUtilities.dp(bottomMargin));
+                    AndroidUtilities.removeFromParent(customView);
+                    root.addView(customView, lp);
+                }
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: addOverlayView failed", t);
+            }
+        });
+    }
+
+    public static void removeView(View view) {
+        if (view == null) return;
+        mainHandler.post(() -> {
+            try {
+                AndroidUtilities.removeFromParent(view);
+            } catch (Throwable ignore) {}
+        });
+    }
+
+    public static void replaceView(View oldView, View newView) {
+        if (oldView == null || newView == null) return;
+        mainHandler.post(() -> {
+            try {
+                ViewGroup parent = (ViewGroup) oldView.getParent();
+                if (parent == null) return;
+                int index = parent.indexOfChild(oldView);
+                ViewGroup.LayoutParams lp = oldView.getLayoutParams();
+                parent.removeViewAt(index);
+                AndroidUtilities.removeFromParent(newView);
+                if (lp != null) {
+                    parent.addView(newView, index, lp);
+                } else {
+                    parent.addView(newView, index);
+                }
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: replaceView failed", t);
+            }
+        });
+    }
+
+    public static void showCustomBottomSheet(String title, View customView) {
+        mainHandler.post(() -> {
+            try {
+                BaseFragment fragment = LaunchActivity.getLastFragment();
+                Context ctx = fragment != null && fragment.getContext() != null ? fragment.getContext() : ApplicationLoader.applicationContext;
+                if (ctx == null) return;
+                BottomSheet.Builder builder = new BottomSheet.Builder(ctx, false);
+                LinearLayout container = new LinearLayout(ctx);
+                container.setOrientation(LinearLayout.VERTICAL);
+                container.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                container.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(20));
+
+                if (title != null && !title.isEmpty()) {
+                    TextView tv = new TextView(ctx);
+                    tv.setText(title);
+                    tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    tv.setTypeface(NothingTheme.getNdotFont());
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+                    container.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+                    View div = new View(ctx);
+                    div.setBackgroundColor(0x1AFFFFFF);
+                    container.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 12));
+                }
+
+                if (customView != null) {
+                    AndroidUtilities.removeFromParent(customView);
+                    container.addView(customView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                }
+
+                builder.setCustomView(container);
+                builder.create().show();
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: showCustomBottomSheet failed", t);
+            }
+        });
+    }
+
+    public static void showCustomDialog(String title, View customView, String positiveBtn, String negativeBtn, Runnable onPositive, Runnable onNegative) {
+        mainHandler.post(() -> {
+            try {
+                BaseFragment fragment = LaunchActivity.getLastFragment();
+                Context ctx = fragment != null && fragment.getContext() != null ? fragment.getContext() : ApplicationLoader.applicationContext;
+                if (ctx == null) return;
+                AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
+                if (title != null) builder.setTitle(title);
+                if (customView != null) {
+                    AndroidUtilities.removeFromParent(customView);
+                    builder.setView(customView);
+                }
+                if (positiveBtn != null) {
+                    builder.setPositiveButton(positiveBtn, (d, w) -> {
+                        if (onPositive != null) onPositive.run();
+                    });
+                }
+                if (negativeBtn != null) {
+                    builder.setNegativeButton(negativeBtn, (d, w) -> {
+                        if (onNegative != null) onNegative.run();
+                    });
+                }
+                builder.create().show();
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: showCustomDialog failed", t);
+            }
+        });
     }
 }
