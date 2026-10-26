@@ -73,6 +73,12 @@ NothingGram поддерживает максимально бесшовный �
 `/sdcard/NothingGram/plugins/my_plugin/`
 Положите туда `metadata.json` и `plugin.py` — NothingGram подхватит его на лету.
 
+### 3.1. Управление установленными плагинами (Контекстное меню)
+При **долгом зажатии (Long-press)** на карточку любого установленного плагина открывается быстрое меню:
+* **«Описание и файлы»** — открывает полный просмотр манифеста плагина, подробного описания, ссылки на автора, а также список всех файлов внутри пакета (`plugin.py`, `metadata.json`, иконки) с их размерами в байтах/КБ.
+* **«Поделиться плагином»** — автоматически упаковывает установленный плагин обратно в `.nplug` и открывает системное меню Android / Telegram «Поделиться» (можно отправить в Избранное, друзьям или в канал).
+* **«Удалить плагин»** — открывает диалог подтверждения и безопасно стирает плагин и его файлы с устройства.
+
 ---
 
 ## 4. Разработка: Модуль `nothinggram`
@@ -161,14 +167,52 @@ def cmd_calc(msg):
 | `nothinggram.edit(chat_id, message_id, new_text)` | Отредактировать существующее сообщение | `nothinggram.edit(msg.chat_id, 12345, "Обновлено")` |
 | `nothinggram.delete(chat_id, message_id)` | Удалить сообщение из чата | `nothinggram.delete(msg.chat_id, 12345)` |
 | `nothinggram.toast(text)` | Показать всплывающее системное уведомление | `nothinggram.toast("Статус обновлен")` |
+| `nothinggram.bulletin(title, subtitle=None)` | Показать фирменную плавающую плашку Telegram Bulletin | `nothinggram.bulletin("Успешно", "Снег включен")` |
 | `nothinggram.alert(title, text)` | Показать нативный Telegram диалог с кнопкой OK | `nothinggram.alert("Готово", "Задача выполнена")` |
-| `nothinggram.show_message_count(chat_id)` | Показать Alert с реальным количеством сообщений в чате | `nothinggram.show_message_count(chat_id)` |
+| `nothinggram.get_chat(chat_id)` | Получить объект чата с подсчетом сообщений и свойствами | `chat = nothinggram.get_chat(chat_id)` |
 | `nothinggram.copy(text)` | Скопировать текст в буфер обмена | `nothinggram.copy("API_TOKEN_123")` |
 | `nothinggram.log(text)` | Записать строку в Android Logcat с тегом `[NothingPlugin]` | `nothinggram.log("Processing...")` |
 | `nothinggram.vibrate(ms=50)` | Тактильная отдача / вибрация устройства | `nothinggram.vibrate(60)` |
 | `nothinggram.get_current_user()` | Получить данные текущего пользователя Telegram | `user = nothinggram.get_current_user()` |
 | `nothinggram.get_app_context()` | Получить Android `Context` приложения | `ctx = nothinggram.get_app_context()` |
 | `nothinggram.jclass(class_name)` | Импортировать любой Java-класс Telegram / Android | `cls = nothinggram.jclass(...)` |
+
+---
+
+### 4.4. Управление визуалом и темами Telegram (`nothinggram.visuals` и `nothinggram.theme`)
+
+Плагины могут напрямую изменять внешний вид Telegram, анимации, скругления и цвета на лету!
+
+#### Модуль `nothinggram.visuals`
+Управляет визуальными эффектами Nothing Visuals:
+```python
+import nothinggram
+
+# 1. Включение или выключение снегопада в чатах
+nothinggram.visuals.snowflakes = True          # или set_snowflakes(True)
+current_snow = nothinggram.visuals.snowflakes  # проверка состояния
+
+# 2. Управление глобальным радиусом скругления интерфейса (dp: от 0 до 28)
+nothinggram.visuals.corner_radius = 16         # или set_corner_radius(16)
+
+# 3. Управление масштабом стикеров в чатах (от 0.5 до 2.0)
+nothinggram.visuals.sticker_size = 1.25        # или set_sticker_size(1.25)
+```
+
+#### Модуль `nothinggram.theme`
+Динамическое изменение палитры цветов Telegram на лету (UI обновляется сразу):
+```python
+import nothinggram
+
+# Поменять цвет исходящих сообщений на фирменный Nothing Red:
+nothinggram.theme.set_color("chat_outBubble", "#D71921")
+
+# Поменять цвет фона верхнего бара:
+nothinggram.theme.set_color("actionBarDefault", 0xFF000000)
+
+# Получить текущий цвет любого элемента темы:
+color = nothinggram.theme.get_color("chat_inBubble")
+```
 
 ---
 

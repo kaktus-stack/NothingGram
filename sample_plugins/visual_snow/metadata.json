@@ -1,0 +1,9 @@
+{
+  "id": "visual_snow",
+  "name": "Snow & Visuals",
+  "version": "1.0.0",
+  "author": "@nothing",
+  "authorUrl": "https://t.me/nothing",
+  "description": "Управление визуальными эффектами и снегопадом через меню чата и команды SDK nothinggram.visuals.",
+  "minAppVersion": "0.1.0"
+}

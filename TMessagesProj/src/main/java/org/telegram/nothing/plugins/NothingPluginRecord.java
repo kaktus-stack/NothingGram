@@ -19,6 +19,7 @@ public class NothingPluginRecord implements Serializable {
     public String author;
     public String authorUrl;
     public String description;
+    public String minAppVersion;
     public List<String> requirements = new ArrayList<>();
     public String iconPath;
     public String installDir;
@@ -40,6 +41,7 @@ public class NothingPluginRecord implements Serializable {
                 record.authorUrl = "https://t.me/" + record.author.substring(1);
             }
             record.description = obj.optString("description", "Плагин NothingGram");
+            record.minAppVersion = obj.optString("minAppVersion", obj.optString("min_app_version", "0.1.0"));
 
             JSONArray reqs = obj.optJSONArray("requirements");
             if (reqs != null) {
@@ -75,6 +77,7 @@ public class NothingPluginRecord implements Serializable {
             obj.put("author", author);
             obj.put("author_url", authorUrl);
             obj.put("description", description);
+            obj.put("minAppVersion", minAppVersion);
             obj.put("enabled", enabled);
             obj.put("installDir", installDir);
             obj.put("iconPath", iconPath != null ? iconPath : "");

@@ -1,10 +1,17 @@
 package org.telegram.nothing.plugins;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.text.TextUtils;
 import android.util.Log;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
@@ -295,6 +302,75 @@ public class NothingPluginManager {
             return true;
         }
         return false;
+    }
+
+    public File exportPluginToZip(NothingPluginRecord plugin, File targetZipFile) throws Exception {
+        if (plugin == null || plugin.installDir == null) return null;
+        File dir = new File(plugin.installDir);
+        if (!dir.exists() || !dir.isDirectory()) return null;
+
+        if (targetZipFile.exists()) {
+            targetZipFile.delete();
+        }
+        File parent = targetZipFile.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+
+        try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(targetZipFile)))) {
+            zipDirectory(dir, "", zos);
+        }
+        return targetZipFile;
+    }
+
+    private void zipDirectory(File folder, String parentPath, ZipOutputStream zos) throws Exception {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        byte[] buffer = new byte[8192];
+        for (File file : files) {
+            String entryName = parentPath.isEmpty() ? file.getName() : parentPath + "/" + file.getName();
+            if (file.isDirectory()) {
+                zipDirectory(file, entryName, zos);
+            } else {
+                zos.putNextEntry(new ZipEntry(entryName));
+                try (FileInputStream fis = new FileInputStream(file)) {
+                    int read;
+                    while ((read = fis.read(buffer)) != -1) {
+                        zos.write(buffer, 0, read);
+                    }
+                }
+                zos.closeEntry();
+            }
+        }
+    }
+
+    public void sharePlugin(Activity activity, NothingPluginRecord plugin) {
+        if (activity == null || plugin == null) return;
+        try {
+            File cacheDir = activity.getExternalCacheDir() != null ? activity.getExternalCacheDir() : activity.getCacheDir();
+            File shareDir = new File(cacheDir, "plugin_share");
+            shareDir.mkdirs();
+            File nplugFile = new File(shareDir, plugin.id + ".nplug");
+            exportPluginToZip(plugin, nplugFile);
+
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("application/octet-stream");
+            if (Build.VERSION.SDK_INT >= 24) {
+                try {
+                    Uri uri = FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", nplugFile);
+                    intent.putExtra(Intent.EXTRA_STREAM, uri);
+                    intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignore) {
+                    intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(nplugFile));
+                }
+            } else {
+                intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(nplugFile));
+            }
+            activity.startActivity(Intent.createChooser(intent, "Поделиться плагином " + (plugin.name != null ? plugin.name : plugin.id)));
+        } catch (Exception e) {
+            FileLog.e("Failed to share plugin", e);
+            Toast.makeText(activity, "Ошибка экспорта плагина: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static String readFileToString(File file) throws Exception {

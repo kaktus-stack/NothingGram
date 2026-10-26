@@ -156,6 +156,22 @@ public class Switch extends View {
         setHapticFeedbackEnabled(!NekoConfig.disableVibration.Bool());
     }
 
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        int heightMode = MeasureSpec.getMode(heightMeasureSpec);
+        int heightSize = MeasureSpec.getSize(heightMeasureSpec);
+
+        int defaultWidth = AndroidUtilities.dp(37);
+        int defaultHeight = AndroidUtilities.dp(20);
+
+        int width = (widthMode == MeasureSpec.EXACTLY) ? widthSize : (widthMode == MeasureSpec.AT_MOST ? Math.min(widthSize, defaultWidth) : defaultWidth);
+        int height = (heightMode == MeasureSpec.EXACTLY) ? heightSize : (heightMode == MeasureSpec.AT_MOST ? Math.min(heightSize, defaultHeight) : defaultHeight);
+
+        setMeasuredDimension(width, height);
+    }
+
     @Keep
     public void setProgress(float value) {
         if (progress == value) {

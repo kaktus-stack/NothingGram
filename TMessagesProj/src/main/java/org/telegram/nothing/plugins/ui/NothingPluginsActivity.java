@@ -10,6 +10,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -20,6 +22,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,12 +41,14 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.Switch;
 
+import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -244,6 +249,306 @@ public class NothingPluginsActivity extends BaseFragment {
         showDialog(builder.create());
     }
 
+    private void showPluginContextMenu(NothingPluginRecord plugin) {
+        if (getParentActivity() == null || plugin == null) return;
+
+        BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false);
+        final BottomSheet[] sheetHolder = new BottomSheet[1];
+
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        int pad = AndroidUtilities.dp(16);
+        container.setPadding(pad, AndroidUtilities.dp(14), pad, AndroidUtilities.dp(20));
+
+        // Header: Squircle icon + Title + Version + Author
+        LinearLayout headerRow = new LinearLayout(getParentActivity());
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        SquircleIconView iconView = new SquircleIconView(getParentActivity());
+        iconView.setIconPath(plugin.iconPath, plugin.name);
+        headerRow.addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+
+        LinearLayout headCol = new LinearLayout(getParentActivity());
+        headCol.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout titleRow = new LinearLayout(getParentActivity());
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView titleView = new TextView(getParentActivity());
+        titleView.setText(plugin.name != null ? plugin.name : plugin.id);
+        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        titleView.setTypeface(NothingTheme.getNdotFont());
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleRow.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+
+        TextView versionBadge = new TextView(getParentActivity());
+        versionBadge.setText("v" + (plugin.version != null ? plugin.version : "1.0.0"));
+        versionBadge.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
+        versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
+        titleRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        headCol.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
+
+        TextView authorView = new TextView(getParentActivity());
+        String authorDisplay = !TextUtils.isEmpty(plugin.author) ? plugin.author : "Community";
+        authorView.setText(String.format(getString(R.string.NothingPluginsAuthor), authorDisplay));
+        authorView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        authorView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        headCol.addView(authorView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        headerRow.addView(headCol, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        container.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 0, 4, 12));
+
+        // Divider
+        View divider = new View(getParentActivity());
+        divider.setBackgroundColor(0x1AFFFFFF);
+        container.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 8));
+
+        // Action 1: Описание и файлы
+        container.addView(createMenuRow(getParentActivity(), R.drawable.msg_info, "Описание и файлы", "Полная информация, состав файлов и автор", false, v -> {
+            if (sheetHolder[0] != null) sheetHolder[0].dismiss();
+            showPluginDetailsSheet(plugin);
+        }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+
+        // Action 2: Поделиться плагином
+        container.addView(createMenuRow(getParentActivity(), R.drawable.msg_share, "Поделиться плагином", "Экспорт и отправка архива .nplug", false, v -> {
+            if (sheetHolder[0] != null) sheetHolder[0].dismiss();
+            NothingPluginManager.getInstance().sharePlugin(getParentActivity(), plugin);
+        }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+
+        // Action 3: Удалить плагин
+        container.addView(createMenuRow(getParentActivity(), R.drawable.msg_delete, "Удалить плагин", "Безвозвратно стереть с устройства", true, v -> {
+            if (sheetHolder[0] != null) sheetHolder[0].dismiss();
+            confirmDeletePlugin(plugin);
+        }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+
+        builder.setCustomView(container);
+        BottomSheet sheet = builder.create();
+        sheetHolder[0] = sheet;
+        sheet.show();
+    }
+
+    private LinearLayout createMenuRow(Context context, int iconRes, String title, String subtitle, boolean isDanger, View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+        row.setBackground(Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector), r, r));
+        row.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12));
+
+        ImageView icon = new ImageView(context);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(new PorterDuffColorFilter(isDanger ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN));
+        row.addView(icon, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextColor(isDanger ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        titleView.setTypeface(NothingTheme.getNdotFont());
+        textCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
+
+        if (!TextUtils.isEmpty(subtitle)) {
+            TextView subView = new TextView(context);
+            subView.setText(subtitle);
+            subView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        row.addView(textCol, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        row.setOnClickListener(onClick);
+        return row;
+    }
+
+    private void showPluginDetailsSheet(NothingPluginRecord plugin) {
+        if (getParentActivity() == null || plugin == null) return;
+
+        BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false);
+        final BottomSheet[] sheetHolder = new BottomSheet[1];
+
+        ScrollView scrollView = new ScrollView(getParentActivity());
+        scrollView.setVerticalScrollBarEnabled(false);
+        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+
+        LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = AndroidUtilities.dp(18);
+        container.setPadding(pad, AndroidUtilities.dp(14), pad, AndroidUtilities.dp(24));
+        scrollView.addView(container);
+
+        // Header
+        LinearLayout headerRow = new LinearLayout(getParentActivity());
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        SquircleIconView iconView = new SquircleIconView(getParentActivity());
+        iconView.setIconPath(plugin.iconPath, plugin.name);
+        headerRow.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
+
+        LinearLayout headCol = new LinearLayout(getParentActivity());
+        headCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(getParentActivity());
+        titleView.setText(plugin.name != null ? plugin.name : plugin.id);
+        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        titleView.setTypeface(NothingTheme.getNdotFont());
+        headCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
+
+        TextView versionView = new TextView(getParentActivity());
+        versionView.setText("Версия: v" + (plugin.version != null ? plugin.version : "1.0.0"));
+        versionView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        headCol.addView(versionView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        headerRow.addView(headCol, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        container.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
+
+        int radius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+
+        // 1. ОПИСАНИЕ
+        TextView descHeader = createDetailsSectionHeader("ОПИСАНИЕ");
+        container.addView(descHeader);
+
+        LinearLayout descCard = new LinearLayout(getParentActivity());
+        descCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        descCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        TextView descBody = new TextView(getParentActivity());
+        descBody.setText(!TextUtils.isEmpty(plugin.description) ? plugin.description : "Описание отсутствует");
+        descBody.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        descBody.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        descBody.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
+        descCard.addView(descBody, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        container.addView(descCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        // 2. ИНФОРМАЦИЯ И АВТОР
+        TextView metaHeader = createDetailsSectionHeader("ИНФОРМАЦИЯ");
+        container.addView(metaHeader);
+
+        LinearLayout metaCard = new LinearLayout(getParentActivity());
+        metaCard.setOrientation(LinearLayout.VERTICAL);
+        metaCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        metaCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        addMetaRow(metaCard, "ID пакета:", plugin.id);
+        String authorText = !TextUtils.isEmpty(plugin.author) ? plugin.author : "Community";
+        addMetaRow(metaCard, "Автор:", authorText);
+        if (!TextUtils.isEmpty(plugin.minAppVersion)) {
+            addMetaRow(metaCard, "Мин. версия NothingGram:", plugin.minAppVersion);
+        }
+        container.addView(metaCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        // 3. ФАЙЛЫ В ПЛАГИНЕ
+        TextView filesHeader = createDetailsSectionHeader("ФАЙЛЫ В ПАКЕТЕ");
+        container.addView(filesHeader);
+
+        LinearLayout filesCard = new LinearLayout(getParentActivity());
+        filesCard.setOrientation(LinearLayout.VERTICAL);
+        filesCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        filesCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        if (plugin.installDir != null) {
+            File dir = new File(plugin.installDir);
+            File[] files = dir.listFiles();
+            if (files != null && files.length > 0) {
+                for (File f : files) {
+                    LinearLayout fRow = new LinearLayout(getParentActivity());
+                    fRow.setOrientation(LinearLayout.HORIZONTAL);
+                    fRow.setPadding(0, AndroidUtilities.dp(3), 0, AndroidUtilities.dp(3));
+
+                    TextView fname = new TextView(getParentActivity());
+                    fname.setText(f.getName());
+                    fname.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    fname.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                    fname.setTypeface(NothingTheme.getNdotFont());
+                    fRow.addView(fname, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
+
+                    TextView fsize = new TextView(getParentActivity());
+                    fsize.setText(formatFileSize(f.length()));
+                    fsize.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                    fsize.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                    fRow.addView(fsize, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+                    filesCard.addView(fRow);
+                }
+            } else {
+                TextView noFiles = new TextView(getParentActivity());
+                noFiles.setText("Папка плагина пуста");
+                noFiles.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                noFiles.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                filesCard.addView(noFiles);
+            }
+        }
+        container.addView(filesCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 16));
+
+        // Close Button
+        TextView closeBtn = new TextView(getParentActivity());
+        closeBtn.setText("[ ЗАКРЫТЬ ]");
+        closeBtn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        closeBtn.setBackground(Theme.createRoundRectDrawable(radius, 0xFF1C1C1E));
+        closeBtn.setTypeface(NothingTheme.getNdotFont());
+        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        closeBtn.setGravity(Gravity.CENTER);
+        closeBtn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        closeBtn.setOnClickListener(v -> {
+            if (sheetHolder[0] != null) sheetHolder[0].dismiss();
+        });
+        container.addView(closeBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        builder.setCustomView(scrollView);
+        BottomSheet sheet = builder.create();
+        sheetHolder[0] = sheet;
+        sheet.show();
+    }
+
+    private TextView createDetailsSectionHeader(String title) {
+        TextView tv = new TextView(getParentActivity());
+        tv.setText(title);
+        tv.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        tv.setTypeface(NothingTheme.getNdotFont());
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        tv.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(2), AndroidUtilities.dp(4), AndroidUtilities.dp(6));
+        return tv;
+    }
+
+    private void addMetaRow(LinearLayout parent, String key, String value) {
+        LinearLayout row = new LinearLayout(getParentActivity());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, AndroidUtilities.dp(3), 0, AndroidUtilities.dp(3));
+
+        TextView keyView = new TextView(getParentActivity());
+        keyView.setText(key);
+        keyView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        keyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        row.addView(keyView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+
+        TextView valView = new TextView(getParentActivity());
+        valView.setText(value);
+        valView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        valView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        row.addView(valView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        parent.addView(row);
+    }
+
+    private static String formatFileSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        int exp = (int) (Math.log(bytes) / Math.log(1024));
+        char pre = "KMGTPE".charAt(exp - 1);
+        return String.format(java.util.Locale.US, "%.1f %cB", bytes / Math.pow(1024, exp), pre);
+    }
+
     /**
      * Card view for an installed plugin
      */
@@ -313,10 +618,10 @@ public class NothingPluginsActivity extends BaseFragment {
 
             card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
 
-            // Native Telegram Switch
+            // Native Telegram Switch (strictly fixed 37x20 dp, never stretches)
             enableSwitch = new Switch(context);
             enableSwitch.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            card.addView(enableSwitch, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
+            card.addView(enableSwitch, LayoutHelper.createLinear(37, 20, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
 
             addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 4, 14, 4));
         }
@@ -368,8 +673,15 @@ public class NothingPluginsActivity extends BaseFragment {
                 enableSwitch.setChecked(target, true);
             });
 
+            card.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                showPluginContextMenu(plugin);
+                return true;
+            });
+
             setOnLongClickListener(v -> {
-                confirmDeletePlugin(plugin);
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                showPluginContextMenu(plugin);
                 return true;
             });
         }

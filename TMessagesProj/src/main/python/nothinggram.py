@@ -158,6 +158,16 @@ def alert(title, message):
     else:
         log(f"[Alert] {title}: {message}")
 
+def bulletin(text, subtitle=None):
+    """Show Telegram's signature floating animated notification pill:
+    nothinggram.bulletin("Статистика обновлена", "54 321 сообщений")
+    """
+    bridge = _get_bridge()
+    if bridge:
+        bridge.showBulletin(str(text), str(subtitle) if subtitle else "")
+    else:
+        toast(text)
+
 def get_chat_message_count(chat_id):
     """Query Telegram servers and local SQLite cache to get the accurate message count:
     count = nothinggram.get_chat_message_count(chat_id)
@@ -178,6 +188,122 @@ def rpc(query):
     if bridge:
         return bridge.sendRpcSync(query)
     return None
+
+
+# ==========================================
+# Visuals & Themes API (nothinggram.visuals / nothinggram.theme)
+# ==========================================
+
+class _VisualsModule:
+    """Controls NothingGram visual effects, snowfall, UI corner radii and sticker sizing."""
+    @property
+    def snowflakes(self):
+        bridge = _get_bridge()
+        return bridge.isVisualSnowflakesEnabled() if bridge else False
+
+    @snowflakes.setter
+    def snowflakes(self, value):
+        bridge = _get_bridge()
+        if bridge:
+            bridge.setVisualSnowflakes(bool(value))
+
+    def set_snowflakes(self, enabled: bool):
+        self.snowflakes = enabled
+
+    def is_snowflakes_enabled(self):
+        return self.snowflakes
+
+    @property
+    def corner_radius(self):
+        bridge = _get_bridge()
+        return bridge.getVisualCornerRadius() if bridge else 14
+
+    @corner_radius.setter
+    def corner_radius(self, radius_dp: int):
+        bridge = _get_bridge()
+        if bridge:
+            bridge.setVisualCornerRadius(int(radius_dp))
+
+    def set_corner_radius(self, radius_dp: int):
+        self.corner_radius = radius_dp
+
+    def get_corner_radius(self):
+        return self.corner_radius
+
+    @property
+    def sticker_size(self):
+        bridge = _get_bridge()
+        return bridge.getVisualStickerSize() if bridge else 1.0
+
+    @sticker_size.setter
+    def sticker_size(self, scale: float):
+        bridge = _get_bridge()
+        if bridge:
+            bridge.setVisualStickerSize(float(scale))
+
+    def set_sticker_size(self, scale: float):
+        self.sticker_size = scale
+
+    def get_sticker_size(self):
+        return self.sticker_size
+
+visuals = _VisualsModule()
+
+
+class _ThemeModule:
+    """Dynamic Telegram theme and visual manipulation from Python plugins."""
+    def set_color(self, key, color):
+        """Set a Telegram theme color dynamically:
+        nothinggram.theme.set_color("chat_outBubble", "#D71921")
+        nothinggram.theme.set_color("actionBarDefault", 0xFF000000)
+        """
+        bridge = _get_bridge()
+        if not bridge:
+            return
+
+        # Parse color if hex string
+        if isinstance(color, str):
+            c_str = color.strip().lstrip('#')
+            if len(c_str) == 6:
+                color = int('FF' + c_str, 16)
+            elif len(c_str) == 8:
+                color = int(c_str, 16)
+            else:
+                color = int(c_str, 16)
+
+        if isinstance(key, str):
+            bridge.setThemeColor(str(key), int(color))
+        else:
+            bridge.setThemeColor(int(key), int(color))
+
+    def get_color(self, key):
+        """Get the current color value for a theme key."""
+        bridge = _get_bridge()
+        if not bridge:
+            return 0
+        if isinstance(key, str):
+            return int(bridge.getThemeColor(str(key)))
+        else:
+            Theme = jclass("org.telegram.ui.ActionBar.Theme")
+            return int(Theme.getColor(int(key)))
+
+theme = _ThemeModule()
+
+def set_snowflakes(enabled: bool):
+    """Enable or disable snowflake background effect in chats."""
+    visuals.set_snowflakes(enabled)
+
+def set_corner_radius(radius_dp: int):
+    """Set the global UI corner radius in dip (0 to 28)."""
+    visuals.set_corner_radius(radius_dp)
+
+def set_sticker_size(scale: float):
+    """Set the sticker size multiplier in chats (0.5 to 2.0)."""
+    visuals.set_sticker_size(scale)
+
+def set_theme_color(key, color):
+    """Dynamically change a Telegram theme color live."""
+    theme.set_color(key, color)
 
 
 # ==========================================

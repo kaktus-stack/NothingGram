@@ -14,14 +14,21 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.LaunchActivity;
+
+import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -187,6 +194,99 @@ public class NothingBridge {
                 FileLog.e("NothingBridge: showAlert failed", t);
             }
         });
+    }
+
+    public static void showBulletin(String text, String subtitle) {
+        mainHandler.post(() -> {
+            try {
+                BaseFragment fragment = LaunchActivity.getLastFragment();
+                if (fragment != null) {
+                    if (subtitle != null && !subtitle.isEmpty()) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(
+                                ContextCompat.getDrawable(fragment.getContext(), R.drawable.msg_info),
+                                text,
+                                subtitle
+                        ).show();
+                    } else {
+                        BulletinFactory.of(fragment).createSimpleBulletin(
+                                ContextCompat.getDrawable(fragment.getContext(), R.drawable.msg_info),
+                                text
+                        ).show();
+                    }
+                } else {
+                    Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: showBulletin failed", t);
+            }
+        });
+    }
+
+    // =========================================================================
+    // Visuals & Themes API
+    // =========================================================================
+
+    public static void setVisualSnowflakes(boolean enabled) {
+        mainHandler.post(() -> NothingVisualsConfig.setSnowflakesEnabled(enabled));
+    }
+
+    public static boolean isVisualSnowflakesEnabled() {
+        return NothingVisualsConfig.isSnowflakesEnabled();
+    }
+
+    public static void setVisualCornerRadius(int radiusDp) {
+        mainHandler.post(() -> NothingVisualsConfig.setCornerRadius(radiusDp));
+    }
+
+    public static int getVisualCornerRadius() {
+        return NothingVisualsConfig.getCornerRadius();
+    }
+
+    public static void setVisualStickerSize(float scale) {
+        mainHandler.post(() -> NothingVisualsConfig.setStickerSize(scale));
+    }
+
+    public static float getVisualStickerSize() {
+        return NothingVisualsConfig.getStickerSize();
+    }
+
+    public static int getThemeKeyByName(String name) {
+        if (name == null) return -1;
+        String fieldName = name.startsWith("key_") ? name : "key_" + name;
+        try {
+            java.lang.reflect.Field field = Theme.class.getField(fieldName);
+            return field.getInt(null);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    public static void setThemeColor(String keyName, int color) {
+        int key = getThemeKeyByName(keyName);
+        if (key != -1) {
+            setThemeColor(key, color);
+        } else {
+            FileLog.w("NothingBridge: Unknown theme key: " + keyName);
+        }
+    }
+
+    public static void setThemeColor(int key, int color) {
+        mainHandler.post(() -> {
+            try {
+                Theme.setColor(key, color, false);
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, false, true);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: setThemeColor failed", t);
+            }
+        });
+    }
+
+    public static int getThemeColor(String keyName) {
+        int key = getThemeKeyByName(keyName);
+        if (key != -1) {
+            return Theme.getColor(key);
+        }
+        return 0;
     }
 
     public static int getChatMessageCount(long dialogId) {
