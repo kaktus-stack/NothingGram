@@ -1,0 +1,8 @@
+{
+  "id": "message_counter",
+  "name": "Счётчик сообщений 🔴",
+  "version": "1.0.0",
+  "author": "@kaktus_nothing",
+  "author_url": "https://t.me/NothingGram_off",
+  "description": "Считает отправленные сообщения в текущем чате и показывает подробную статистику по команде /count."
+}
