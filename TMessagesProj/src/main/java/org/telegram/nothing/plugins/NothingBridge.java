@@ -79,14 +79,23 @@ public class NothingBridge {
     public static boolean loadPlugin(String pluginId, File pluginPyFile) {
         ensurePythonStarted();
         if (!pythonInitialized || pluginPyFile == null || !pluginPyFile.exists()) {
+            NothingPluginLog.e("NothingPluginManager", "Cannot load plugin " + pluginId + ": file not found or Python failed", null);
             return false;
         }
+        NothingPluginLog.i("NothingPluginManager", "Loading plugin: " + pluginId);
         try {
             Python py = Python.getInstance();
             PyObject module = py.getModule("nothinggram");
             PyObject result = module.callAttr("load_plugin_script", pluginId, pluginPyFile.getAbsolutePath());
-            return result != null && result.toBoolean();
+            boolean ok = result != null && result.toBoolean();
+            if (ok) {
+                NothingPluginLog.i("NothingPluginManager", "Plugin " + pluginId + " loaded successfully");
+            } else {
+                NothingPluginLog.w("NothingPluginManager", "Plugin " + pluginId + " returned false from load");
+            }
+            return ok;
         } catch (Throwable t) {
+            NothingPluginLog.e("NothingPluginManager", "Failed to load plugin " + pluginId, t);
             FileLog.e("NothingBridge: Failed to load plugin " + pluginId, t);
             return false;
         }
@@ -96,6 +105,7 @@ public class NothingBridge {
      * Unloads a plugin from NothingGram Python runtime and unhooks all ART method hooks.
      */
     public static void unloadPlugin(String pluginId) {
+        NothingPluginLog.i("NothingPluginManager", "Unloading plugin: " + pluginId);
         try {
             NothingHookBridge.unhookAll(pluginId);
         } catch (Throwable ignore) {}
@@ -104,7 +114,9 @@ public class NothingBridge {
             Python py = Python.getInstance();
             PyObject module = py.getModule("nothinggram");
             module.callAttr("unload_plugin", pluginId);
+            NothingPluginLog.i("NothingPluginManager", "Plugin " + pluginId + " unloaded cleanly");
         } catch (Throwable t) {
+            NothingPluginLog.e("NothingPluginManager", "Failed to unload plugin " + pluginId, t);
             FileLog.e("NothingBridge: Failed to unload plugin " + pluginId, t);
         }
     }
@@ -182,7 +194,40 @@ public class NothingBridge {
     }
 
     public static void log(String text) {
+        NothingPluginLog.python(null, text);
         FileLog.d("[NothingPlugin] " + text);
+    }
+
+    public static void log(String pluginId, String text) {
+        NothingPluginLog.python(pluginId, text);
+        FileLog.d("[" + (pluginId != null ? pluginId : "NothingPlugin") + "] " + text);
+    }
+
+    public static void runOnUIThread(Runnable runnable) {
+        if (runnable != null) {
+            AndroidUtilities.runOnUIThread(runnable);
+        }
+    }
+
+    public static void postDelayed(Runnable runnable, long delayMs) {
+        if (runnable != null) {
+            AndroidUtilities.runOnUIThread(runnable, Math.max(0, delayMs));
+        }
+    }
+
+    public static String evalPython(String code) {
+        ensurePythonStarted();
+        if (!pythonInitialized) return "Python runtime is not initialized";
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("eval_code", code);
+            return res != null ? res.toString() : "None";
+        } catch (Throwable t) {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            return "Error: " + sw.toString();
+        }
     }
 
     public static void copyToClipboard(String text) {

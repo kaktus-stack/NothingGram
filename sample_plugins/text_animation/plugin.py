@@ -113,7 +113,7 @@ def create_preview_view(context):
     try:
         LinearLayout = nothinggram.jclass("android.widget.LinearLayout")
         TextView = nothinggram.jclass("android.widget.TextView")
-        EditText = nothinggram.jclass("android.widget.EditText")
+        EditTextBoldCursor = nothinggram.jclass("org.telegram.ui.Components.EditTextBoldCursor")
         TypedValue = nothinggram.jclass("android.util.TypedValue")
         AndroidUtilities = nothinggram.jclass("org.telegram.messenger.AndroidUtilities")
         LayoutHelper = nothinggram.jclass("org.telegram.ui.Components.LayoutHelper")
@@ -133,8 +133,9 @@ def create_preview_view(context):
             pass
         container.addView(title, LayoutHelper.createLinear(-1, -2, 0, 0, 0, 8))
 
-        edit = EditText(context)
-        edit.setText("Nothing Phone (3) — pure aesthetics")
+        # Use EditTextBoldCursor so TextAnimationCore Pine ART hooks process it
+        edit = EditTextBoldCursor(context)
+        edit.setText("")
         edit.setTextColor(0xFFFFFFFF)
         edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15)
         edit.setBackgroundColor(0x00000000)
@@ -143,10 +144,10 @@ def create_preview_view(context):
 
         # Animated typing simulation loop
         sample_phrases = [
-            "NothingGram — modern Telegram mod.",
+            "NothingGram — pure aesthetics.",
             "Smooth text entrance at 120 FPS.",
-            "Pine ART hooks in action.",
-            "Pure AMOLED Black & NDot font."
+            "Pine ART method hooks in action.",
+            "AMOLED Black & NDot typography."
         ]
 
         state = {"phrase_idx": 0, "char_idx": 0, "deleting": False, "running": True}
@@ -157,32 +158,31 @@ def create_preview_view(context):
             try:
                 curr_phrase = sample_phrases[state["phrase_idx"]]
                 if not state["deleting"]:
-                    state["char_idx"] += 1
-                    edit.setText(curr_phrase[:state["char_idx"]])
-                    if state["char_idx"] >= len(curr_phrase):
-                        state["deleting"] = True
-                        nothinggram.run_on_ui(lambda: nothinggram.run_async(lambda: _sleep_and_step(typing_step, 1.8)))
-                        return
-                    delay = 0.08
-                else:
-                    state["char_idx"] -= 1
-                    edit.setText(curr_phrase[:state["char_idx"]])
-                    if state["char_idx"] <= 0:
-                        state["deleting"] = False
-                        state["phrase_idx"] = (state["phrase_idx"] + 1) % len(sample_phrases)
-                        delay = 0.4
+                    if state["char_idx"] < len(curr_phrase):
+                        char_to_add = curr_phrase[state["char_idx"]]
+                        state["char_idx"] += 1
+                        edit.append(char_to_add)
+                        nothinggram.post_delayed(typing_step, 75)
                     else:
-                        delay = 0.04
-                nothinggram.run_async(lambda: _sleep_and_step(typing_step, delay))
-            except Exception:
-                pass
+                        state["deleting"] = True
+                        nothinggram.post_delayed(typing_step, 1800)
+                else:
+                    editable = edit.getText()
+                    cur_len = editable.length() if editable is not None else 0
+                    if cur_len > 0:
+                        editable.delete(cur_len - 1, cur_len)
+                        state["char_idx"] = max(0, state["char_idx"] - 1)
+                        nothinggram.post_delayed(typing_step, 35)
+                    else:
+                        state["deleting"] = False
+                        state["char_idx"] = 0
+                        state["phrase_idx"] = (state["phrase_idx"] + 1) % len(sample_phrases)
+                        nothinggram.post_delayed(typing_step, 500)
+            except Exception as e:
+                nothinggram.log(f"typing_step error: {e}")
 
-        def _sleep_and_step(step_fn, seconds):
-            import time
-            time.sleep(seconds)
-            nothinggram.run_on_ui(step_fn)
-
-        nothinggram.run_async(lambda: _sleep_and_step(typing_step, 0.5))
+        # Start simulation loop after initial render
+        nothinggram.post_delayed(typing_step, 300)
 
         return container
     except Exception as e:

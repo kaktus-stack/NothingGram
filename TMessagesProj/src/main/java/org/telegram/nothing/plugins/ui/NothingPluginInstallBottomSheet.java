@@ -39,6 +39,9 @@ import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.LaunchActivity;
+import tw.nekomimi.nekogram.helpers.AppRestartHelper;
+import android.content.Intent;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -160,6 +163,8 @@ public class NothingPluginInstallBottomSheet {
         }
 
         BottomSheet.Builder builder = new BottomSheet.Builder(context, false);
+        builder.setApplyTopPadding(false);
+        builder.setApplyBottomPadding(false);
         final BottomSheet[] sheetHolder = new BottomSheet[1];
 
         ScrollView scrollView = new ScrollView(context);
@@ -403,6 +408,9 @@ public class NothingPluginInstallBottomSheet {
                 if (sheetHolder[0] != null) {
                     sheetHolder[0].dismiss();
                 }
+
+                // Prompt user to restart NothingGram so ART hooks and new classes cleanly apply
+                showRestartPrompt(context, record.name);
             } catch (Exception e) {
                 e.printStackTrace();
                 Toast.makeText(context, "Ошибка установки: " + e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -426,8 +434,21 @@ public class NothingPluginInstallBottomSheet {
 
         builder.setCustomView(scrollView);
         BottomSheet sheet = builder.create();
+        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         sheetHolder[0] = sheet;
         sheet.show();
+    }
+
+    private static void showRestartPrompt(Context context, String pluginName) {
+        if (context == null) return;
+        AlertDialog.Builder restartDialog = new AlertDialog.Builder(context);
+        restartDialog.setTitle("Перезапуск NothingGram");
+        restartDialog.setMessage("Плагин «" + (pluginName != null ? pluginName : "Новый плагин") + "» успешно установлен!\nРекомендуется перезапустить NothingGram для полного применения изменений.");
+        restartDialog.setPositiveButton("Перезапустить сейчас", (dialog, which) -> {
+            AppRestartHelper.triggerRebirth(context, new Intent(context, LaunchActivity.class));
+        });
+        restartDialog.setNegativeButton("Позже", null);
+        restartDialog.show();
     }
 
     private static void runAiCodeAudit(Context context, String code, TextView triggerBtn, TextView resultText) {

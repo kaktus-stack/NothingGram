@@ -116,20 +116,20 @@ public class NothingPluginManager {
         plugins.clear();
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
-        File internalDir = getInternalPluginsDir(context);
-        scanDirectory(context, internalDir, prefs);
-
         File externalDir = getExternalPluginsDir();
-        scanDirectory(context, externalDir, prefs);
+        extractNplugsInDir(context, externalDir);
+
+        File internalDir = getInternalPluginsDir(context);
+        extractNplugsInDir(context, internalDir);
+
+        scanFolders(context, internalDir, prefs);
+        scanFolders(context, externalDir, prefs);
     }
 
-    private void scanDirectory(Context context, File baseDir, SharedPreferences prefs) {
+    private void extractNplugsInDir(Context context, File baseDir) {
         if (baseDir == null || !baseDir.exists()) return;
-
         File[] files = baseDir.listFiles();
         if (files == null) return;
-
-        // 1. Scan for .nplug archives and extract them if needed
         for (File file : files) {
             if (file.isFile() && file.getName().toLowerCase().endsWith(".nplug")) {
                 try {
@@ -139,8 +139,10 @@ public class NothingPluginManager {
                 }
             }
         }
+    }
 
-        // 2. Scan extracted plugin folders
+    private void scanFolders(Context context, File baseDir, SharedPreferences prefs) {
+        if (baseDir == null || !baseDir.exists()) return;
         File[] folders = baseDir.listFiles();
         if (folders == null) return;
         for (File folder : folders) {
@@ -217,7 +219,8 @@ public class NothingPluginManager {
 
     private void extractNplugArchive(Context context, File nplugFile) throws Exception {
         String baseName = nplugFile.getName().replaceAll("(?i)\\.nplug$", "");
-        File targetDir = new File(nplugFile.getParentFile(), baseName);
+        // Extract into internal private storage to avoid Android scoped storage EACCES errors
+        File targetDir = new File(getInternalPluginsDir(context), baseName);
         if (!targetDir.exists() || targetDir.lastModified() < nplugFile.lastModified()) {
             if (!targetDir.exists()) {
                 targetDir.mkdirs();

@@ -106,6 +106,8 @@ public class NothingPluginSettingsActivity extends BaseFragment {
 
         contentLayout = new LinearLayout(context);
         contentLayout.setOrientation(LinearLayout.VERTICAL);
+        contentLayout.setClipChildren(false);
+        contentLayout.setClipToPadding(false);
         scrollView.addView(contentLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         root.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -249,6 +251,8 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
         row.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
@@ -280,7 +284,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         });
 
         row.setOnClickListener(v -> sw.setChecked(!sw.isChecked(), true));
-        row.addView(sw, LayoutHelper.createLinear(37, 20, Gravity.CENTER_VERTICAL));
+        row.addView(sw, LayoutHelper.createLinear(44, 28, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
 
         contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 3, 14, 3));
     }

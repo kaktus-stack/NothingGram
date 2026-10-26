@@ -365,9 +365,17 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
         try {
             org.telegram.nothing.ui.NothingTheme.init(applicationContext);
             org.telegram.nothing.hooks.NothingHookManager.init(applicationContext);
-            org.telegram.nothing.plugins.PluginManager.getInstance().init(applicationContext);
             app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
             org.telegram.nothing.device.NothingDeviceManager.getInstance().registerSelf();
+
+            // Asynchronously initialize NothingGram plugins & Chaquopy runtime in background
+            Utilities.globalQueue.postRunnable(() -> {
+                try {
+                    org.telegram.nothing.plugins.NothingPluginManager.getInstance().init(applicationContext);
+                } catch (Throwable t) {
+                    FileLog.e("NothingGram: Failed to initialize NothingPluginManager in background", t);
+                }
+            });
         } catch (Throwable e) {
             FileLog.e(e);
         }

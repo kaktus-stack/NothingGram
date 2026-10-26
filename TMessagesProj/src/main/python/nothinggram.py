@@ -563,10 +563,13 @@ def toast(text):
         bridge.showToast(str(text))
 
 def log(text):
-    """Print to Android logcat with [NothingPlugin] tag."""
+    """Print to Android logcat and developer console with [NothingPlugin] tag."""
     bridge = _get_bridge()
     if bridge:
-        bridge.log(str(text))
+        if _active_plugin_id:
+            bridge.log(_active_plugin_id, str(text))
+        else:
+            bridge.log(str(text))
     else:
         print(f"[NothingPlugin] {text}")
 
@@ -844,10 +847,25 @@ def run_on_ui(func, *args, **kwargs):
     """Execute a callable on the Android Main UI Thread."""
     try:
         bridge = _get_bridge()
-        if bridge and bridge.getCurrentActivity():
-            bridge.getCurrentActivity().runOnUiThread(lambda: func(*args, **kwargs))
+        if bridge:
+            bridge.runOnUIThread(lambda: func(*args, **kwargs))
+        else:
+            AndroidUtilities = jclass("org.telegram.messenger.AndroidUtilities")
+            AndroidUtilities.runOnUIThread(lambda: func(*args, **kwargs))
     except Exception as e:
         log(f"run_on_ui error: {e}")
+
+def post_delayed(func, delay_ms, *args, **kwargs):
+    """Schedule a callable to run on the UI thread after delay_ms milliseconds."""
+    try:
+        bridge = _get_bridge()
+        if bridge:
+            bridge.postDelayed(lambda: func(*args, **kwargs), int(delay_ms))
+        else:
+            AndroidUtilities = jclass("org.telegram.messenger.AndroidUtilities")
+            AndroidUtilities.runOnUIThread(lambda: func(*args, **kwargs), int(delay_ms))
+    except Exception as e:
+        log(f"post_delayed error: {e}")
 
 import threading
 
@@ -1022,3 +1040,28 @@ def _dispatch_chat_action(title, chat_id):
         except Exception as e:
             log(f"Error in chat menu action '{title}': {e}")
             traceback.print_exc()
+
+
+def eval_code(code_str):
+    """Executes arbitrary python expression or statement and returns string output for console."""
+    import io
+    import sys
+    import traceback
+    out = io.StringIO()
+    old_stdout = sys.stdout
+    old_stderr = sys.stderr
+    sys.stdout = out
+    sys.stderr = out
+    try:
+        try:
+            res = eval(code_str, globals())
+            if res is not None:
+                print(repr(res))
+        except SyntaxError:
+            exec(code_str, globals())
+        return out.getvalue().rstrip()
+    except Exception:
+        return f"Error:\n{traceback.format_exc()}"
+    finally:
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr

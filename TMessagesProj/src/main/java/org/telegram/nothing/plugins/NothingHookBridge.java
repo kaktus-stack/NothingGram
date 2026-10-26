@@ -164,10 +164,12 @@ public class NothingHookBridge {
                 if (pluginId != null) {
                     pluginUnhooks.computeIfAbsent(pluginId, k -> Collections.synchronizedList(new ArrayList<>())).add(unhookId);
                 }
+                NothingPluginLog.hook(pluginId, method.getDeclaringClass().getSimpleName(), method.getName(), "priority=" + priority);
                 FileLog.d("NothingHookBridge: Hooked " + method.getDeclaringClass().getSimpleName() + "." + method.getName() + " [id=" + unhookId + ", plugin=" + pluginId + "]");
                 return unhookId;
             }
         } catch (Throwable t) {
+            NothingPluginLog.e("NothingHookBridge", "Failed to hook method " + method.getName(), t);
             FileLog.e("NothingHookBridge: Failed to hook method " + method.getName(), t);
         }
         return null;

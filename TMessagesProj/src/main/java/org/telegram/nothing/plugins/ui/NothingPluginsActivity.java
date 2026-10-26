@@ -53,6 +53,9 @@ import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import android.content.Intent;
+import org.telegram.ui.LaunchActivity;
+import tw.nekomimi.nekogram.helpers.AppRestartHelper;
 
 /**
  * NothingGram ( NOTHING ) PLUGINS Activity
@@ -64,6 +67,7 @@ public class NothingPluginsActivity extends BaseFragment {
     private static final int MENU_INSTALL = 1;
     private static final int MENU_REFRESH = 2;
     private static final int MENU_DOCS = 3;
+    private static final int MENU_CONSOLE = 4;
     private static final int REQUEST_PICK_NPLUG = 1001;
 
     private RecyclerListView listView;
@@ -106,6 +110,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_INSTALL, R.drawable.msg_add);
+        menu.addItem(MENU_CONSOLE, R.drawable.msg_log);
         menu.addItem(MENU_REFRESH, R.drawable.msg_retry);
         menu.addItem(MENU_DOCS, R.drawable.msg_help);
 
@@ -116,6 +121,8 @@ public class NothingPluginsActivity extends BaseFragment {
                     finishFragment();
                 } else if (id == MENU_INSTALL) {
                     openFilePicker();
+                } else if (id == MENU_CONSOLE) {
+                    presentFragment(new NothingPluginConsoleActivity());
                 } else if (id == MENU_REFRESH) {
                     NothingPluginManager.getInstance().reloadPlugins(context);
                     loadPlugins();
@@ -245,15 +252,30 @@ public class NothingPluginsActivity extends BaseFragment {
             NothingPluginManager.getInstance().uninstallPlugin(getParentActivity(), plugin.id);
             loadPlugins();
             BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, getString(R.string.OK)).show();
+            promptRestartAfterUninstall(plugin.name);
         });
         builder.setNegativeButton(getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private void promptRestartAfterUninstall(String pluginName) {
+        if (getParentActivity() == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle("Перезапуск NothingGram");
+        builder.setMessage("Плагин «" + (pluginName != null ? pluginName : "Плагин") + "» удалён.\nРекомендуется перезапустить NothingGram для полной очистки компонентов и снятия хуков.");
+        builder.setPositiveButton("Перезапустить сейчас", (dialog, which) -> {
+            AppRestartHelper.triggerRebirth(getParentActivity(), new Intent(getParentActivity(), LaunchActivity.class));
+        });
+        builder.setNegativeButton("Позже", null);
+        builder.show();
     }
 
     private void showPluginContextMenu(NothingPluginRecord plugin) {
         if (getParentActivity() == null || plugin == null) return;
 
         BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false);
+        builder.setApplyTopPadding(false);
+        builder.setApplyBottomPadding(false);
         final BottomSheet[] sheetHolder = new BottomSheet[1];
 
         LinearLayout container = new LinearLayout(getParentActivity());
@@ -340,6 +362,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         builder.setCustomView(container);
         BottomSheet sheet = builder.create();
+        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         sheetHolder[0] = sheet;
         sheet.show();
     }
@@ -384,6 +407,8 @@ public class NothingPluginsActivity extends BaseFragment {
         if (getParentActivity() == null || plugin == null) return;
 
         BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false);
+        builder.setApplyTopPadding(false);
+        builder.setApplyBottomPadding(false);
         final BottomSheet[] sheetHolder = new BottomSheet[1];
 
         ScrollView scrollView = new ScrollView(getParentActivity());
@@ -517,6 +542,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         builder.setCustomView(scrollView);
         BottomSheet sheet = builder.create();
+        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         sheetHolder[0] = sheet;
         sheet.show();
     }
@@ -568,14 +594,20 @@ public class NothingPluginsActivity extends BaseFragment {
         private final TextView versionBadge;
         private final TextView descText;
         private final TextView authorLink;
+        private final ImageView settingsBtn;
         private final Switch enableSwitch;
 
         public PluginCardView(Context context) {
             super(context);
+            setClipChildren(false);
+            setClipToPadding(false);
+
             // AMOLED card container
             card = new LinearLayout(context);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setClipChildren(false);
+            card.setClipToPadding(false);
             int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
             card.setBackground(Theme.createRoundRectDrawable(cardRadius, NothingTheme.COLOR_CARD_BLACK));
             card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
@@ -627,10 +659,19 @@ public class NothingPluginsActivity extends BaseFragment {
 
             card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
 
-            // Native Telegram Switch (strictly fixed 37x20 dp, never stretches)
+            // Settings gear button (visible if plugin has configurable settings)
+            settingsBtn = new ImageView(context);
+            settingsBtn.setImageResource(R.drawable.msg_settings);
+            settingsBtn.setColorFilter(new PorterDuffColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN));
+            settingsBtn.setBackground(Theme.createSelectorDrawable(0x22FFFFFF, 1));
+            settingsBtn.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+            settingsBtn.setVisibility(GONE);
+            card.addView(settingsBtn, LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
+
+            // Native Telegram Switch (44x28 dp unclipped capsule)
             enableSwitch = new Switch(context);
             enableSwitch.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            card.addView(enableSwitch, LayoutHelper.createLinear(37, 20, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
+            card.addView(enableSwitch, LayoutHelper.createLinear(44, 28, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
 
             addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 4, 14, 4));
         }
@@ -668,6 +709,15 @@ public class NothingPluginsActivity extends BaseFragment {
 
             // Load icon
             iconView.setIconPath(plugin.iconPath, plugin.name);
+
+            // Settings button
+            boolean hasSettings = NothingBridge.hasPluginSettings(plugin.id);
+            settingsBtn.setVisibility(hasSettings ? VISIBLE : GONE);
+            if (hasSettings) {
+                settingsBtn.setOnClickListener(v -> presentFragment(new NothingPluginSettingsActivity(plugin.id)));
+            } else {
+                settingsBtn.setOnClickListener(null);
+            }
 
             // Switch
             enableSwitch.setOnCheckedChangeListener(null);
