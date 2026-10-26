@@ -33,6 +33,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.nothing.plugins.NothingBridge;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.NothingPluginRecord;
 import org.telegram.nothing.ui.NothingTheme;
@@ -310,6 +311,14 @@ public class NothingPluginsActivity extends BaseFragment {
         View divider = new View(getParentActivity());
         divider.setBackgroundColor(0x1AFFFFFF);
         container.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 8));
+
+        // Action 0: Настройки плагина (если есть настройки)
+        if (NothingBridge.hasPluginSettings(plugin.id)) {
+            container.addView(createMenuRow(getParentActivity(), R.drawable.msg_settings, "Настройки плагина", "Конфигурация и параметры работы", false, v -> {
+                if (sheetHolder[0] != null) sheetHolder[0].dismiss();
+                presentFragment(new NothingPluginSettingsActivity(plugin.id));
+            }), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 2));
+        }
 
         // Action 1: Описание и файлы
         container.addView(createMenuRow(getParentActivity(), R.drawable.msg_info, "Описание и файлы", "Полная информация, состав файлов и автор", false, v -> {
@@ -669,8 +678,12 @@ public class NothingPluginsActivity extends BaseFragment {
             });
 
             card.setOnClickListener(v -> {
-                boolean target = !enableSwitch.isChecked();
-                enableSwitch.setChecked(target, true);
+                if (NothingBridge.hasPluginSettings(plugin.id)) {
+                    presentFragment(new NothingPluginSettingsActivity(plugin.id));
+                } else {
+                    boolean target = !enableSwitch.isChecked();
+                    enableSwitch.setChecked(target, true);
+                }
             });
 
             card.setOnLongClickListener(v -> {

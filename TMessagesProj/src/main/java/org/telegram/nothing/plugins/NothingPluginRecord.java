@@ -21,6 +21,7 @@ public class NothingPluginRecord implements Serializable {
     public String description;
     public String minAppVersion;
     public List<String> requirements = new ArrayList<>();
+    public List<String> permissions = new ArrayList<>();
     public String iconPath;
     public String installDir;
     public boolean enabled = true;
@@ -47,6 +48,13 @@ public class NothingPluginRecord implements Serializable {
             if (reqs != null) {
                 for (int i = 0; i < reqs.length(); i++) {
                     record.requirements.add(reqs.optString(i));
+                }
+            }
+
+            JSONArray perms = obj.optJSONArray("permissions");
+            if (perms != null) {
+                for (int i = 0; i < perms.length(); i++) {
+                    record.permissions.add(perms.optString(i));
                 }
             }
 
@@ -81,6 +89,11 @@ public class NothingPluginRecord implements Serializable {
             obj.put("enabled", enabled);
             obj.put("installDir", installDir);
             obj.put("iconPath", iconPath != null ? iconPath : "");
+            JSONArray perms = new JSONArray();
+            for (String p : permissions) {
+                perms.put(p);
+            }
+            obj.put("permissions", perms);
             return obj;
         } catch (Exception e) {
             return new JSONObject();

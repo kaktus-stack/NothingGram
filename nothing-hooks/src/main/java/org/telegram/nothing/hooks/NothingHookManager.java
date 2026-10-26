@@ -6,6 +6,9 @@ import android.view.View;
 
 import org.telegram.nothing.ui.NothingTheme;
 
+import top.canyie.pine.PineConfig;
+import top.canyie.pine.xposed.PineXposed;
+
 /**
  * Entry point for runtime hooking and patching.
  * Intercepts Telegram rendering pipelines without modifying core files manually.
@@ -21,9 +24,17 @@ public class NothingHookManager {
     public static void init(Context context) {
         if (isInitialized) return;
         
-        Log.i(TAG, "Initializing NothingGram visual engine...");
+        Log.i(TAG, "Initializing NothingGram visual engine and ART hooks...");
         NothingTheme.init(context);
         
+        try {
+            PineConfig.debug = false;
+            PineConfig.debuggable = false;
+            Log.i(TAG, "Pine ART method hooking engine initialized (version " + de.robv.android.xposed.XposedBridge.getXposedVersion() + ").");
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to initialize Pine ART hooks", t);
+        }
+
         // Register hooks for theme overrides and custom shaders
         installThemeHooks();
         installUiHooks();

@@ -93,9 +93,12 @@ public class NothingBridge {
     }
 
     /**
-     * Unloads a plugin from NothingGram Python runtime.
+     * Unloads a plugin from NothingGram Python runtime and unhooks all ART method hooks.
      */
     public static void unloadPlugin(String pluginId) {
+        try {
+            NothingHookBridge.unhookAll(pluginId);
+        } catch (Throwable ignore) {}
         if (!pythonInitialized) return;
         try {
             Python py = Python.getInstance();
@@ -615,5 +618,120 @@ public class NothingBridge {
             FileLog.e("NothingBridge: loadDexFromFile failed", t);
             return null;
         }
+    }
+
+    // =========================================================================
+    // Plugin Settings & Configuration Bridge
+    // =========================================================================
+
+    public static List<PyObject> getPluginSettingsItems(String pluginId) {
+        if (!pythonInitialized || pluginId == null) return Collections.emptyList();
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("get_plugin_settings_items", pluginId);
+            if (res != null) {
+                return res.asList();
+            }
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: getPluginSettingsItems error for " + pluginId, t);
+        }
+        return Collections.emptyList();
+    }
+
+    public static boolean hasPluginSettings(String pluginId) {
+        if (!pythonInitialized || pluginId == null) return false;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("has_plugin_settings", pluginId);
+            return res != null && res.toBoolean();
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
+    public static boolean getPluginConfigBoolean(String pluginId, String key, boolean defVal) {
+        if (!pythonInitialized) return defVal;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("get_plugin_config_val", pluginId, key, defVal);
+            return res != null ? res.toBoolean() : defVal;
+        } catch (Throwable ignore) {
+            return defVal;
+        }
+    }
+
+    public static void setPluginConfigBoolean(String pluginId, String key, boolean value) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("set_plugin_config_val", pluginId, key, value);
+        } catch (Throwable ignore) {}
+    }
+
+    public static double getPluginConfigDouble(String pluginId, String key, double defVal) {
+        if (!pythonInitialized) return defVal;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("get_plugin_config_val", pluginId, key, defVal);
+            return res != null ? res.toDouble() : defVal;
+        } catch (Throwable ignore) {
+            return defVal;
+        }
+    }
+
+    public static void setPluginConfigDouble(String pluginId, String key, double value) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("set_plugin_config_val", pluginId, key, value);
+        } catch (Throwable ignore) {}
+    }
+
+    public static long getPluginConfigLong(String pluginId, String key, long defVal) {
+        if (!pythonInitialized) return defVal;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("get_plugin_config_val", pluginId, key, defVal);
+            return res != null ? res.toLong() : defVal;
+        } catch (Throwable ignore) {
+            return defVal;
+        }
+    }
+
+    public static void setPluginConfigLong(String pluginId, String key, long value) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("set_plugin_config_val", pluginId, key, value);
+        } catch (Throwable ignore) {}
+    }
+
+    public static String getPluginConfigString(String pluginId, String key, String defVal) {
+        if (!pythonInitialized) return defVal;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject res = module.callAttr("get_plugin_config_val", pluginId, key, defVal != null ? defVal : "");
+            return res != null ? res.toString() : defVal;
+        } catch (Throwable ignore) {
+            return defVal;
+        }
+    }
+
+    public static void setPluginConfigString(String pluginId, String key, String value) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("set_plugin_config_val", pluginId, key, value != null ? value : "");
+        } catch (Throwable ignore) {}
     }
 }

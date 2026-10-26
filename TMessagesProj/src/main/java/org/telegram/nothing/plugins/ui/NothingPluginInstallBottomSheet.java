@@ -239,6 +239,64 @@ public class NothingPluginInstallBottomSheet {
         card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL));
         container.addView(card, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
 
+        // 3.5. Sentinel Security Permissions Section
+        LinearLayout permsBox = new LinearLayout(context);
+        permsBox.setOrientation(LinearLayout.VERTICAL);
+        permsBox.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
+        permsBox.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        TextView permsTitle = new TextView(context);
+        permsTitle.setText("ПРАВА ДОСТУПА (SENTINEL)");
+        permsTitle.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        permsTitle.setTypeface(NothingTheme.getNdotFont());
+        permsTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        permsBox.addView(permsTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        if (record.permissions == null || record.permissions.isEmpty()) {
+            TextView safeBadge = new TextView(context);
+            safeBadge.setText("🛡️ Минимальные права (безопасный плагин)");
+            safeBadge.setTextColor(0xFF00FF88);
+            safeBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            permsBox.addView(safeBadge);
+        } else {
+            for (String p : record.permissions) {
+                LinearLayout pRow = new LinearLayout(context);
+                pRow.setOrientation(LinearLayout.VERTICAL);
+                pRow.setPadding(0, AndroidUtilities.dp(2), 0, AndroidUtilities.dp(6));
+
+                TextView pBadge = new TextView(context);
+                pBadge.setTypeface(NothingTheme.getNdotFont());
+                pBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+
+                TextView pDesc = new TextView(context);
+                pDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                pDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+
+                if ("art_hooks".equalsIgnoreCase(p)) {
+                    pBadge.setText("[ ⚡ ART МЕТОД-ХУКИ ]");
+                    pBadge.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+                    pDesc.setText("Перехват внутренних вызовов и функций отрисовки (Pine ART)");
+                } else if ("network".equalsIgnoreCase(p)) {
+                    pBadge.setText("[ 🌐 ДОСТУП К СЕТИ ]");
+                    pBadge.setTextColor(0xFFFFAA00);
+                    pDesc.setText("Отправка и получение внешних сетевых HTTP-запросов");
+                } else if ("storage".equalsIgnoreCase(p)) {
+                    pBadge.setText("[ 💾 ФАЙЛОВОЕ ХРАНИЛИЩЕ ]");
+                    pBadge.setTextColor(0xFF00BFFF);
+                    pDesc.setText("Чтение и запись файлов на накопитель устройства");
+                } else {
+                    pBadge.setText("[ 🔑 " + p.toUpperCase() + " ]");
+                    pBadge.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    pDesc.setText("Пользовательское разрешение системы");
+                }
+
+                pRow.addView(pBadge);
+                pRow.addView(pDesc);
+                permsBox.addView(pRow);
+            }
+        }
+        container.addView(permsBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
         // 4. Archive Files Toggle & Tree
         LinearLayout filesHeader = new LinearLayout(context);
         filesHeader.setOrientation(LinearLayout.HORIZONTAL);

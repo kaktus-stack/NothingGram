@@ -1,0 +1,13 @@
+{
+  "id": "text_animation",
+  "name": "Text Animation",
+  "version": "1.0.0",
+  "author": "NothingGram Team",
+  "author_url": "https://nothing.tech",
+  "description": "Плавная анимация появления текста и частицы при вводе сообщений (Pine ART + DEX)",
+  "minAppVersion": "1.0.0",
+  "permissions": [
+    "art_hooks",
+    "storage"
+  ]
+}
