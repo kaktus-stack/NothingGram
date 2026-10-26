@@ -189,7 +189,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
     private void openDocumentation() {
         if (getParentActivity() != null) {
-            Browser.openUrl(getParentActivity(), "https://github.com/risin42/NagramX/blob/main/PLUGINS_RU.md");
+            Browser.openUrl(getParentActivity(), "https://github.com/kaktus-nothing/NothingGram/blob/main/PLUGINS_RU.md");
         }
     }
 
@@ -222,12 +222,8 @@ public class NothingPluginsActivity extends BaseFragment {
     }
 
     private void installPluginFromUri(Uri uri) {
+        if (getParentActivity() == null || uri == null) return;
         try {
-            InputStream is = getParentActivity().getContentResolver().openInputStream(uri);
-            if (is == null) {
-                Toast.makeText(getParentActivity(), "Ошибка чтения файла", Toast.LENGTH_SHORT).show();
-                return;
-            }
             String fileName = "plugin.nplug";
             android.database.Cursor cursor = getParentActivity().getContentResolver().query(uri, null, null, null, null);
             if (cursor != null) {
@@ -237,18 +233,10 @@ public class NothingPluginsActivity extends BaseFragment {
                 }
                 cursor.close();
             }
-
-            NothingPluginRecord record = NothingPluginManager.getInstance().installNplugFromStream(getParentActivity(), is, fileName);
-            loadPlugins();
-            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_plugins,
-                    String.format(getString(R.string.NothingPluginsInstalledSuccess), record.name)).show();
+            NothingPluginInstallBottomSheet.show(getParentActivity(), uri, fileName, this::loadPlugins);
         } catch (Exception e) {
             e.printStackTrace();
-            AlertDialog.Builder err = new AlertDialog.Builder(getParentActivity());
-            err.setTitle(getString(R.string.ErrorOccurred));
-            err.setMessage(String.format(getString(R.string.NothingPluginsInstallFailed), e.getMessage()));
-            err.setPositiveButton(getString(R.string.OK), null);
-            showDialog(err.create());
+            Toast.makeText(getParentActivity(), "Ошибка: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 

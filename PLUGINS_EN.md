@@ -3,7 +3,7 @@
 > **Specification Version:** 1.0.0  
 > **Package Format:** `.nplug` (ZIP archive)  
 > **Runtime Environment:** Python 3 (Chaquopy) + Java/Kotlin Bridge  
-> **Official Repository:** [github.com/risin42/NagramX](https://github.com/risin42/NagramX)  
+> **Official Repository:** [github.com/kaktus-nothing/NothingGram](https://github.com/kaktus-nothing/NothingGram)  
 > **Official Channel:** [@NothingGram_off](https://t.me/NothingGram_off)
 
 ---
@@ -254,5 +254,5 @@ zip -r my_plugin.nplug metadata.json icon.png plugin.py
 ## 8. Community & Developer Support
 
 * **Official Channel:** [@NothingGram_off](https://t.me/NothingGram_off)
-* **GitHub Repository:** [github.com/risin42/NagramX](https://github.com/risin42/NagramX)
+* **GitHub Repository:** [github.com/kaktus-nothing/NothingGram](https://github.com/kaktus-nothing/NothingGram)
 * For technical inquiries, bug reports, and API contributions, submit an Issue or PR on GitHub!
