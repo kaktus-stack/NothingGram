@@ -198,7 +198,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         } else if (position == channelRow) {
             getMessagesController().openByUserName("NothingGram_off", this, 1);
         } else if (position == pluginDocsRow) {
-            org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/kaktus-nothing/NothingGram/blob/main/PLUGINS_RU.md");
+            presentFragment(new org.telegram.nothing.plugins.ui.NothingPluginDocsActivity());
         }
     }
 

@@ -159,24 +159,15 @@ public class NothingPluginsActivity extends BaseFragment {
         layout.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
 
         TextView desc = new TextView(context);
-        desc.setText(getString(R.string.NothingPluginsEmptyDesc));
+        desc.setText("Нажмите «+» в правом верхнем углу для установки\nили поместите .nplug в /NothingGram/plugins/");
         desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         desc.setGravity(Gravity.CENTER);
-        layout.addView(desc, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 24));
-
-        TextView installBtn = new TextView(context);
-        installBtn.setText("[ + " + getString(R.string.NothingPluginsInstall).toUpperCase() + " ]");
-        installBtn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        installBtn.setTypeface(NothingTheme.getNdotFont());
-        installBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        installBtn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
-        installBtn.setBackgroundColor(0xFF1E1E1E);
-        installBtn.setOnClickListener(v -> openFilePicker());
-        layout.addView(installBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 12));
+        desc.setLineSpacing(AndroidUtilities.dp(2), 1f);
+        layout.addView(desc, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 20));
 
         TextView docsBtn = new TextView(context);
-        docsBtn.setText("[ 📖 GITHUB DOCS ]");
+        docsBtn.setText("[ 📖 ДОКУМЕНТАЦИЯ ПЛАГИНОВ ]");
         docsBtn.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         docsBtn.setTypeface(NothingTheme.getNdotFont());
         docsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -188,9 +179,7 @@ public class NothingPluginsActivity extends BaseFragment {
     }
 
     private void openDocumentation() {
-        if (getParentActivity() != null) {
-            Browser.openUrl(getParentActivity(), "https://github.com/kaktus-nothing/NothingGram/blob/main/PLUGINS_RU.md");
-        }
+        presentFragment(new NothingPluginDocsActivity());
     }
 
     private void openFilePicker() {

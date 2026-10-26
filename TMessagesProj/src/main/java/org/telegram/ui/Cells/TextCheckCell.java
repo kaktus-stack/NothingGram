@@ -65,7 +65,7 @@ public class TextCheckCell extends FrameLayout {
     private boolean needDivider;
     private boolean isMultiline;
     private boolean wrapText;
-    private boolean wrapTitle;
+    private boolean wrapTitle = true;
     private int height = 50;
     private int animatedColorBackground;
     private float animationProgress;

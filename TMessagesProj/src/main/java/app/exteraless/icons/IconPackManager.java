@@ -387,6 +387,24 @@ public class IconPackManager {
             if (decoded == null) {
                 return null;
             }
+
+            String resName = getResourceName(resources, originalResId);
+            boolean isCheck = (resName != null && (resName.contains("check") || resName.contains("halfcheck")));
+            if (isCheck) {
+                // Keep 1:1 aspect ratio and scale down ~1.8x so dot-matrix checkmarks are not oversized
+                int targetSize = Math.max(1, (int) (Math.min(width, height) * 0.58f));
+                Bitmap scaledCheck = Bitmap.createScaledBitmap(decoded, targetSize, targetSize, true);
+                if (scaledCheck != decoded) {
+                    decoded.recycle();
+                }
+                Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(result);
+                canvas.drawBitmap(scaledCheck, (width - targetSize) / 2f, (height - targetSize) / 2f, null);
+                scaledCheck.recycle();
+                result.setDensity(density);
+                return result;
+            }
+
             if (decoded.getWidth() == width && decoded.getHeight() == height) {
                 decoded.setDensity(density);
                 return decoded;
@@ -845,9 +863,7 @@ public class IconPackManager {
             "bar_selector", "blockpanel", "circle", "circle_big", "dice", "dino_pic",
             "camera_btn", "cancel_big", "etg_splash", "ev_minus", "ev_plus",
             "chats_archive_arrow", "chats_archive_box", "chats_archive_muted", "chats_archive_pin",
-            "chats_widget_preview", "contacts_widget_preview", "fast_scroll_empty", "field_carret_empty",
-            "msg_check", "msg_check_s", "msg_halfcheck", "msg_halfcheck_s", "list_check", "list_halfcheck",
-            "msg_text_check", "msg_mini_checks"
+            "chats_widget_preview", "contacts_widget_preview", "fast_scroll_empty", "field_carret_empty"
     ));
 
     /**
