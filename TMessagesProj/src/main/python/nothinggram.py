@@ -140,6 +140,87 @@ def copy(text):
 
 
 # ==========================================
+# Direct Java & Android System Access
+# ==========================================
+
+def jclass(class_name):
+    """Import any Java/Android class by its fully qualified name:
+    MessagesController = nothinggram.jclass("org.telegram.messenger.MessagesController")
+    """
+    from java import jclass as _jc
+    return _jc(class_name)
+
+def get_app_context():
+    """Returns the Android Application Context of NothingGram."""
+    try:
+        ApplicationLoader = jclass("org.telegram.messenger.ApplicationLoader")
+        return ApplicationLoader.applicationContext
+    except Exception as e:
+        log(f"get_app_context error: {e}")
+        return None
+
+def get_current_user():
+    """Returns a dictionary with details of the current logged-in user:
+    {'id': ..., 'first_name': ..., 'last_name': ..., 'username': ..., 'phone': ...}
+    """
+    try:
+        UserConfig = jclass("org.telegram.messenger.UserConfig")
+        user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser()
+        if user:
+            return {
+                "id": int(user.id),
+                "first_name": str(user.first_name or ""),
+                "last_name": str(user.last_name or ""),
+                "username": str(user.username or ""),
+                "phone": str(user.phone or "")
+            }
+    except Exception as e:
+        log(f"get_current_user error: {e}")
+    return None
+
+def vibrate(duration_ms=50):
+    """Trigger device haptic feedback / vibration."""
+    try:
+        ctx = get_app_context()
+        if ctx:
+            vibrator = ctx.getSystemService(ctx.VIBRATOR_SERVICE)
+            if vibrator and vibrator.hasVibrator():
+                vibrator.vibrate(int(duration_ms))
+    except Exception as e:
+        log(f"vibrate error: {e}")
+
+
+# ==========================================
+# Background & Network Utilities
+# ==========================================
+
+import threading
+
+def run_async(func, *args, **kwargs):
+    """Execute a function in a background thread so network calls and heavy tasks
+    never freeze the Telegram UI and never trigger ANRs.
+    Usage:
+        def fetch():
+            res = requests.get('https://api.github.com')
+            nothinggram.toast(f'Status: {res.status_code}')
+        nothinggram.run_async(fetch)
+    """
+    t = threading.Thread(target=func, args=args, kwargs=kwargs, daemon=True)
+    t.start()
+    return t
+
+def async_task(func):
+    """Decorator to make a function automatically run in a background daemon thread:
+    @nothinggram.async_task
+    def background_sync():
+        requests.post('https://...', json={...})
+    """
+    def wrapper(*args, **kwargs):
+        return run_async(func, *args, **kwargs)
+    return wrapper
+
+
+# ==========================================
 # Engine Dispatchers (Invoked by Java Bridge)
 # ==========================================
 

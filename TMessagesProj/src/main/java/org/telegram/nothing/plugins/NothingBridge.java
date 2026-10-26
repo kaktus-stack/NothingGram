@@ -33,6 +33,8 @@ public class NothingBridge {
     public static synchronized void ensurePythonStarted() {
         if (pythonInitialized) return;
         try {
+            // Permit network operations and file I/O from plugins on any thread without OS blocking
+            android.os.StrictMode.setThreadPolicy(new android.os.StrictMode.ThreadPolicy.Builder().permitAll().build());
             Context context = ApplicationLoader.applicationContext;
             if (context != null && !Python.isStarted()) {
                 Python.start(new AndroidPlatform(context));

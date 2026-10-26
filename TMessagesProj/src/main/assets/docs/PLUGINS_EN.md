@@ -1,158 +1,234 @@
 # NothingGram Plugin SDK 🔴
 
-Official plugin development guide for NothingGram.  
-No monstrous classes, no `BasePlugin` inheritance, and zero boilerplate — pure, elegant Python with direct access to Telegram and Android APIs.
+Official, in-depth documentation for developing plugins for NothingGram.  
+No heavyweight `BasePlugin` classes, no complex inheritance hierarchies, and no boilerplate: pure, concise Python with direct access to Telegram APIs and full Android application permissions.
 
 ---
 
-## 1. Quick Start: Plugin Structure
+## 1. Architecture & Philosophy
 
-Every plugin is a standard ZIP archive with the `.nplug` extension.
-
-```
-my_plugin.nplug (ZIP archive)
-├── metadata.json       # Plugin manifest
-├── plugin.py           # Main Python code
-└── icon.png            # Plugin icon (square / squircle)
-```
+In NothingGram, plugins are engineered for simplicity and ultimate flexibility:
+1. **Pure Python:** No class inheritance required. Simply `import nothinggram` and use decorators (`@nothinggram.on_send`, `@nothinggram.on_command`) or standalone functions.
+2. **Full App Permissions:** Plugins run directly inside the NothingGram Android process via Chaquopy. They inherit all permissions granted to NothingGram: full unrestricted Internet access, local storage access, system clipboard, hardware vibrator, and internal Telegram services.
+3. **Silent Networking:** Any network requests executed by a plugin (`urllib`, `requests`, `socket`) run **without any popup loading dialogs, spinners, or UI blocks**. Telegram only shows progress dialogs when Telegram's own UI requests them. Standard Python sockets execute completely silently.
+4. **Built-in Concurrency:** With `@nothinggram.async_task` and `nothinggram.run_async()`, long-running network calls and complex computations run on background daemon threads without stuttering the chat interface.
 
 ---
 
-## 2. Manifest: metadata.json
+## 2. Plugin Anatomy
 
-Each plugin must include `metadata.json` at the root of the archive:
+A plugin is packaged as a standard ZIP archive with the `.nplug` file extension:
+
+```
+my_plugin.nplug (Standard ZIP archive)
+├── metadata.json       # Required plugin manifest
+├── plugin.py           # Main Python executable script
+└── icon.png            # Optional display icon in settings
+```
+
+### 2.1. Manifest: metadata.json
+
+Each plugin must include a valid `metadata.json` in the root of the archive:
 
 ```json
 {
-  "id": "text_enhancer",
-  "name": "Text Enhancer 🔴",
+  "id": "magic_tools",
+  "name": "Magic Tools 🔴",
   "version": "1.0.0",
   "author": "@kaktus_nothing",
   "author_url": "https://t.me/NothingGram_off",
-  "description": "Automatically expands shortcuts, calculates math, and adds custom slash commands."
+  "description": "Text shortcuts, quick command calculations, and currency rates right inside the input field."
 }
 ```
 
-* `id` — Unique plugin identifier (alphanumeric, dashes, underscores).
-* `name` — Display name of the plugin.
-* `version` — Semantic version (e.g. `1.0.0`).
-* `author` — Developer username or name.
-* `author_url` — Clickable Telegram link (`https://t.me/...`).
-* `description` — Short summary of plugin capabilities.
+* `id` — Unique identifier (letters, digits, dashes, underscores).
+* `name` — Display title in UI.
+* `version` — Semantic version (e.g., `1.0.0`).
+* `author` — Author name or handle.
+* `author_url` — Link opened when tapping the author field (`https://t.me/...` or GitHub).
+* `description` — Detailed feature description.
 
 ---
 
-## 3. Writing Code: plugin.py
+## 3. Installation & Distribution
 
-Simply import the `nothinggram` module!
+NothingGram provides a seamless installation flow:
 
-### Example 1: Intercept & Modify Outgoing Messages
+### Method 1: Directly from any Telegram Chat (Recommended)
+1. Send or receive a `.nplug` file in any chat, channel, or Saved Messages.
+2. Tap the file attachment.
+3. NothingGram recognizes the plugin and opens the Nothing sheet:
+   - Plugin title, version, author link, and description.
+   - **"View Files"** button — inspect all files and source code before installing.
+   - **"AI Security Audit"** button — run automated safety checks.
+   - **"Install Plugin"** button — installs and activates immediately without restarting.
 
-To edit a message before sending (or drop/cancel it):
+### Method 2: Via NothingGram Settings
+1. Go to **Settings -> [ NOTHING ] PLUGINS**.
+2. Tap the **"+"** icon in the top right corner.
+3. Select any `.nplug` file using the system file picker.
+
+### Method 3: Local Development Folder
+For quick local testing on device, place unpacked files into:
+`/sdcard/NothingGram/plugins/my_plugin/`
+
+---
+
+## 4. Development: The `nothinggram` Module
+
+All interactions are handled via:
+```python
+import nothinggram
+```
+
+### 4.1. Message Interception: `@nothinggram.on_send`
+
+Called immediately before the user sends a message into the chat.
+
+The `msg` object provides:
+* `msg.text` — The message text string. You can modify this in place.
+* `msg.chat_id` — Telegram dialog/chat ID.
+* `msg.reply_to_id` — Replied message ID (or 0).
+* `msg.cancel()` — Cancels sending. The message will not be sent and the input field clears.
 
 ```python
 import nothinggram
 
 @nothinggram.on_send
-def modify_outgoing(msg):
-    # msg.text - message text
-    # msg.chat_id - chat ID
+def filter_messages(msg):
+    text = msg.text.strip()
     
-    if msg.text == ".shrug":
+    if text == ".shrug":
         msg.text = r"¯\_(ツ)_/¯"
         
-    elif msg.text.startswith(".upper "):
-        msg.text = msg.text[7:].upper()
+    elif text.startswith(".caps "):
+        msg.text = text[6:].upper()
         
-    elif msg.text == ".secret":
-        msg.cancel()  # cancel transmission
-        nothinggram.toast("Send canceled by plugin!")
+    elif text == ".cancel":
+        msg.cancel()
+        nothinggram.toast("Sending canceled by plugin!")
 
     return msg
 ```
 
-### Example 2: Custom Slash Commands
+---
 
-Use `@nothinggram.on_command` to handle custom commands:
+### 4.2. Custom Commands: `@nothinggram.on_command`
+
+Registers custom slash commands:
 
 ```python
 import nothinggram
 
 @nothinggram.on_command("reverse")
 def cmd_reverse(msg):
-    # /reverse <text> reverses words
     parts = msg.text.split(maxsplit=1)
     if len(parts) > 1:
         msg.text = parts[1][::-1]
+    return msg
+
+@nothinggram.on_command("calc")
+def cmd_calc(msg):
+    parts = msg.text.split(maxsplit=1)
+    if len(parts) > 1:
+        try:
+            result = eval(parts[1], {"__builtins__": None}, {})
+            msg.text = f"🧮 {parts[1]} = {result}"
+        except Exception as e:
+            msg.text = f"Error: {e}"
     return msg
 ```
 
 ---
 
-## 4. Direct Actions: Telegram API
+### 4.3. Direct API Methods
 
-The `nothinggram` module provides direct actions:
+| Method | Description | Example |
+|---|---|---|
+| `nothinggram.send(chat_id, text, reply_to_id=0)` | Send new message into chat | `nothinggram.send(msg.chat_id, "Done!")` |
+| `nothinggram.edit(chat_id, message_id, new_text)` | Edit existing message | `nothinggram.edit(msg.chat_id, 12345, "Updated")` |
+| `nothinggram.delete(chat_id, message_id)` | Delete message | `nothinggram.delete(msg.chat_id, 12345)` |
+| `nothinggram.toast(text)` | Show system Android toast | `nothinggram.toast("Ready")` |
+| `nothinggram.copy(text)` | Copy string to clipboard | `nothinggram.copy("SECRET_KEY")` |
+| `nothinggram.log(text)` | Print to Android logcat with `[NothingPlugin]` | `nothinggram.log("Processing...")` |
+| `nothinggram.vibrate(ms=50)` | Trigger haptic feedback | `nothinggram.vibrate(50)` |
+| `nothinggram.get_current_user()` | Get dictionary of current logged-in user | `user = nothinggram.get_current_user()` |
+| `nothinggram.get_app_context()` | Get Android `ApplicationContext` | `ctx = nothinggram.get_app_context()` |
+| `nothinggram.jclass(class_name)` | Import any Java / Telegram class | `cls = nothinggram.jclass(...)` |
 
-### `nothinggram.send(chat_id, text, reply_to_id=0)`
-Sends a new text message.
+---
+
+## 5. Network Requests & Zero Loading Dialogs
+
+Plugins possess **full network access**:
+* Python standard libraries (`urllib.request`, `http.client`, `socket`) work out of the box.
+* **No Loading Dialogs:** Telegram never shows any loading spinners or progress popups when a plugin accesses the network. Python sockets execute purely in the background.
+
+### Asynchronous Execution: `@nothinggram.async_task`
+
 ```python
-nothinggram.send(msg.chat_id, "Hello from plugin!")
-```
+import nothinggram
+import urllib.request
+import json
 
-### `nothinggram.edit(chat_id, message_id, new_text)`
-Edits an existing sent message.
-```python
-nothinggram.edit(msg.chat_id, msg.message_id, "Updated text")
-```
+@nothinggram.async_task
+def fetch_rates(chat_id):
+    try:
+        url = "https://api.exchangerate-api.com/v4/latest/USD"
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            data = json.loads(resp.read().decode())
+            nothinggram.send(chat_id, f"💵 EUR: {data['rates']['EUR']}")
+    except Exception as e:
+        nothinggram.toast(f"Network error: {e}")
 
-### `nothinggram.delete(chat_id, message_id)`
-Deletes a message from the chat.
-```python
-nothinggram.delete(msg.chat_id, msg.message_id)
-```
-
-### `nothinggram.toast(text)`
-Displays an Android toast notification popup.
-```python
-nothinggram.toast("Plugin activated! 🔴")
-```
-
-### `nothinggram.copy(text)`
-Copies string to Android system clipboard.
-```python
-nothinggram.copy("Secret key")
-```
-
-### `nothinggram.log(text)`
-Outputs text to Android logcat with `[NothingPlugin]` tag.
-```python
-nothinggram.log("Message processed")
+@nothinggram.on_command("rates")
+def cmd_rates(msg):
+    fetch_rates(msg.chat_id)
+    msg.cancel()
+    return msg
 ```
 
 ---
 
-## 5. Plugin Lifecycle
+## 6. App Permissions & Direct Java Interop
 
-You can define `on_load()` and `on_unload()` hooks:
+Because plugins run inside the NothingGram process, they inherit all permissions:
+* Internet access (`INTERNET`, `ACCESS_NETWORK_STATE`)
+* Filesystem access
+* System vibration & haptics
+* Clipboard read/write
+
+### Accessing Java / Telegram internals with `nothinggram.jclass`:
+
+```python
+import nothinggram
+
+def get_account_id():
+    UserConfig = nothinggram.jclass("org.telegram.messenger.UserConfig")
+    current_account = UserConfig.selectedAccount
+    user = UserConfig.getInstance(current_account).getCurrentUser()
+    return user.id
+```
+
+---
+
+## 7. Lifecycle: `on_load` & `on_unload`
 
 ```python
 import nothinggram
 
 def on_load():
-    nothinggram.log("Plugin activated!")
+    nothinggram.log("Plugin loaded!")
 
 def on_unload():
-    nothinggram.log("Plugin deactivated!")
+    nothinggram.log("Plugin unloaded!")
 ```
 
 ---
 
-## 6. Installing Plugins in NothingGram
+## 8. Debugging
 
-1. **Directly in Chat:**
-   - Tap any `.nplug` file in Telegram chats.
-   - NothingGram automatically opens the installation modal with archive file inspector, AI code security audit, and one-tap install.
-
-2. **From Local Storage:**
-   - Go to **Settings -> Plugins**.
-   - Tap **«+»** at the top right to choose a local file, or place the extracted plugin directory into `/NothingGram/plugins/`.
+View real-time logs via adb:
+```bash
+adb logcat -s NothingPlugin:V
+```

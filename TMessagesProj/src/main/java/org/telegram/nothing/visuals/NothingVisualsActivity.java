@@ -19,10 +19,11 @@ import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SeekBarView;
+
+import xyz.nextalone.nagram.NaConfig;
 
 /**
  * NothingGram "Визуалы" (Visuals) Settings Screen.
@@ -212,6 +213,72 @@ public class NothingVisualsActivity extends BaseFragment {
         stickerDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         stickerDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(stickerDesc);
+
+        // 4. МИНИМАЛИЗМ NOTHING
+        contentLayout.addView(createSectionHeader(context, "МИНИМАЛИЗМ"));
+
+        LinearLayout minCard = new LinearLayout(context);
+        minCard.setOrientation(LinearLayout.VERTICAL);
+        minCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), NothingTheme.COLOR_CARD_BLACK));
+
+        TextCheckCell storiesCell = new TextCheckCell(context);
+        storiesCell.setBackgroundColor(0x00000000);
+        storiesCell.setTextAndCheck("Скрыть Истории (Stories)", NaConfig.INSTANCE.getHideStoriesFromHeader().Bool(), true);
+        storiesCell.setOnClickListener(v -> {
+            boolean newVal = !NaConfig.INSTANCE.getHideStoriesFromHeader().Bool();
+            NaConfig.INSTANCE.getHideStoriesFromHeader().setConfigBool(newVal);
+            storiesCell.setChecked(newVal);
+        });
+        minCard.addView(storiesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell reactionsCell = new TextCheckCell(context);
+        reactionsCell.setBackgroundColor(0x00000000);
+        reactionsCell.setTextAndCheck("Скрыть реакции под сообщениями", NaConfig.INSTANCE.getHideReactions().Bool(), true);
+        reactionsCell.setOnClickListener(v -> {
+            boolean newVal = !NaConfig.INSTANCE.getHideReactions().Bool();
+            NaConfig.INSTANCE.getHideReactions().setConfigBool(newVal);
+            reactionsCell.setChecked(newVal);
+        });
+        minCard.addView(reactionsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell fabCell = new TextCheckCell(context);
+        fabCell.setBackgroundColor(0x00000000);
+        fabCell.setTextAndCheck("Скрыть кнопку создания чата (FAB)", NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool(), true);
+        fabCell.setOnClickListener(v -> {
+            boolean newVal = !NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool();
+            NaConfig.INSTANCE.getDisableDialogsFloatingButton().setConfigBool(newVal);
+            fabCell.setChecked(newVal);
+        });
+        minCard.addView(fabCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell blurCell = new TextCheckCell(context);
+        blurCell.setBackgroundColor(0x00000000);
+        blurCell.setTextAndCheck("Отключить размытие аватарок", NaConfig.INSTANCE.getDisableAvatarBlur().Bool(), true);
+        blurCell.setOnClickListener(v -> {
+            boolean newVal = !NaConfig.INSTANCE.getDisableAvatarBlur().Bool();
+            NaConfig.INSTANCE.getDisableAvatarBlur().setConfigBool(newVal);
+            blurCell.setChecked(newVal);
+        });
+        minCard.addView(blurCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell dividersCell = new TextCheckCell(context);
+        dividersCell.setBackgroundColor(0x00000000);
+        dividersCell.setTextAndCheck("Скрыть разделители списков", NaConfig.INSTANCE.getHideDividers().Bool(), false);
+        dividersCell.setOnClickListener(v -> {
+            boolean newVal = !NaConfig.INSTANCE.getHideDividers().Bool();
+            NaConfig.INSTANCE.getHideDividers().setConfigBool(newVal);
+            dividersCell.setChecked(newVal);
+        });
+        minCard.addView(dividersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(minCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+
+        TextView minDesc = new TextView(context);
+        minDesc.setText("Очистка интерфейса от лишнего визуального шума для бескомпромиссного минимализма Nothing.");
+        minDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        minDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        minDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(minDesc);
 
         scrollView.addView(contentLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
