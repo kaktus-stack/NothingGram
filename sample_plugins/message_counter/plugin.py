@@ -17,17 +17,20 @@ def show_chat_count(chat_id):
 @nothinggram.on_command("count")
 def cmd_count(msg):
     """Вызов через команду /count."""
-    chat = nothinggram.get_chat(msg.chat_id)
-    count = chat.count_messages()
-    formatted = f"{count:,}".replace(",", " ")
-    
-    nothinggram.alert(
-        "[ NOTHING ] СТАТИСТИКА",
-        f"💬 Чат: {chat.title}\n"
-        f"📊 Всего сообщений: {formatted}\n"
-        f"🆔 ID чата: {msg.chat_id}"
-    )
     msg.cancel()
+
+    def do_count():
+        chat = nothinggram.get_chat(msg.chat_id)
+        count = chat.count_messages()
+        formatted = f"{count:,}".replace(",", " ")
+        nothinggram.alert(
+            "[ NOTHING ] СТАТИСТИКА",
+            f"💬 Чат: {chat.title}\n"
+            f"📊 Всего сообщений: {formatted}\n"
+            f"🆔 ID чата: {msg.chat_id}"
+        )
+
+    nothinggram.run_async(do_count)
     return msg
 
 def on_load():

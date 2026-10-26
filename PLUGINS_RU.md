@@ -275,7 +275,59 @@ def cmd_btc(msg):
 
 ---
 
-## 8. Справочник API SDK
+## 8. Использование Java и загрузка DEX/JAR байткода ⚡
+
+NothingGram использует встроенный движок **Chaquopy** (CPython, скомпилированный под Android ART с прямым JNI-мостом). Это даёт уникальное преимущество: код пишется на чистом Python, но работает **нативно внутри процесса приложения с прямым доступом к JVM/ART**.
+
+### 1. Прямой вызов любых классов Java и Telegram
+Вам не нужно писать вспомогательные обертки — любой класс Android или Telegram доступен в одну строку:
+
+```python
+import nothinggram
+
+# Доступ к контроллерам Telegram
+MessagesController = nothinggram.jclass("org.telegram.messenger.MessagesController")
+UserConfig = nothinggram.jclass("org.telegram.messenger.UserConfig")
+
+account = UserConfig.selectedAccount
+controller = MessagesController.getInstance(account)
+unread = controller.getTotalUnreadCount()
+nothinggram.toast(f"Всего непрочитанных: {unread}")
+```
+
+### 2. Загрузка DEX/JAR байткода из файла
+Если у вас есть скомпилированный код на Java/Kotlin (`.dex` или `.jar`), вы можете подключить его на лету:
+
+```python
+import nothinggram
+
+# Загружаем байткод через Android DexClassLoader
+loader = nothinggram.load_dex("/sdcard/Download/fast_calc.dex")
+if loader:
+    FastWorker = loader.loadClass("com.example.FastWorker")
+    worker = FastWorker.newInstance()
+    result = worker.calculateHeavyHash("test_data")
+    nothinggram.alert("Результат из Java DEX", str(result))
+```
+
+### 3. Вшивание Java DEX прямо в Python-скрипт (Base64)
+Чтобы плагин оставался одним компактным файлом без внешних зависимостей, байткод можно вшить в формате Base64:
+
+```python
+import nothinggram
+
+# Скомпилированный .dex в виде base64 строки
+DEX_BASE64 = "ZGV4CjAzNQC..."
+
+loader = nothinggram.load_dex(DEX_BASE64)
+if loader:
+    NativeHelper = loader.loadClass("com.plugin.NativeHelper")
+    NativeHelper.init()
+```
+
+---
+
+## 9. Справочник API SDK
 
 | Метод / Свойство | Назначение | Пример использования |
 |---|---|---|
@@ -295,8 +347,10 @@ def cmd_btc(msg):
 | `nothinggram.ui.show_bottom_sheet()` | Показ BottomSheet с кастомным View | `nothinggram.ui.show_bottom_sheet('Меню', v)` |
 | `nothinggram.ui.add_overlay()` | Вставка оверлея / виджета на экран | `nothinggram.ui.add_overlay(view, 'bottom_center')` |
 | `nothinggram.ui.replace(old, new)` | Замена штатного компонента Telegram | `nothinggram.ui.replace(old_view, new_view)` |
+| `nothinggram.load_dex(source)` | Загрузка Java DEX/JAR байткода | `loader = nothinggram.load_dex('/path/to.dex')` |
 | `nothinggram.copy(text)` | Копирование текста в буфер обмена | `nothinggram.copy('Секретный ключ')` |
 | `nothinggram.vibrate(ms)` | Тактильная отдача устройства | `nothinggram.vibrate(50)` |
 | `nothinggram.jclass(name)` | Импорт любого Java/Android класса | `View = nothinggram.jclass('android.view.View')` |
 | `@nothinggram.async_task` | Декоратор фонового выполнения | `@nothinggram.async_task def bg(): ...` |
+| `nothinggram.run_on_ui(func)` | Вызов функции в UI потоке Android | `nothinggram.run_on_ui(update_widget)` |
 | `nothinggram.log(text)` | Вывод в Android Logcat `[NothingPlugin]` | `nothinggram.log('Debug info')` |

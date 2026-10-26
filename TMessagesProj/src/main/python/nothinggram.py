@@ -393,18 +393,28 @@ class Chat:
         self.title = title
         self.is_channel = is_channel
         self.is_group = is_group
-        self.messages_count = messages_count
+        self._messages_count = messages_count
         self.members_count = members_count
+
+    @property
+    def messages_count(self):
+        if self._messages_count <= 0:
+            self._messages_count = get_chat_message_count(self.id)
+        return self._messages_count
+
+    @messages_count.setter
+    def messages_count(self, value):
+        self._messages_count = int(value)
 
     def send(self, text):
         return send(self.id, text)
 
     def count_messages(self):
-        self.messages_count = get_chat_message_count(self.id)
-        return self.messages_count
+        self._messages_count = get_chat_message_count(self.id)
+        return self._messages_count
 
     def __repr__(self):
-        return f"<Chat id={self.id} title='{self.title}' msgs={self.messages_count}>"
+        return f"<Chat id={self.id} title='{self.title}' msgs={self._messages_count}>"
 
 class User:
     """Represents a Telegram user or bot."""
@@ -435,17 +445,39 @@ def get_chat(chat_id):
         UserConfig = jclass("org.telegram.messenger.UserConfig")
         account = UserConfig.selectedAccount
         controller = MessagesController.getInstance(account)
-        chat = controller.getChat(int(abs(chat_id)))
-        title = str(chat.title) if (chat and chat.title) else f"Chat {chat_id}"
-        is_channel = bool(chat and chat.broadcast) if chat else False
-        is_group = bool(chat and (chat.megagroup or not chat.broadcast)) if chat else False
-        participants = int(chat.participants_count) if (chat and hasattr(chat, "participants_count")) else 0
-        total_msgs = get_chat_message_count(chat_id)
+
+        cid = int(chat_id)
+        chat = None
+        user = None
+        if cid < 0:
+            chat = controller.getChat(int(abs(cid)))
+        else:
+            user = controller.getUser(cid)
+
+        if chat:
+            title = str(chat.title) if chat.title else f"Chat {chat_id}"
+            is_channel = bool(chat.broadcast)
+            is_group = bool(chat.megagroup or not chat.broadcast)
+            participants = int(chat.participants_count) if hasattr(chat, "participants_count") else 0
+        elif user:
+            first = str(user.first_name) if user.first_name else ""
+            last = str(user.last_name) if user.last_name else ""
+            full = f"{first} {last}".strip()
+            title = full or (str(user.username) if user.username else f"User {chat_id}")
+            is_channel = False
+            is_group = False
+            participants = 2
+        else:
+            title = f"Chat {chat_id}"
+            is_channel = False
+            is_group = False
+            participants = 0
+
         return Chat(chat_id=chat_id, title=title, is_channel=is_channel, is_group=is_group,
-                    messages_count=total_msgs, members_count=participants)
+                    messages_count=0, members_count=participants)
     except Exception as e:
         log(f"get_chat error: {e}")
-        return Chat(chat_id=chat_id)
+        return Chat(chat_id=chat_id, title=f"Chat {chat_id}")
 
 def get_user(user_id):
     """Returns a rich User object with user profile information."""
@@ -547,6 +579,61 @@ def vibrate(duration_ms=50):
                 vibrator.vibrate(int(duration_ms))
     except Exception as e:
         log(f"vibrate error: {e}")
+
+def load_dex(source):
+    """Load compiled Java/Kotlin DEX or JAR bytecode directly into Android ART.
+    source can be:
+      - bytes / bytearray: raw DEX bytecode (e.g. base64 decoded or embedded in Python)
+      - str: path to a local .dex/.jar file, or a base64 encoded string containing DEX bytecode.
+    Returns:
+      dalvik.system.DexClassLoader or dalvik.system.InMemoryDexClassLoader instance.
+
+    Example:
+      # Загрузка байткода из файла:
+      dex = nothinggram.load_dex("/sdcard/Download/my_plugin.dex")
+      Worker = dex.loadClass("com.example.FastWorker")
+      instance = Worker.newInstance()
+      instance.process()
+    """
+    bridge = _get_bridge()
+    if not bridge:
+        return None
+    try:
+        if isinstance(source, (bytes, bytearray)):
+            return bridge.loadDexFromBytes(bytes(source))
+        elif isinstance(source, str):
+            if os.path.isfile(source):
+                return bridge.loadDexFromFile(source)
+            else:
+                try:
+                    import base64
+                    data = base64.b64decode(source)
+                    return bridge.loadDexFromBytes(data)
+                except Exception:
+                    log(f"load_dex: file not found and string is not base64: {source[:30]}")
+                    return None
+    except Exception as e:
+        log(f"load_dex error: {e}")
+    return None
+
+def load_dex_bytes(dex_bytes):
+    """Load DEX bytecode directly from in-memory byte array."""
+    bridge = _get_bridge()
+    return bridge.loadDexFromBytes(bytes(dex_bytes)) if bridge else None
+
+def load_dex_file(dex_path):
+    """Load DEX or JAR bytecode from a local filesystem path."""
+    bridge = _get_bridge()
+    return bridge.loadDexFromFile(str(dex_path)) if bridge else None
+
+def run_on_ui(func, *args, **kwargs):
+    """Dispatch a Python callable to execute safely on the Android Main UI Thread."""
+    try:
+        bridge = _get_bridge()
+        if bridge and bridge.getCurrentActivity():
+            bridge.getCurrentActivity().runOnUiThread(lambda: func(*args, **kwargs))
+    except Exception as e:
+        log(f"run_on_ui error: {e}")
 
 
 # ==========================================

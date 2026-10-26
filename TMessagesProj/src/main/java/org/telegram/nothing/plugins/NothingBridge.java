@@ -1,5 +1,6 @@
 package org.telegram.nothing.plugins;
 
+import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.tgnet.ConnectionsManager;
@@ -193,14 +195,28 @@ public class NothingBridge {
         mainHandler.post(() -> {
             try {
                 BaseFragment fragment = LaunchActivity.getLastFragment();
-                Context context = fragment != null && fragment.getContext() != null
-                        ? fragment.getContext()
-                        : ApplicationLoader.applicationContext;
-                if (context != null) {
-                    AlertsCreator.createSimpleAlert(context, title, message).show();
+                Activity activity = null;
+                if (fragment != null && fragment.getParentActivity() != null) {
+                    activity = fragment.getParentActivity();
+                } else if (LaunchActivity.instance != null && !LaunchActivity.instance.isFinishing()) {
+                    activity = LaunchActivity.instance;
+                }
+
+                if (activity != null && !activity.isFinishing()) {
+                    AlertDialog.Builder builder = AlertsCreator.createSimpleAlert(activity, title, message);
+                    if (fragment != null && fragment.getParentActivity() != null) {
+                        fragment.showDialog(builder.create());
+                    } else {
+                        builder.show();
+                    }
+                } else {
+                    Toast.makeText(ApplicationLoader.applicationContext, (title != null ? title + "\n" : "") + message, Toast.LENGTH_LONG).show();
                 }
             } catch (Throwable t) {
                 FileLog.e("NothingBridge: showAlert failed", t);
+                try {
+                    Toast.makeText(ApplicationLoader.applicationContext, (title != null ? title + "\n" : "") + message, Toast.LENGTH_LONG).show();
+                } catch (Throwable ignore) {}
             }
         });
     }
@@ -209,24 +225,27 @@ public class NothingBridge {
         mainHandler.post(() -> {
             try {
                 BaseFragment fragment = LaunchActivity.getLastFragment();
-                if (fragment != null) {
+                if (fragment != null && fragment.getParentActivity() != null && !fragment.getParentActivity().isFinishing()) {
                     if (subtitle != null && !subtitle.isEmpty()) {
                         BulletinFactory.of(fragment).createSimpleBulletin(
-                                ContextCompat.getDrawable(fragment.getContext(), R.drawable.msg_info),
+                                R.raw.info,
                                 text,
                                 subtitle
                         ).show();
                     } else {
                         BulletinFactory.of(fragment).createSimpleBulletin(
-                                ContextCompat.getDrawable(fragment.getContext(), R.drawable.msg_info),
+                                R.raw.info,
                                 text
                         ).show();
                     }
                 } else {
-                    Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ApplicationLoader.applicationContext, (text != null ? text + " - " : "") + (subtitle != null ? subtitle : ""), Toast.LENGTH_SHORT).show();
                 }
             } catch (Throwable t) {
                 FileLog.e("NothingBridge: showBulletin failed", t);
+                try {
+                    Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignore) {}
             }
         });
     }
@@ -300,44 +319,76 @@ public class NothingBridge {
 
     public static int getChatMessageCount(long dialogId) {
         int currentAccount = UserConfig.selectedAccount;
-        final int[] result = new int[]{0};
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
 
-        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
-        req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
-        req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
-        req.q = "";
-        req.limit = 1;
-        req.offset_id = 0;
+        // 1. First check in-memory Dialog top_message (instantaneous)
+        int cachedTopMessage = 0;
+        try {
+            TLRPC.Dialog dialog = MessagesController.getInstance(currentAccount).dialogs_dict.get(dialogId);
+            if (dialog != null && dialog.top_message > 0) {
+                cachedTopMessage = dialog.top_message;
+            }
+        } catch (Throwable ignore) {}
 
-        if (req.peer != null) {
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-                int serverCount = 0;
-                if (response instanceof TLRPC.messages_Messages) {
-                    TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
-                    serverCount = res.count;
-                    if (serverCount == 0 && res.messages != null) {
-                        serverCount = res.messages.size();
-                    }
-                }
-                final int fServerCount = serverCount;
-                MessagesStorage.getInstance(currentAccount).getMessagesCount(dialogId, (localCount) -> {
-                    result[0] = Math.max(fServerCount, localCount);
-                    latch.countDown();
-                });
-            });
-        } else {
-            MessagesStorage.getInstance(currentAccount).getMessagesCount(dialogId, (localCount) -> {
-                result[0] = localCount;
-                latch.countDown();
-            });
+        // If called directly on Main UI Thread, NEVER block on latches to avoid ANR!
+        if (Thread.currentThread() == Looper.getMainLooper().getThread()) {
+            return cachedTopMessage;
         }
 
-        try {
-            latch.await(3500, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (InterruptedException ignored) {}
+        final int[] result = new int[]{cachedTopMessage};
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
 
-        return result[0];
+        try {
+            TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+            req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
+            req.offset_id = 0;
+            req.offset_date = 0;
+            req.add_offset = 0;
+            req.limit = 1;
+            req.max_id = 0;
+            req.min_id = 0;
+            req.hash = 0;
+
+            if (req.peer != null) {
+                ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+                    if (response instanceof TLRPC.messages_Messages) {
+                        TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                        if (res.count > 0) {
+                            result[0] = res.count;
+                        } else if (res.messages != null && !res.messages.isEmpty()) {
+                            result[0] = Math.max(result[0], res.messages.size());
+                        }
+                    }
+                    latch.countDown();
+                });
+                latch.await(3000, java.util.concurrent.TimeUnit.MILLISECONDS);
+            }
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: getChatMessageCount MTProto error", t);
+        }
+
+        if (result[0] <= 0) {
+            // Fallback: check SQLite directly on storageQueue without routing to UI thread
+            final java.util.concurrent.CountDownLatch sqlLatch = new java.util.concurrent.CountDownLatch(1);
+            MessagesStorage.getInstance(currentAccount).getStorageQueue().postRunnable(() -> {
+                try {
+                    org.telegram.SQLite.SQLiteDatabase db = MessagesStorage.getInstance(currentAccount).getDatabase();
+                    if (db != null) {
+                        org.telegram.SQLite.SQLiteCursor cursor = db.queryFinalized(
+                                String.format(java.util.Locale.US, "SELECT COUNT(mid) FROM messages_v2 WHERE uid = %d", dialogId));
+                        if (cursor.next()) {
+                            result[0] = Math.max(result[0], cursor.intValue(0));
+                        }
+                        cursor.dispose();
+                    }
+                } catch (Throwable ignore) {}
+                sqlLatch.countDown();
+            });
+            try {
+                sqlLatch.await(1000, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (InterruptedException ignored) {}
+        }
+
+        return Math.max(result[0], cachedTopMessage);
     }
 
     public static Object sendRpcSync(org.telegram.tgnet.TLObject req) {
@@ -382,13 +433,15 @@ public class NothingBridge {
 
     public static void dispatchChatMenuAction(String title, long chatId) {
         if (!pythonInitialized) return;
-        try {
-            Python py = Python.getInstance();
-            PyObject module = py.getModule("nothinggram");
-            module.callAttr("_dispatch_chat_action", title, chatId);
-        } catch (Throwable t) {
-            FileLog.e("NothingBridge: dispatchChatMenuAction error", t);
-        }
+        Utilities.stageQueue.postRunnable(() -> {
+            try {
+                Python py = Python.getInstance();
+                PyObject module = py.getModule("nothinggram");
+                module.callAttr("_dispatch_chat_action", title, chatId);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: dispatchChatMenuAction error", t);
+            }
+        });
     }
 
     // =========================================================================
@@ -462,23 +515,25 @@ public class NothingBridge {
         mainHandler.post(() -> {
             try {
                 BaseFragment fragment = LaunchActivity.getLastFragment();
-                Context ctx = fragment != null && fragment.getContext() != null ? fragment.getContext() : ApplicationLoader.applicationContext;
-                if (ctx == null) return;
-                BottomSheet.Builder builder = new BottomSheet.Builder(ctx, false);
-                LinearLayout container = new LinearLayout(ctx);
+                Activity activity = fragment != null && fragment.getParentActivity() != null
+                        ? fragment.getParentActivity()
+                        : LaunchActivity.instance;
+                if (activity == null || activity.isFinishing()) return;
+                BottomSheet.Builder builder = new BottomSheet.Builder(activity, false);
+                LinearLayout container = new LinearLayout(activity);
                 container.setOrientation(LinearLayout.VERTICAL);
                 container.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
                 container.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(20));
 
                 if (title != null && !title.isEmpty()) {
-                    TextView tv = new TextView(ctx);
+                    TextView tv = new TextView(activity);
                     tv.setText(title);
                     tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
                     tv.setTypeface(NothingTheme.getNdotFont());
                     tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
                     container.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-                    View div = new View(ctx);
+                    View div = new View(activity);
                     div.setBackgroundColor(0x1AFFFFFF);
                     container.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 12));
                 }
@@ -500,9 +555,11 @@ public class NothingBridge {
         mainHandler.post(() -> {
             try {
                 BaseFragment fragment = LaunchActivity.getLastFragment();
-                Context ctx = fragment != null && fragment.getContext() != null ? fragment.getContext() : ApplicationLoader.applicationContext;
-                if (ctx == null) return;
-                AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
+                Activity activity = fragment != null && fragment.getParentActivity() != null
+                        ? fragment.getParentActivity()
+                        : LaunchActivity.instance;
+                if (activity == null || activity.isFinishing()) return;
+                AlertDialog.Builder builder = new AlertDialog.Builder(activity);
                 if (title != null) builder.setTitle(title);
                 if (customView != null) {
                     AndroidUtilities.removeFromParent(customView);
@@ -523,5 +580,40 @@ public class NothingBridge {
                 FileLog.e("NothingBridge: showCustomDialog failed", t);
             }
         });
+    }
+
+    // =========================================================================
+    // Java Bytecode & DEX Dynamic Loading API
+    // =========================================================================
+
+    public static ClassLoader loadDexFromBytes(byte[] dexBytes) {
+        if (dexBytes == null || dexBytes.length == 0) return null;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(dexBytes);
+                return new dalvik.system.InMemoryDexClassLoader(buffer, ApplicationLoader.applicationContext.getClassLoader());
+            } else {
+                File tempDex = File.createTempFile("plugin_dex_", ".dex", ApplicationLoader.applicationContext.getCacheDir());
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(tempDex);
+                fos.write(dexBytes);
+                fos.close();
+                File optDir = ApplicationLoader.applicationContext.getDir("dex_opt", Context.MODE_PRIVATE);
+                return new dalvik.system.DexClassLoader(tempDex.getAbsolutePath(), optDir.getAbsolutePath(), null, ApplicationLoader.applicationContext.getClassLoader());
+            }
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: loadDexFromBytes failed", t);
+            return null;
+        }
+    }
+
+    public static ClassLoader loadDexFromFile(String dexPath) {
+        if (dexPath == null) return null;
+        try {
+            File optDir = ApplicationLoader.applicationContext.getDir("dex_opt", Context.MODE_PRIVATE);
+            return new dalvik.system.DexClassLoader(dexPath, optDir.getAbsolutePath(), null, ApplicationLoader.applicationContext.getClassLoader());
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: loadDexFromFile failed", t);
+            return null;
+        }
     }
 }
