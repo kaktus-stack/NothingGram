@@ -13,11 +13,20 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.LaunchActivity;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Clean Native Java <-> Python Bridge for NothingGram Plugins.
@@ -162,5 +171,92 @@ public class NothingBridge {
                 Toast.makeText(ApplicationLoader.applicationContext, "Скопировано", Toast.LENGTH_SHORT).show();
             } catch (Throwable ignore) {}
         });
+    }
+
+    public static void showAlert(String title, String message) {
+        mainHandler.post(() -> {
+            try {
+                BaseFragment fragment = LaunchActivity.getLastFragment();
+                Context context = fragment != null && fragment.getContext() != null
+                        ? fragment.getContext()
+                        : ApplicationLoader.applicationContext;
+                if (context != null) {
+                    AlertsCreator.createSimpleAlert(context, title, message).show();
+                }
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: showAlert failed", t);
+            }
+        });
+    }
+
+    public static int getChatMessageCount(long dialogId) {
+        int currentAccount = UserConfig.selectedAccount;
+        final int[] result = new int[]{0};
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+
+        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
+        req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
+        req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
+        req.q = "";
+        req.limit = 1;
+        req.offset_id = 0;
+
+        if (req.peer != null) {
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+                int serverCount = 0;
+                if (response instanceof TLRPC.messages_Messages) {
+                    TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                    serverCount = res.count;
+                    if (serverCount == 0 && res.messages != null) {
+                        serverCount = res.messages.size();
+                    }
+                }
+                final int fServerCount = serverCount;
+                MessagesStorage.getInstance(currentAccount).getMessagesCount(dialogId, (localCount) -> {
+                    result[0] = Math.max(fServerCount, localCount);
+                    latch.countDown();
+                });
+            });
+        } else {
+            MessagesStorage.getInstance(currentAccount).getMessagesCount(dialogId, (localCount) -> {
+                result[0] = localCount;
+                latch.countDown();
+            });
+        }
+
+        try {
+            latch.await(3500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {}
+
+        return result[0];
+    }
+
+    public static List<String> getChatMenuActions() {
+        if (!pythonInitialized) return Collections.emptyList();
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            PyObject list = module.callAttr("get_chat_menu_actions");
+            if (list != null) {
+                List<PyObject> pyList = list.asList();
+                List<String> result = new ArrayList<>();
+                for (PyObject item : pyList) {
+                    result.add(item.toString());
+                }
+                return result;
+            }
+        } catch (Throwable ignore) {}
+        return Collections.emptyList();
+    }
+
+    public static void dispatchChatMenuAction(String title, long chatId) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("_dispatch_chat_action", title, chatId);
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: dispatchChatMenuAction error", t);
+        }
     }
 }

@@ -161,6 +161,8 @@ def cmd_calc(msg):
 | `nothinggram.edit(chat_id, message_id, new_text)` | Отредактировать существующее сообщение | `nothinggram.edit(msg.chat_id, 12345, "Обновлено")` |
 | `nothinggram.delete(chat_id, message_id)` | Удалить сообщение из чата | `nothinggram.delete(msg.chat_id, 12345)` |
 | `nothinggram.toast(text)` | Показать всплывающее системное уведомление | `nothinggram.toast("Статус обновлен")` |
+| `nothinggram.alert(title, text)` | Показать нативный Telegram диалог с кнопкой OK | `nothinggram.alert("Готово", "Задача выполнена")` |
+| `nothinggram.show_message_count(chat_id)` | Показать Alert с реальным количеством сообщений в чате | `nothinggram.show_message_count(chat_id)` |
 | `nothinggram.copy(text)` | Скопировать текст в буфер обмена | `nothinggram.copy("API_TOKEN_123")` |
 | `nothinggram.log(text)` | Записать строку в Android Logcat с тегом `[NothingPlugin]` | `nothinggram.log("Processing...")` |
 | `nothinggram.vibrate(ms=50)` | Тактильная отдача / вибрация устройства | `nothinggram.vibrate(60)` |

@@ -520,6 +520,8 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_clearDeleted = 2100;
     private final static int nkbtn_viewDeleted = 2101;
     private final static int nkbtn_removeDeletedQuote = 2102;
+    private final static int nkbtn_plugin_action_base = 2200;
+    private java.util.List<String> pluginChatActions;
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
     public boolean shareAlertDebugTopicsSlowMotion;
@@ -4478,6 +4480,11 @@ public class ChatActivity extends BaseFragment implements
                     scrollToMessageId(1, 0, false, 0, true, 0);
                 } else if (id == to_the_message){
                     setScrollToMessage();
+                } else if (id >= nkbtn_plugin_action_base && pluginChatActions != null) {
+                    int actionIdx = id - nkbtn_plugin_action_base;
+                    if (actionIdx >= 0 && actionIdx < pluginChatActions.size()) {
+                        org.telegram.nothing.plugins.NothingBridge.dispatchChatMenuAction(pluginChatActions.get(actionIdx), dialog_id);
+                    }
                 } else if (id == boost_group) {
                     if (ChatObject.hasAdminRights(currentChat)) {
                         BoostsActivity boostsActivity = new BoostsActivity(dialog_id);
@@ -5161,6 +5168,14 @@ public class ChatActivity extends BaseFragment implements
             boolean addedSettings = false;
             if (NaConfig.INSTANCE.getChatMenuItemToBeginning().Bool()) headerItem.lazilyAddSubItem(to_the_beginning, R.drawable.ic_upward, getString(R.string.ToTheBeginning));
             if (NaConfig.INSTANCE.getChatMenuItemGoToMessage().Bool()) headerItem.lazilyAddSubItem(to_the_message, R.drawable.msg_go_up, getString(R.string.ToTheMessage));
+            try {
+                pluginChatActions = org.telegram.nothing.plugins.NothingBridge.getChatMenuActions();
+                if (pluginChatActions != null) {
+                    for (int a = 0; a < pluginChatActions.size(); a++) {
+                        headerItem.lazilyAddSubItem(nkbtn_plugin_action_base + a, R.drawable.msg_bot, pluginChatActions.get(a));
+                    }
+                }
+            } catch (Throwable ignore) {}
             if (NaConfig.INSTANCE.getShowAddToBookmark().Bool()) {
                 bookmarksItem = headerItem.lazilyAddSubItem(nkbtn_bookmarks_manager, R.drawable.msg_fave, getString(R.string.BookmarksManager));
                 headerItem.setSubItemShown(nkbtn_bookmarks_manager, BookmarksHelper.getBookmarkedMessageIds(currentAccount, dialog_id).length > 0);

@@ -11,6 +11,7 @@ import traceback
 _on_send_handlers = []
 _on_receive_handlers = []
 _command_handlers = {}
+_chat_menu_actions = {}  # title -> callback(chat_id)
 _loaded_plugins = {}  # plugin_id -> module_dict
 
 class Message:
@@ -79,6 +80,17 @@ def on_command(command_name):
         return func
     return decorator
 
+def on_chat_menu(title):
+    """Decorator to register a custom button in the chat's 3-dots menu:
+    @nothinggram.on_chat_menu("Количество сообщений")
+    def on_btn_click(chat_id):
+        nothinggram.show_message_count(chat_id)
+    """
+    def decorator(func):
+        _chat_menu_actions[str(title)] = func
+        return func
+    return decorator
+
 
 # ==========================================
 # Direct Telegram Actions API
@@ -137,6 +149,26 @@ def copy(text):
     bridge = _get_bridge()
     if bridge:
         bridge.copyToClipboard(str(text))
+
+def alert(title, message):
+    """Show a native Telegram Alert dialog with an OK button."""
+    bridge = _get_bridge()
+    if bridge:
+        bridge.showAlert(str(title), str(message))
+    else:
+        log(f"[Alert] {title}: {message}")
+
+def get_chat_message_count(chat_id):
+    """Query Telegram servers and local SQLite cache to get the accurate message count:
+    count = nothinggram.get_chat_message_count(chat_id)
+    """
+    bridge = _get_bridge()
+    if bridge:
+        try:
+            return int(bridge.getChatMessageCount(int(chat_id)))
+        except Exception as e:
+            log(f"get_chat_message_count error: {e}")
+    return 0
 
 
 # ==========================================
@@ -308,3 +340,18 @@ def unload_plugin(plugin_id):
         except Exception as e:
             log(f"Error in on_unload for '{plugin_id}': {e}")
     log(f"Plugin '{plugin_id}' unloaded.")
+
+
+def get_chat_menu_actions():
+    """Returns a list of titles for actions registered with @nothinggram.on_chat_menu."""
+    return list(_chat_menu_actions.keys())
+
+
+def _dispatch_chat_action(title, chat_id):
+    """Invoked when user taps a custom plugin action in the chat 3-dots menu."""
+    if title in _chat_menu_actions:
+        try:
+            _chat_menu_actions[title](chat_id)
+        except Exception as e:
+            log(f"Error in chat menu action '{title}': {e}")
+            traceback.print_exc()
