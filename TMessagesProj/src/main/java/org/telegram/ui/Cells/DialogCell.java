@@ -3974,6 +3974,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @SuppressLint("DrawAllocation")
     @Override
     protected void onDraw(Canvas canvas) {
+        if (Theme.dialogs_namePaint == null) {
+            Theme.createDialogsResources(getContext());
+        }
         if (currentDialogId == 0 && customDialog == null) {
             return;
         }

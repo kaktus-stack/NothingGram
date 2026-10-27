@@ -1,0 +1,246 @@
+package org.telegram.nothing.technical;
+
+import android.content.Context;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.R;
+import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.LayoutHelper;
+
+public class NothingLogsActivity extends BaseFragment {
+
+    private TextCheckCell loggingSwitchCell;
+    private TextView crashTextView;
+    private View crashCard;
+    private TextView logcatTextView;
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setTitle("[ NOTHING ] ЖУРНАЛ И ЛОГИ");
+        actionBar.setAllowOverlayTitle(true);
+        if (actionBar.getTitleTextView() != null) {
+            actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
+        }
+        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        ScrollView mainScrollView = new ScrollView(context);
+        mainScrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        mainScrollView.setVerticalScrollBarEnabled(false);
+
+        LinearLayout contentLayout = new LinearLayout(context);
+        contentLayout.setOrientation(LinearLayout.VERTICAL);
+        contentLayout.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(40));
+
+        int cornerRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+
+        // 1. ДОБРОВОЛЬНЫЙ СБОР ЛОГОВ
+        contentLayout.addView(createSectionHeader(context, "РЕЖИМ ЛОГИРОВАНИЯ"));
+
+        LinearLayout switchCard = new LinearLayout(context);
+        switchCard.setOrientation(LinearLayout.VERTICAL);
+        switchCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        loggingSwitchCell = new TextCheckCell(context);
+        loggingSwitchCell.setBackgroundColor(0x00000000);
+        loggingSwitchCell.setTextAndCheck("Добровольный сбор логов", NothingTechnicalConfig.isVoluntaryLoggingEnabled(), false);
+        loggingSwitchCell.setOnClickListener(v -> {
+            boolean newVal = !NothingTechnicalConfig.isVoluntaryLoggingEnabled();
+            NothingTechnicalConfig.setVoluntaryLoggingEnabled(newVal);
+            loggingSwitchCell.setChecked(newVal);
+        });
+        switchCard.addView(loggingSwitchCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(switchCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 8));
+
+        TextView switchDesc = new TextView(context);
+        switchDesc.setText("Локальная запись журнала отладки, сетевых запросов и трассировок ошибок. Помогает оперативно находить причины сбоев. Данные никуда не отправляются без вашего ведома.");
+        switchDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        switchDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        switchDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(switchDesc);
+
+        // 2. ПОСЛЕДНИЙ СБОЙ / КРАШ
+        contentLayout.addView(createSectionHeader(context, "ПОСЛЕДНИЙ СБОЙ (CRASH LOG)"));
+
+        LinearLayout crashCardLayout = new LinearLayout(context);
+        crashCard = crashCardLayout;
+        crashCardLayout.setOrientation(LinearLayout.VERTICAL);
+        crashCardLayout.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        crashCardLayout.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+
+        final String crashReport = NothingLogManager.getLastCrashReport();
+
+        crashTextView = new TextView(context);
+        crashTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        crashTextView.setTypeface(AndroidUtilities.mono());
+        crashTextView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        crashTextView.setTextIsSelectable(true);
+
+        if (TextUtils.isEmpty(crashReport)) {
+            crashTextView.setText("● Сбоев и падений не зафиксировано.\nПриложение работает штатно.");
+            crashTextView.setTextColor(0xFF88CC88);
+            crashCardLayout.addView(crashTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        } else {
+            crashTextView.setText(crashReport);
+
+            ScrollView crashScroll = new ScrollView(context);
+            crashScroll.addView(crashTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            crashCardLayout.addView(crashScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, AndroidUtilities.dp(180), 0, 0, 0, 10));
+
+            LinearLayout crashBtnRow = new LinearLayout(context);
+            crashBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+            Button copyCrashBtn = createSmallButton(context, "Скопировать", v -> {
+                NothingLogManager.copyToClipboard(context, crashReport, "Отчет о сбое скопирован");
+            });
+            Button shareCrashBtn = createSmallButton(context, "Поделиться", v -> {
+                NothingLogManager.shareText(context, "NothingGram Crash Report", crashReport);
+            });
+            Button clearCrashBtn = createSmallButton(context, "Очистить", v -> {
+                NothingLogManager.clearCrashReport();
+                crashTextView.setText("● Сбоев и падений не зафиксировано.\nПриложение работает штатно.");
+                crashTextView.setTextColor(0xFF88CC88);
+                crashBtnRow.setVisibility(View.GONE);
+            });
+
+            crashBtnRow.addView(copyCrashBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 4, 0));
+            crashBtnRow.addView(shareCrashBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
+            crashBtnRow.addView(clearCrashBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 0, 0));
+
+            crashCardLayout.addView(crashBtnRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        contentLayout.addView(crashCardLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 16));
+
+        // 3. ЖУРНАЛ СОБЫТИЙ (LOGCAT)
+        contentLayout.addView(createSectionHeader(context, "ЖУРНАЛ СОБЫТИЙ (LOGCAT)"));
+
+        LinearLayout logcatCard = new LinearLayout(context);
+        logcatCard.setOrientation(LinearLayout.VERTICAL);
+        logcatCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        logcatCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+
+        logcatTextView = new TextView(context);
+        logcatTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        logcatTextView.setTypeface(AndroidUtilities.mono());
+        logcatTextView.setTextColor(0xFFCCCCCC);
+        logcatTextView.setTextIsSelectable(true);
+        logcatTextView.setText("Загрузка журнала...");
+
+        ScrollView logcatScroll = new ScrollView(context);
+        logcatScroll.addView(logcatTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        logcatCard.addView(logcatScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, AndroidUtilities.dp(220), 0, 0, 0, 10));
+
+        // Asynchronously load logcat so UI remains responsive
+        AndroidUtilities.runOnUIThread(() -> {
+            new Thread(() -> {
+                String logs = NothingLogManager.getRecentLogcat(180);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (logcatTextView != null) {
+                        logcatTextView.setText(!TextUtils.isEmpty(logs) ? logs : "Журнал пуст");
+                    }
+                });
+            }).start();
+        }, 150);
+
+        LinearLayout logcatBtnRow = new LinearLayout(context);
+        logcatBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        Button refreshBtn = createSmallButton(context, "Обновить", v -> {
+            logcatTextView.setText("Обновление...");
+            new Thread(() -> {
+                String logs = NothingLogManager.getRecentLogcat(180);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (logcatTextView != null) {
+                        logcatTextView.setText(!TextUtils.isEmpty(logs) ? logs : "Журнал пуст");
+                    }
+                });
+            }).start();
+        });
+
+        Button copyLogcatBtn = createSmallButton(context, "Скопировать", v -> {
+            CharSequence text = logcatTextView.getText();
+            NothingLogManager.copyToClipboard(context, text != null ? text.toString() : "", "Журнал logcat скопирован");
+        });
+
+        Button exportAllBtn = createSmallButton(context, "Экспорт файла", v -> {
+            NothingLogManager.shareLogFile(context);
+        });
+
+        logcatBtnRow.addView(refreshBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 4, 0));
+        logcatBtnRow.addView(copyLogcatBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
+        logcatBtnRow.addView(exportAllBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 0, 0));
+
+        logcatCard.addView(logcatBtnRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(logcatCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 16));
+
+        // 4. СИСТЕМНОЕ ОКРУЖЕНИЕ
+        contentLayout.addView(createSectionHeader(context, "СИСТЕМА"));
+
+        LinearLayout sysCard = new LinearLayout(context);
+        sysCard.setOrientation(LinearLayout.VERTICAL);
+        sysCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        sysCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+
+        TextView sysInfoTv = new TextView(context);
+        sysInfoTv.setText(NothingLogManager.getDeviceInfoSummary());
+        sysInfoTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        sysInfoTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        sysInfoTv.setTypeface(AndroidUtilities.mono());
+        sysCard.addView(sysInfoTv);
+
+        contentLayout.addView(sysCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 20));
+
+        mainScrollView.addView(contentLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        fragmentView = mainScrollView;
+        return fragmentView;
+    }
+
+    private Button createSmallButton(Context context, String label, View.OnClickListener onClickListener) {
+        Button btn = new Button(context);
+        btn.setText(label);
+        btn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        btn.setTypeface(NothingTheme.getNtypeFont());
+        btn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+        btn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF2A2A2A));
+        btn.setOnClickListener(onClickListener);
+        return btn;
+    }
+
+    private TextView createSectionHeader(Context context, String text) {
+        TextView tv = new TextView(context);
+        tv.setText(text);
+        tv.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        tv.setTypeface(NothingTheme.getNdotFont());
+        tv.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(6));
+        return tv;
+    }
+}

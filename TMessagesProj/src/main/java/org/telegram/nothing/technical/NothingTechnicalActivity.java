@@ -4,6 +4,8 @@ import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,7 +37,9 @@ import xyz.nextalone.nagram.NaConfig;
  * - Number Rounding toggle
  * - Zalgo glitch-text filter
  * - Seconds display in timestamps
- * - App Navigation subscreen (bottom bar, drawer hamburger, gestures)
+ * - Swipe-to-back navigation gesture configuration (disabled, edge-only, full-screen)
+ * - App Navigation subscreen (bottom bar, drawer hamburger)
+ * - Voluntary Diagnostics & Logging (Crash log viewer, logcat dump, export/share)
  */
 public class NothingTechnicalActivity extends BaseFragment {
 
@@ -45,11 +49,19 @@ public class NothingTechnicalActivity extends BaseFragment {
     private TextCheckCell zalgoCell;
     private TextCheckCell secondsCell;
     private TextCell navigationCell;
+    private TextCheckCell loggingCell;
+    private TextCell logViewerCell;
 
     private static final String[] DOWNLOAD_BOOST_MODES = new String[]{
             "Стандартно (128 КБ, 4 потока)",
             "Быстро (512 КБ, 8 потоков)",
             "Ультра (1024 КБ, 12 потоков)"
+    };
+
+    private static final String[] SWIPE_BACK_MODES = new String[]{
+            "Отключен",
+            "От края (36 dp)",
+            "По всему экрану"
     };
 
     @Override
@@ -193,31 +205,152 @@ public class NothingTechnicalActivity extends BaseFragment {
         timeDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(timeDesc);
 
-        // 4. НАВИГАЦИЯ
-        contentLayout.addView(createSectionHeader(context, "НАВИГАЦИЯ"));
+        // 4. НАВИГАЦИЯ И ЖЕСТЫ
+        contentLayout.addView(createSectionHeader(context, "НАВИГАЦИЯ И ЖЕСТЫ"));
 
         LinearLayout navCard = new LinearLayout(context);
         navCard.setOrientation(LinearLayout.VERTICAL);
         navCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
 
+        TextView swipeHeader = new TextView(context);
+        swipeHeader.setText("СВАЙП «НАЗАД» (СЛЕВА НАПРАВО)");
+        swipeHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        swipeHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        swipeHeader.setTypeface(NothingTheme.getNdotFont());
+        swipeHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
+        navCard.addView(swipeHeader);
+
+        int currentSwipeMode = Math.max(0, Math.min(2, NothingTechnicalConfig.getSwipeBackMode()));
+        navCard.addView(createSegmentedPillSelector(
+                context,
+                SWIPE_BACK_MODES,
+                currentSwipeMode,
+                index -> NothingTechnicalConfig.setSwipeBackMode(index)
+        ));
+
+        View divider = new View(context);
+        divider.setBackgroundColor(0xFF222222);
+        navCard.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 16, 4, 16, 4));
+
         navigationCell = new TextCell(context);
         navigationCell.setBackgroundColor(0x00000000);
-        navigationCell.setTextAndValueAndIcon("Навигация в приложении", "Нижняя панель, меню, жесты", R.drawable.msg_newphone, false);
+        navigationCell.setTextAndValueAndIcon("Навигация в приложении", "Нижняя панель, боковое меню", R.drawable.msg_newphone, false);
         navigationCell.setOnClickListener(v -> presentFragment(new OpenExteraAppNavigationActivity()));
         navCard.addView(navigationCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(navCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView navDesc = new TextView(context);
-        navDesc.setText("Настройка стилей нижней панели (скрыть / показать / плавающая), классического бокового меню (гамбургер) и порядка пунктов.");
+        navDesc.setText("Режимы свайпа «Назад»: «От края» или «Отключен» полностью предотвращают случайное закрытие экранов при вертикальной прокрутке списков.");
         navDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         navDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         navDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(navDesc);
 
+        // 5. ДИАГНОСТИКА И ЛОГИ
+        contentLayout.addView(createSectionHeader(context, "ДИАГНОСТИКА И ЛОГИ"));
+
+        LinearLayout logCard = new LinearLayout(context);
+        logCard.setOrientation(LinearLayout.VERTICAL);
+        logCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        loggingCell = new TextCheckCell(context);
+        loggingCell.setBackgroundColor(0x00000000);
+        loggingCell.setTextAndCheck("Добровольный сбор логов", NothingTechnicalConfig.isVoluntaryLoggingEnabled(), true);
+        loggingCell.setOnClickListener(v -> {
+            boolean newVal = !NothingTechnicalConfig.isVoluntaryLoggingEnabled();
+            NothingTechnicalConfig.setVoluntaryLoggingEnabled(newVal);
+            loggingCell.setChecked(newVal);
+        });
+        logCard.addView(loggingCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        logViewerCell = new TextCell(context);
+        logViewerCell.setBackgroundColor(0x00000000);
+        logViewerCell.setTextAndValueAndIcon("Журнал логов и крашей", "Просмотр, экспорт, сбои", R.drawable.msg_stats, false);
+        logViewerCell.setOnClickListener(v -> presentFragment(new NothingLogsActivity()));
+        logCard.addView(logViewerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(logCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        TextView logDesc = new TextView(context);
+        logDesc.setText("Локальный журнал событий и отчетов об ошибках для отладки. Помогает понять, почему приложение крашится или работает некорректно.");
+        logDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        logDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        logDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(logDesc);
+
         scrollView.addView(contentLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         fragmentView = scrollView;
         return fragmentView;
+    }
+
+    private interface OnPillSelectedListener {
+        void onSelected(int index);
+    }
+
+    private View createSegmentedPillSelector(Context context, String[] items, int selectedIndex, OnPillSelectedListener listener) {
+        HorizontalScrollView hsv = new HorizontalScrollView(context);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        hsv.setClipToPadding(false);
+        hsv.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.HORIZONTAL);
+
+        final View[] pills = new View[items.length];
+        final TextView[] textViews = new TextView[items.length];
+        final int[] currentIndex = new int[]{selectedIndex};
+
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            FrameLayout pill = new FrameLayout(context);
+            pill.setClickable(true);
+            pill.setFocusable(true);
+
+            TextView tv = new TextView(context);
+            tv.setText(items[i]);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            tv.setTypeface(NothingTheme.getNdotFont());
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
+
+            pill.addView(tv, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+            pill.setOnClickListener(v -> {
+                if (currentIndex[0] == idx) return;
+                currentIndex[0] = idx;
+                for (int k = 0; k < items.length; k++) {
+                    updatePillStyle(pills[k], textViews[k], k == idx);
+                }
+                listener.onSelected(idx);
+            });
+
+            pills[i] = pill;
+            textViews[i] = tv;
+            updatePillStyle(pill, tv, i == selectedIndex);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            if (i > 0) lp.leftMargin = AndroidUtilities.dp(8);
+            container.addView(pill, lp);
+        }
+
+        hsv.addView(container);
+        return hsv;
+    }
+
+    private void updatePillStyle(View pill, TextView tv, boolean selected) {
+        int r = AndroidUtilities.dp(20);
+        if (selected) {
+            pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_NOTHING_RED));
+            tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        } else {
+            pill.setBackground(Theme.createRoundRectDrawable(r, 0xFF222222));
+            tv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        }
     }
 
     private TextView createSectionHeader(Context context, String text) {

@@ -38,7 +38,9 @@ public class NothingVisualsConfig {
         getPrefs().edit().putInt(KEY_FONT_CHOICE, choice).apply();
         AndroidUtilities.clearTypefaceCache();
         try {
-            org.telegram.ui.ActionBar.Theme.dialogs_namePaint = null;
+            if (ApplicationLoader.applicationContext != null) {
+                org.telegram.ui.ActionBar.Theme.reloadAllResources(ApplicationLoader.applicationContext);
+            }
         } catch (Exception ignored) {}
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }

@@ -313,6 +313,9 @@ public abstract class BaseFragment {
     }
 
     public boolean isSwipeBackEnabled(MotionEvent event) {
+        if (!org.telegram.nothing.technical.NothingTechnicalConfig.isSwipeBackEnabled()) {
+            return false;
+        }
         return true;
     }
 

@@ -48,7 +48,7 @@ public final class CrashLog {
             printer.flush();
 
             final StringBuilder report = new StringBuilder();
-            report.append("exteraless ").append(BuildConfig.VERSION_NAME)
+            report.append("NothingGram ").append(BuildConfig.VERSION_NAME)
                     .append(" (").append(BuildConfig.BUILD_COMMIT_ID).append(")\n");
             report.append("Android ").append(android.os.Build.VERSION.RELEASE)
                     .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
@@ -117,6 +117,32 @@ public final class CrashLog {
                 report.append("screens: ").append(layout.getFragmentStack().size()).append('\n');
             }
         } catch (Throwable ignore) {
+        }
+    }
+
+    public static String peek() {
+        final Context context = ApplicationLoader.applicationContext;
+        if (context == null) {
+            return null;
+        }
+        final File file = file(context);
+        if (!file.exists() || file.length() == 0) {
+            return null;
+        }
+        try {
+            final byte[] bytes = new byte[(int) Math.min(file.length(), MAX_LENGTH)];
+            final java.io.FileInputStream stream = new java.io.FileInputStream(file);
+            try {
+                final int read = stream.read(bytes);
+                if (read <= 0) {
+                    return null;
+                }
+                return new String(bytes, 0, read, StandardCharsets.UTF_8);
+            } finally {
+                stream.close();
+            }
+        } catch (Throwable ignore) {
+            return null;
         }
     }
 
