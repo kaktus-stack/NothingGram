@@ -595,6 +595,7 @@ public class NothingPluginsActivity extends BaseFragment {
         private final TextView descText;
         private final TextView authorLink;
         private final ImageView settingsBtn;
+        private final FrameLayout switchContainer;
         private final Switch enableSwitch;
 
         public PluginCardView(Context context) {
@@ -668,10 +669,17 @@ public class NothingPluginsActivity extends BaseFragment {
             settingsBtn.setVisibility(GONE);
             card.addView(settingsBtn, LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
-            // Native Telegram Switch (44x28 dp unclipped capsule)
+            // Native Telegram Switch (44x28 dp unclipped capsule in touch container)
+            switchContainer = new FrameLayout(context);
+            switchContainer.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+            switchContainer.setClipChildren(false);
+            switchContainer.setClipToPadding(false);
+
             enableSwitch = new Switch(context);
             enableSwitch.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            card.addView(enableSwitch, LayoutHelper.createLinear(44, 28, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
+            switchContainer.addView(enableSwitch, LayoutHelper.createFrame(44, 28, Gravity.CENTER));
+
+            card.addView(switchContainer, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
 
             addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 4, 14, 4));
         }
@@ -726,6 +734,25 @@ public class NothingPluginsActivity extends BaseFragment {
                 Context ctx = getContext() != null ? getContext() : org.telegram.messenger.ApplicationLoader.applicationContext;
                 NothingPluginManager.getInstance().setPluginEnabled(ctx, plugin.id, isChecked);
             });
+
+            View.OnClickListener switchToggleListener = v -> {
+                boolean target = !enableSwitch.isChecked();
+                enableSwitch.setChecked(target, true);
+            };
+
+            switchContainer.setFocusable(true);
+            switchContainer.setClickable(true);
+            switchContainer.setBackground(Theme.createSelectorDrawable(0x22FFFFFF, 7));
+            switchContainer.setOnClickListener(switchToggleListener);
+            switchContainer.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                showPluginContextMenu(plugin);
+                return true;
+            });
+
+            enableSwitch.setFocusable(true);
+            enableSwitch.setClickable(true);
+            enableSwitch.setOnClickListener(switchToggleListener);
 
             card.setOnClickListener(v -> {
                 if (NothingBridge.hasPluginSettings(plugin.id)) {

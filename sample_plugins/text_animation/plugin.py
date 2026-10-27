@@ -38,6 +38,14 @@ _core_class = None
 _dex_loaded = False
 
 
+def _invoke_core(method_name: str, *args):
+    """Safely invokes a static method on com.textanimation.TextAnimationCore via reflection."""
+    global _core_class
+    if _core_class is None:
+        raise RuntimeError("TextAnimationCore is not loaded")
+    return nothinggram.invoke_static(_core_class, method_name, *args)
+
+
 def _get_current_settings_dict():
     """Builds full settings dictionary merging defaults with config.json."""
     res = dict(DEFAULT_CONFIG)
@@ -49,12 +57,13 @@ def _get_current_settings_dict():
 
 def _sync_to_core():
     """Sends current settings to the compiled DEX engine."""
-    global _core_class
-    if not _core_class:
+    global _core_class, _dex_loaded
+    if not _core_class or not _dex_loaded:
         return
     try:
-        settings_json = json.dumps(_get_current_settings_dict(), ensure_ascii=False)
-        _core_class.updateSettings(settings_json)
+        settings_dict = _get_current_settings_dict()
+        settings_json = json.dumps(settings_dict, ensure_ascii=False)
+        _invoke_core("updateSettings", settings_json)
         nothinggram.log("TextAnimation settings synchronized to core.")
     except Exception as e:
         nothinggram.log(f"Error syncing settings to TextAnimationCore: {e}")
@@ -77,14 +86,16 @@ def on_load():
             return
 
         _core_class = dex_loader.loadClass("com.textanimation.TextAnimationCore")
-        _core_class.start()
+        _invoke_core("start")
         _dex_loaded = True
         nothinggram.log("TextAnimationCore started and ART hooks installed successfully!")
 
         # Sync initial settings
-        nothinggram.run_on_ui(_sync_to_core)
+        nothinggram.post_delayed(_sync_to_core, 150)
     except Exception as e:
         nothinggram.log(f"Failed to start TextAnimationCore: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 def on_unload():
@@ -92,7 +103,7 @@ def on_unload():
     global _core_class, _dex_loaded
     if _core_class and _dex_loaded:
         try:
-            _core_class.unload()
+            _invoke_core("unload")
             nothinggram.log("TextAnimationCore unloaded.")
         except Exception as e:
             nothinggram.log(f"Error unloading TextAnimationCore: {e}")

@@ -657,12 +657,56 @@ public class NothingBridge {
     public static ClassLoader loadDexFromFile(String dexPath) {
         if (dexPath == null) return null;
         try {
-            File optDir = ApplicationLoader.applicationContext.getDir("dex_opt", Context.MODE_PRIVATE);
-            return new dalvik.system.DexClassLoader(dexPath, optDir.getAbsolutePath(), null, ApplicationLoader.applicationContext.getClassLoader());
+            File file = new File(dexPath);
+            if (!file.exists()) {
+                FileLog.e("NothingBridge: loadDexFromFile file does not exist: " + dexPath);
+                NothingPluginLog.e("NothingBridge", "loadDexFromFile: file not found: " + dexPath, null);
+                return null;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
+                java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(bytes);
+                return new dalvik.system.InMemoryDexClassLoader(buffer, ApplicationLoader.applicationContext.getClassLoader());
+            } else {
+                File optDir = ApplicationLoader.applicationContext.getDir("dex_opt", Context.MODE_PRIVATE);
+                return new dalvik.system.DexClassLoader(dexPath, optDir.getAbsolutePath(), null, ApplicationLoader.applicationContext.getClassLoader());
+            }
         } catch (Throwable t) {
             FileLog.e("NothingBridge: loadDexFromFile failed", t);
+            NothingPluginLog.e("NothingBridge", "loadDexFromFile failed: " + t.getMessage(), t);
             return null;
         }
+    }
+
+    public static Class<?> loadClassFromDex(ClassLoader loader, String className) {
+        if (loader == null || className == null) return null;
+        try {
+            return loader.loadClass(className);
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: loadClassFromDex failed for " + className, t);
+            NothingPluginLog.e("NothingBridge", "Failed to load class " + className + ": " + t.getMessage(), t);
+            return null;
+        }
+    }
+
+    public static Object invokeStatic(Class<?> clazz, String methodName, Object... args) {
+        if (clazz == null || methodName == null) return null;
+        int expectedArgs = (args == null) ? 0 : args.length;
+        for (java.lang.reflect.Method m : clazz.getDeclaredMethods()) {
+            if (!m.getName().equals(methodName)) continue;
+            Class<?>[] pTypes = m.getParameterTypes();
+            if (pTypes.length != expectedArgs) continue;
+            try {
+                m.setAccessible(true);
+                return m.invoke(null, args);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: invokeStatic failed: " + clazz.getName() + "." + methodName, t);
+                NothingPluginLog.e("NothingBridge", "invokeStatic " + clazz.getName() + "." + methodName + " failed", t);
+                return null;
+            }
+        }
+        NothingPluginLog.w("NothingBridge", "Static method not found: " + clazz.getName() + "." + methodName + "/" + expectedArgs);
+        return null;
     }
 
     // =========================================================================

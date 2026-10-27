@@ -843,6 +843,22 @@ def load_dex_file(dex_path):
     bridge = _get_bridge()
     return bridge.loadDexFromFile(str(dex_path)) if bridge else None
 
+def invoke_static(clazz, method_name, *args):
+    """Safely invokes a static method on a dynamically loaded Java class via reflection."""
+    if clazz is None:
+        raise ValueError("Class cannot be None")
+    try:
+        bridge = _get_bridge()
+        if bridge:
+            return bridge.invokeStatic(clazz, str(method_name), list(args))
+    except Exception as e:
+        log(f"invoke_static bridge fallback: {e}")
+    for m in clazz.getDeclaredMethods():
+        if str(m.getName()) == str(method_name) and len(m.getParameterTypes()) == len(args):
+            m.setAccessible(True)
+            return m.invoke(None, *args)
+    raise NoSuchMethodError(f"Static method {method_name}/{len(args)} not found")
+
 def run_on_ui(func, *args, **kwargs):
     """Execute a callable on the Android Main UI Thread."""
     try:

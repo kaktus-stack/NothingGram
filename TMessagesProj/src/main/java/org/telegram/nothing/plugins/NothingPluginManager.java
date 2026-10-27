@@ -73,6 +73,7 @@ public class NothingPluginManager {
         }
         initialized = true;
         ensurePluginsDirectories(context);
+        ensureBundledPlugins(context);
         ensureDemoPlugin(context);
         reloadPlugins(context);
     }
@@ -221,13 +222,37 @@ public class NothingPluginManager {
         String baseName = nplugFile.getName().replaceAll("(?i)\\.nplug$", "");
         // Extract into internal private storage to avoid Android scoped storage EACCES errors
         File targetDir = new File(getInternalPluginsDir(context), baseName);
-        if (!targetDir.exists() || targetDir.lastModified() < nplugFile.lastModified()) {
+        File stampFile = new File(targetDir, ".nplug_timestamp");
+        long lastStamp = 0;
+        if (stampFile.exists()) {
+            try {
+                String s = readFileToString(stampFile).trim();
+                lastStamp = Long.parseLong(s);
+            } catch (Exception ignore) {}
+        }
+        if (!targetDir.exists() || lastStamp != nplugFile.lastModified()) {
             if (!targetDir.exists()) {
                 targetDir.mkdirs();
+            }
+            // Preserve user config.json if updating
+            File configFile = new File(targetDir, "config.json");
+            byte[] savedConfig = null;
+            if (configFile.exists()) {
+                try {
+                    savedConfig = java.nio.file.Files.readAllBytes(configFile.toPath());
+                } catch (Exception ignore) {}
             }
             try (FileInputStream fis = new FileInputStream(nplugFile)) {
                 unzipStreamToDirectory(fis, targetDir);
             }
+            if (savedConfig != null) {
+                try {
+                    java.nio.file.Files.write(configFile.toPath(), savedConfig);
+                } catch (Exception ignore) {}
+            }
+            try {
+                java.nio.file.Files.write(stampFile.toPath(), String.valueOf(nplugFile.lastModified()).getBytes(StandardCharsets.UTF_8));
+            } catch (Exception ignore) {}
         }
     }
 
@@ -399,6 +424,53 @@ public class NothingPluginManager {
             }
         }
         return fileOrDir.delete();
+    }
+
+    private void ensureBundledPlugins(Context context) {
+        try {
+            String[] list = context.getAssets().list("plugins");
+            if (list == null) return;
+            for (String assetName : list) {
+                if (assetName.endsWith(".nplug")) {
+                    String baseName = assetName.replaceAll("(?i)\\.nplug$", "");
+                    File targetDir = new File(getInternalPluginsDir(context), baseName);
+                    File versionMarker = new File(targetDir, ".bundled_version");
+                    String currentVersion = "";
+                    if (versionMarker.exists()) {
+                        try {
+                            currentVersion = readFileToString(versionMarker).trim();
+                        } catch (Exception ignore) {}
+                    }
+                    String bundledVersion = "1.0.1";
+                    if (!targetDir.exists() || !bundledVersion.equals(currentVersion)) {
+                        if (!targetDir.exists()) {
+                            targetDir.mkdirs();
+                        }
+                        File configFile = new File(targetDir, "config.json");
+                        byte[] savedConfig = null;
+                        if (configFile.exists()) {
+                            try {
+                                savedConfig = java.nio.file.Files.readAllBytes(configFile.toPath());
+                            } catch (Exception ignore) {}
+                        }
+                        try (InputStream is = context.getAssets().open("plugins/" + assetName)) {
+                            unzipStreamToDirectory(is, targetDir);
+                        }
+                        if (savedConfig != null) {
+                            try {
+                                java.nio.file.Files.write(configFile.toPath(), savedConfig);
+                            } catch (Exception ignore) {}
+                        }
+                        try {
+                            java.nio.file.Files.write(versionMarker.toPath(), bundledVersion.getBytes(StandardCharsets.UTF_8));
+                        } catch (Exception ignore) {}
+                        Log.i(TAG, "Bundled plugin " + baseName + " extracted (version " + bundledVersion + ")");
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "ensureBundledPlugins failed", t);
+        }
     }
 
     /**
