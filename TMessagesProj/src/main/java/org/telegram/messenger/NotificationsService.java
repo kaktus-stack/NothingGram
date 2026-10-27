@@ -11,6 +11,7 @@ package org.telegram.messenger;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +22,8 @@ import android.os.IBinder;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+
+import org.telegram.ui.LaunchActivity;
 
 import xyz.nextalone.nagram.NaConfig;
 
@@ -41,16 +44,25 @@ public class NotificationsService extends Service {
         final String channelId = visible ? CHANNEL_ID : CHANNEL_ID_QUIET;
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         NotificationChannel channel = new NotificationChannel(channelId,
-                LocaleController.getString(R.string.NagramXPushService),
+                "NothingGram " + LocaleController.getString(R.string.NagramXPushService),
                 visible ? NotificationManager.IMPORTANCE_DEFAULT : NotificationManager.IMPORTANCE_MIN);
         channel.setShowBadge(false);
         notificationManager.createNotificationChannel(channel);
+
+        Intent launchIntent = new Intent(this, LaunchActivity.class);
+        launchIntent.setAction(Intent.ACTION_MAIN);
+        launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0));
+
         Notification notification = new NotificationCompat.Builder(this, channelId)
                 .setShowWhen(false)
                 .setOngoing(true)
                 .setPriority(visible ? NotificationCompat.PRIORITY_DEFAULT : NotificationCompat.PRIORITY_MIN)
                 .setSmallIcon(R.drawable.exteraless_notification)
+                .setContentTitle("NothingGram")
                 .setContentText(LocaleController.getString(R.string.NagramXPushService))
+                .setContentIntent(contentIntent)
                 .build();
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

@@ -166,7 +166,7 @@ public class NothingPluginManager {
                             }
                         }
                     } catch (Exception e) {
-                        Log.e(TAG, "Error parsing plugin folder: " + folder.getName(), e);
+                        Log.w(TAG, "Cannot access plugin folder " + folder.getName() + ": " + e.getMessage());
                     }
                 }
             }

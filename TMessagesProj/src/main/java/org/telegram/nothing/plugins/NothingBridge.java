@@ -209,9 +209,33 @@ public class NothingBridge {
         }
     }
 
+    public static void runOnUIThread(PyObject callable) {
+        if (callable != null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    callable.call();
+                } catch (Throwable t) {
+                    NothingPluginLog.e("NothingBridge", "runOnUIThread callback failed", t);
+                }
+            });
+        }
+    }
+
     public static void postDelayed(Runnable runnable, long delayMs) {
         if (runnable != null) {
             AndroidUtilities.runOnUIThread(runnable, Math.max(0, delayMs));
+        }
+    }
+
+    public static void postDelayed(PyObject callable, long delayMs) {
+        if (callable != null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    callable.call();
+                } catch (Throwable t) {
+                    NothingPluginLog.e("NothingBridge", "postDelayed callback failed", t);
+                }
+            }, Math.max(0, delayMs));
         }
     }
 
