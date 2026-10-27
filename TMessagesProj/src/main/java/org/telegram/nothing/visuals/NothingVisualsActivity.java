@@ -14,12 +14,17 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.textanim.NothingTextAnimationController;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SeekBarView;
 
@@ -44,6 +49,15 @@ public class NothingVisualsActivity extends BaseFragment {
     private LinearLayout radiusCard;
     private LinearLayout stickerCard;
     private LinearLayout minCard;
+    private LinearLayout textAnimCard;
+
+    private static final String[] PARTICLE_STYLES = new String[]{
+            "Точки (Dots)",
+            "Искры (Sparks)",
+            "Снежинки (Snow)",
+            "Сакура (Sakura)",
+            "Символы (Text)"
+    };
 
     private static final int MIN_RADIUS = 0;
     private static final int MAX_RADIUS = 28;
@@ -294,6 +308,133 @@ public class NothingVisualsActivity extends BaseFragment {
         minDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(minDesc);
 
+        // 5. ВВОД ТЕКСТА
+        contentLayout.addView(createSectionHeader(context, "ВВОД ТЕКСТА"));
+
+        textAnimCard = new LinearLayout(context);
+        textAnimCard.setOrientation(LinearLayout.VERTICAL);
+        textAnimCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+
+        NothingTextAnimationController animCtrl = NothingTextAnimationController.getInstance();
+
+        TextCheckCell textAnimMainCell = new TextCheckCell(context);
+        textAnimMainCell.setBackgroundColor(0x00000000);
+        textAnimMainCell.setTextAndValueAndCheck("Анимация ввода текста", "Плавный вылет букв, блюр, частицы и курсор", animCtrl.isEnabled(), true, true);
+        textAnimCard.addView(textAnimMainCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        LinearLayout animOptionsContainer = new LinearLayout(context);
+        animOptionsContainer.setOrientation(LinearLayout.VERTICAL);
+        animOptionsContainer.setVisibility(animCtrl.isEnabled() ? View.VISIBLE : View.GONE);
+
+        // Preview typing box
+        EditTextBoldCursor previewInput = new EditTextBoldCursor(context);
+        previewInput.setHint("Попробуйте ввести текст...");
+        previewInput.setHintTextColor(0x66FFFFFF);
+        previewInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        previewInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        previewInput.setCursorColor(NothingTheme.COLOR_NOTHING_RED);
+        previewInput.setCursorWidth(AndroidUtilities.dp(2));
+        previewInput.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        previewInput.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF181818));
+        previewInput.setSingleLine(false);
+        previewInput.setMaxLines(3);
+        LinearLayout.LayoutParams previewParams = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 10, 14, 12);
+        animOptionsContainer.addView(previewInput, previewParams);
+
+        // Subtoggles
+        TextCheckCell textBlurCell = new TextCheckCell(context);
+        textBlurCell.setBackgroundColor(0x00000000);
+        textBlurCell.setTextAndCheck("Кинетическое размытие (Blur)", animCtrl.isBlurEnabled(), true);
+        textBlurCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isBlurEnabled();
+            animCtrl.setBlurEnabled(newVal);
+            textBlurCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(textBlurCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell slideCell = new TextCheckCell(context);
+        slideCell.setBackgroundColor(0x00000000);
+        slideCell.setTextAndCheck("Вылет символов (Slide-in)", animCtrl.isSlideEnabled(), true);
+        slideCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isSlideEnabled();
+            animCtrl.setSlideEnabled(newVal);
+            slideCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(slideCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell deleteCell = new TextCheckCell(context);
+        deleteCell.setBackgroundColor(0x00000000);
+        deleteCell.setTextAndCheck("Эффект стирания (Delete pulse)", animCtrl.isDeleteAnimEnabled(), true);
+        deleteCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isDeleteAnimEnabled();
+            animCtrl.setDeleteAnimEnabled(newVal);
+            deleteCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(deleteCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell cursorCell = new TextCheckCell(context);
+        cursorCell.setBackgroundColor(0x00000000);
+        cursorCell.setTextAndCheck("Плавный курсор (Smooth cursor)", animCtrl.isCursorEnabled(), true);
+        cursorCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isCursorEnabled();
+            animCtrl.setCursorEnabled(newVal);
+            cursorCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(cursorCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell liquidCursorCell = new TextCheckCell(context);
+        liquidCursorCell.setBackgroundColor(0x00000000);
+        liquidCursorCell.setTextAndCheck("Жидкий курсор (Liquid elastic)", animCtrl.isLiquidCursorEnabled(), true);
+        liquidCursorCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isLiquidCursorEnabled();
+            animCtrl.setLiquidCursorEnabled(newVal);
+            liquidCursorCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(liquidCursorCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell particlesCell = new TextCheckCell(context);
+        particlesCell.setBackgroundColor(0x00000000);
+        particlesCell.setTextAndCheck("Частицы при вводе", animCtrl.isParticlesEnabled(), true);
+        particlesCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isParticlesEnabled();
+            animCtrl.setParticlesEnabled(newVal);
+            particlesCell.setChecked(newVal);
+        });
+        animOptionsContainer.addView(particlesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCell particleStyleCell = new TextCell(context);
+        particleStyleCell.setBackgroundColor(0x00000000);
+        int currentStyle = Math.max(0, Math.min(PARTICLE_STYLES.length - 1, animCtrl.getParticleStyle()));
+        particleStyleCell.setTextAndValue("Стиль частиц", PARTICLE_STYLES[currentStyle], false);
+        particleStyleCell.setOnClickListener(v -> {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Стиль частиц");
+            builder.setItems(PARTICLE_STYLES, (dialog, which) -> {
+                animCtrl.setParticleStyle(which);
+                particleStyleCell.setTextAndValue("Стиль частиц", PARTICLE_STYLES[which], false);
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        });
+        animOptionsContainer.addView(particleStyleCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        textAnimMainCell.setOnClickListener(v -> {
+            boolean newVal = !animCtrl.isEnabled();
+            animCtrl.setEnabled(newVal);
+            textAnimMainCell.setChecked(newVal);
+            animOptionsContainer.setVisibility(newVal ? View.VISIBLE : View.GONE);
+        });
+
+        textAnimCard.addView(animOptionsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        contentLayout.addView(textAnimCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+
+        TextView animDesc = new TextView(context);
+        animDesc.setText("Встроенный нативный 120 FPS рендер анимации текста и курсора во всех полях ввода без плагинов.");
+        animDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        animDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        animDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(animDesc);
+
         scrollView.addView(contentLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -307,6 +448,7 @@ public class NothingVisualsActivity extends BaseFragment {
         if (radiusCard != null) radiusCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (textAnimCard != null) textAnimCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
     }
 
     private View createSectionHeader(Context context, String title) {

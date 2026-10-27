@@ -339,7 +339,8 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
-                maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                int maxUploadKBytes = slowNetwork ? maxUploadingSlowNetworkKBytes : (NekoConfig.uploadBoost.Bool() ? 1024 * 6 : maxUploadingKBytes);
+                maxRequestsCount = Math.max(1, Math.min(12, maxUploadKBytes / uploadChunkSize));
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
