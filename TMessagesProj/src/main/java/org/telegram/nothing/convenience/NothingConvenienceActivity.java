@@ -1,0 +1,609 @@
+package org.telegram.nothing.convenience;
+
+import android.content.Context;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.util.ArrayList;
+import java.util.Set;
+
+/**
+ * NothingGram "Удобство" (Convenience & Smart Automation) Screen.
+ * Contains:
+ * - Smart Auto-Responder (configurable trigger, auto-reply text with variables,
+ *   cooldown, natural typing delay, whitelist/blacklist, contact filters, quote-reply).
+ */
+public class NothingConvenienceActivity extends BaseFragment {
+
+    private TextCheckCell autoResponderToggle;
+    private TextCell replyTextCell;
+    private TextCell triggerConditionCell;
+    private TextCheckCell replyAsQuoteCell;
+    private TextCell delayCell;
+
+    private TextCell targetFilterCell;
+    private TextCheckCell onlyPrivateCell;
+    private TextCheckCell ignoreBotsCell;
+    private TextCheckCell ignoreMutedCell;
+
+    private TextCell cooldownCell;
+    private TextCell whitelistCell;
+    private TextCell blacklistCell;
+    private TextCheckCell whitelistOnlyCell;
+
+    private TextView triggerDescView;
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setTitle("[ NOTHING ] УДОБСТВО");
+        actionBar.setAllowOverlayTitle(true);
+        if (actionBar.getTitleTextView() != null) {
+            actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
+        }
+        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setVerticalScrollBarEnabled(false);
+
+        LinearLayout contentLayout = new LinearLayout(context);
+        contentLayout.setOrientation(LinearLayout.VERTICAL);
+        contentLayout.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(40));
+
+        int cornerRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+
+        // ==========================================
+        // 1. АВТООТВЕТЧИК
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, "АВТООТВЕТЧИК"));
+
+        LinearLayout mainCard = new LinearLayout(context);
+        mainCard.setOrientation(LinearLayout.VERTICAL);
+        mainCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        // Toggle
+        autoResponderToggle = new TextCheckCell(context);
+        autoResponderToggle.setBackgroundColor(0x00000000);
+        autoResponderToggle.setTextAndValueAndCheck(
+                "Включить автоответчик",
+                "Автоматические ответы на входящие сообщения",
+                NothingConvenienceConfig.isAutoResponderEnabled(),
+                true,
+                true
+        );
+        autoResponderToggle.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isAutoResponderEnabled();
+            NothingConvenienceConfig.setAutoResponderEnabled(newVal);
+            autoResponderToggle.setChecked(newVal);
+            BulletinFactory.of(this).createSimpleBulletin(
+                    R.drawable.deproko_baseline_send_24,
+                    newVal ? "Автоответчик включен" : "Автоответчик выключен"
+            ).show();
+        });
+        mainCard.addView(autoResponderToggle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Reply text editor
+        replyTextCell = new TextCell(context);
+        replyTextCell.setBackgroundColor(0x00000000);
+        updateReplyTextCell();
+        replyTextCell.setOnClickListener(v -> showTextEditDialog(context));
+        mainCard.addView(replyTextCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(mainCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        TextView textDesc = new TextView(context);
+        textDesc.setText("В тексте ответа доступны переменные: {name} — имя собеседника, {time} — текущее время (19:30), {date} — текущая дата.");
+        textDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        textDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        textDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(textDesc);
+
+        // ==========================================
+        // 2. УСЛОВИЯ ОТВЕТА
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, "УСЛОВИЯ ОТВЕТА"));
+
+        LinearLayout triggerCard = new LinearLayout(context);
+        triggerCard.setOrientation(LinearLayout.VERTICAL);
+        triggerCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        TextView pillHeader = new TextView(context);
+        pillHeader.setText("Когда отправлять ответ");
+        pillHeader.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        pillHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        pillHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
+        triggerCard.addView(pillHeader);
+
+        // Segmented pill selector: Не в сети, Всегда, Собеседник оффлайн
+        int currentTrigger = NothingConvenienceConfig.getTriggerCondition();
+        View pillSelector = createSegmentedPillSelector(
+                context,
+                NothingConvenienceConfig.TRIGGER_TITLES,
+                currentTrigger,
+                index -> {
+                    NothingConvenienceConfig.setTriggerCondition(index);
+                    if (triggerDescView != null) {
+                        triggerDescView.setText(NothingConvenienceConfig.TRIGGER_DESCRIPTIONS[index]);
+                    }
+                }
+        );
+        triggerCard.addView(pillSelector);
+
+        triggerDescView = new TextView(context);
+        triggerDescView.setText(NothingConvenienceConfig.TRIGGER_DESCRIPTIONS[currentTrigger]);
+        triggerDescView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        triggerDescView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        triggerDescView.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), AndroidUtilities.dp(12));
+        triggerCard.addView(triggerDescView);
+
+        // Reply as quote toggle
+        replyAsQuoteCell = new TextCheckCell(context);
+        replyAsQuoteCell.setBackgroundColor(0x00000000);
+        replyAsQuoteCell.setTextAndValueAndCheck(
+                "Отвечать цитатой",
+                "Цитировать входящее сообщение в ответе",
+                NothingConvenienceConfig.isReplyAsQuote(),
+                false,
+                true
+        );
+        replyAsQuoteCell.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isReplyAsQuote();
+            NothingConvenienceConfig.setReplyAsQuote(newVal);
+            replyAsQuoteCell.setChecked(newVal);
+        });
+        triggerCard.addView(replyAsQuoteCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Delay before reply
+        delayCell = new TextCell(context);
+        delayCell.setBackgroundColor(0x00000000);
+        updateDelayCell();
+        delayCell.setOnClickListener(v -> {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Задержка перед ответом");
+            builder.setItems(NothingConvenienceConfig.DELAY_TITLES, (dialog, which) -> {
+                NothingConvenienceConfig.setDelaySeconds(NothingConvenienceConfig.DELAY_VALUES[which]);
+                updateDelayCell();
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        });
+        triggerCard.addView(delayCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(triggerCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        // ==========================================
+        // 3. КОМУ ОТВЕЧАТЬ
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, "КОМУ ОТВЕЧАТЬ"));
+
+        LinearLayout targetCard = new LinearLayout(context);
+        targetCard.setOrientation(LinearLayout.VERTICAL);
+        targetCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        // Target filter (Everyone / Contacts / Non-contacts)
+        targetFilterCell = new TextCell(context);
+        targetFilterCell.setBackgroundColor(0x00000000);
+        updateTargetFilterCell();
+        targetFilterCell.setOnClickListener(v -> {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Фильтр собеседников");
+            builder.setItems(NothingConvenienceConfig.TARGET_TITLES, (dialog, which) -> {
+                NothingConvenienceConfig.setTargetFilter(which);
+                updateTargetFilterCell();
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        });
+        targetCard.addView(targetFilterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Only private chats
+        onlyPrivateCell = new TextCheckCell(context);
+        onlyPrivateCell.setBackgroundColor(0x00000000);
+        onlyPrivateCell.setTextAndValueAndCheck(
+                "Только личные сообщения",
+                "Игнорировать группы и каналы",
+                NothingConvenienceConfig.isOnlyPrivateChats(),
+                true,
+                true
+        );
+        onlyPrivateCell.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isOnlyPrivateChats();
+            NothingConvenienceConfig.setOnlyPrivateChats(newVal);
+            onlyPrivateCell.setChecked(newVal);
+        });
+        targetCard.addView(onlyPrivateCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Ignore bots
+        ignoreBotsCell = new TextCheckCell(context);
+        ignoreBotsCell.setBackgroundColor(0x00000000);
+        ignoreBotsCell.setTextAndValueAndCheck(
+                "Игнорировать ботов",
+                "Не отвечать ботам и сервисным чатам",
+                NothingConvenienceConfig.isIgnoreBots(),
+                true,
+                true
+        );
+        ignoreBotsCell.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isIgnoreBots();
+            NothingConvenienceConfig.setIgnoreBots(newVal);
+            ignoreBotsCell.setChecked(newVal);
+        });
+        targetCard.addView(ignoreBotsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Ignore muted
+        ignoreMutedCell = new TextCheckCell(context);
+        ignoreMutedCell.setBackgroundColor(0x00000000);
+        ignoreMutedCell.setTextAndValueAndCheck(
+                "Игнорировать чаты без звука",
+                "Не отправлять ответ в заглушенные диалоги",
+                NothingConvenienceConfig.isIgnoreMuted(),
+                false,
+                true
+        );
+        ignoreMutedCell.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isIgnoreMuted();
+            NothingConvenienceConfig.setIgnoreMuted(newVal);
+            ignoreMutedCell.setChecked(newVal);
+        });
+        targetCard.addView(ignoreMutedCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(targetCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        // ==========================================
+        // 4. СПИСКИ И ЧАСТОТА
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, "СПИСКИ И ЧАСТОТА"));
+
+        LinearLayout listsCard = new LinearLayout(context);
+        listsCard.setOrientation(LinearLayout.VERTICAL);
+        listsCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+
+        // Cooldown
+        cooldownCell = new TextCell(context);
+        cooldownCell.setBackgroundColor(0x00000000);
+        updateCooldownCell();
+        cooldownCell.setOnClickListener(v -> {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Частота ответа (кулдаун)");
+            builder.setItems(NothingConvenienceConfig.COOLDOWN_TITLES, (dialog, which) -> {
+                NothingConvenienceConfig.setCooldownMode(which);
+                updateCooldownCell();
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        });
+        listsCard.addView(cooldownCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Whitelist
+        whitelistCell = new TextCell(context);
+        whitelistCell.setBackgroundColor(0x00000000);
+        updateWhitelistCell();
+        whitelistCell.setOnClickListener(v -> showListManagerDialog(context, true));
+        listsCard.addView(whitelistCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Whitelist only toggle
+        whitelistOnlyCell = new TextCheckCell(context);
+        whitelistOnlyCell.setBackgroundColor(0x00000000);
+        whitelistOnlyCell.setTextAndValueAndCheck(
+                "Отвечать ТОЛЬКО белому списку",
+                "Игнорировать всех, кого нет в списке",
+                NothingConvenienceConfig.isWhitelistOnly(),
+                true,
+                true
+        );
+        whitelistOnlyCell.setOnClickListener(v -> {
+            boolean newVal = !NothingConvenienceConfig.isWhitelistOnly();
+            NothingConvenienceConfig.setWhitelistOnly(newVal);
+            whitelistOnlyCell.setChecked(newVal);
+        });
+        listsCard.addView(whitelistOnlyCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Blacklist
+        blacklistCell = new TextCell(context);
+        blacklistCell.setBackgroundColor(0x00000000);
+        updateBlacklistCell();
+        blacklistCell.setOnClickListener(v -> showListManagerDialog(context, false));
+        listsCard.addView(blacklistCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(listsCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        scrollView.addView(contentLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        fragmentView = scrollView;
+        return fragmentView;
+    }
+
+    private void updateReplyTextCell() {
+        String text = NothingConvenienceConfig.getAutoReplyText();
+        if (text.length() > 30) {
+            text = text.substring(0, 30) + "...";
+        }
+        replyTextCell.setTextAndValueAndIcon("Текст ответа", text, R.drawable.deproko_baseline_send_24, true);
+    }
+
+    private void updateDelayCell() {
+        int delay = NothingConvenienceConfig.getDelaySeconds();
+        String title = delay == 0 ? "Без задержки" : delay + " сек";
+        delayCell.setTextAndValue("Задержка перед ответом", title, true);
+    }
+
+    private void updateTargetFilterCell() {
+        int filter = NothingConvenienceConfig.getTargetFilter();
+        targetFilterCell.setTextAndValue("Собеседники", NothingConvenienceConfig.TARGET_TITLES[filter], true);
+    }
+
+    private void updateCooldownCell() {
+        int mode = NothingConvenienceConfig.getCooldownMode();
+        cooldownCell.setTextAndValue("Частота ответа", NothingConvenienceConfig.COOLDOWN_TITLES[mode], true);
+    }
+
+    private void updateWhitelistCell() {
+        int count = NothingConvenienceConfig.getWhitelist().size();
+        whitelistCell.setTextAndValue("Белый список", count == 0 ? "Пусто" : count + " польз.", true);
+    }
+
+    private void updateBlacklistCell() {
+        int count = NothingConvenienceConfig.getBlacklist().size();
+        blacklistCell.setTextAndValue("Черный список", count == 0 ? "Пусто" : count + " польз.", true);
+    }
+
+    private void showTextEditDialog(Context context) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle("Текст автоответа");
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(10));
+
+        final EditText editText = new EditText(context);
+        editText.setText(NothingConvenienceConfig.getAutoReplyText());
+        editText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        editText.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setGravity(Gravity.TOP | Gravity.START);
+        editText.setMinLines(3);
+        editText.setMaxLines(8);
+        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF1C1C1E));
+        editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        TextView hint = new TextView(context);
+        hint.setText("Переменные: {name} — имя, {time} — время, {date} — дата.");
+        hint.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        container.addView(hint);
+
+        builder.setView(container);
+        builder.setPositiveButton("Сохранить", (dialog, which) -> {
+            String newText = editText.getText().toString();
+            if (!TextUtils.isEmpty(newText.trim())) {
+                NothingConvenienceConfig.setAutoReplyText(newText);
+                updateReplyTextCell();
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_check, "Текст ответа обновлен").show();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showListManagerDialog(Context context, boolean isWhite) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        String listTitle = isWhite ? "Белый список" : "Черный список";
+        builder.setTitle(listTitle);
+
+        Set<String> list = isWhite ? NothingConvenienceConfig.getWhitelist() : NothingConvenienceConfig.getBlacklist();
+        ArrayList<String> items = new ArrayList<>();
+        items.add("+ Добавить пользователя (ID)");
+
+        for (String idStr : list) {
+            String name = idStr;
+            try {
+                long uid = Long.parseLong(idStr);
+                TLRPC.User u = MessagesController.getInstance(currentAccount).getUser(uid);
+                if (u != null) {
+                    name = org.telegram.messenger.UserObject.getUserName(u) + " (" + uid + ")";
+                }
+            } catch (Throwable ignored) {
+            }
+            items.add("Удалить: " + name);
+        }
+
+        if (!list.isEmpty()) {
+            items.add("Очистить весь список");
+        }
+
+        builder.setItems(items.toArray(new String[0]), (dialog, which) -> {
+            if (which == 0) {
+                // Add user prompt
+                showAddUserPrompt(context, isWhite);
+            } else if (!list.isEmpty() && which == items.size() - 1) {
+                // Clear all
+                if (isWhite) {
+                    NothingConvenienceConfig.clearWhitelist();
+                    updateWhitelistCell();
+                } else {
+                    NothingConvenienceConfig.clearBlacklist();
+                    updateBlacklistCell();
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, listTitle + " очищен").show();
+            } else {
+                // Delete selected
+                int removeIndex = which - 1;
+                int k = 0;
+                for (String idStr : list) {
+                    if (k == removeIndex) {
+                        try {
+                            long uid = Long.parseLong(idStr);
+                            if (isWhite) {
+                                NothingConvenienceConfig.removeFromWhitelist(uid);
+                                updateWhitelistCell();
+                            } else {
+                                NothingConvenienceConfig.removeFromBlacklist(uid);
+                                updateBlacklistCell();
+                            }
+                            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, "Удалено из списка").show();
+                        } catch (Throwable ignored) {
+                        }
+                        break;
+                    }
+                    k++;
+                }
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
+        showDialog(builder.create());
+    }
+
+    private void showAddUserPrompt(Context context, boolean isWhite) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle("Добавить ID пользователя");
+
+        final EditText editText = new EditText(context);
+        editText.setHint("Введите Telegram ID (число)");
+        editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+        editText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        editText.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF1C1C1E));
+        editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+
+        FrameLayout frame = new FrameLayout(context);
+        frame.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(10));
+        frame.addView(editText);
+
+        builder.setView(frame);
+        builder.setPositiveButton("Добавить", (dialog, which) -> {
+            String str = editText.getText().toString().trim();
+            try {
+                long uid = Long.parseLong(str);
+                if (isWhite) {
+                    NothingConvenienceConfig.addToWhitelist(uid);
+                    updateWhitelistCell();
+                } else {
+                    NothingConvenienceConfig.addToBlacklist(uid);
+                    updateBlacklistCell();
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_check, "Пользователь добавлен").show();
+            } catch (Exception e) {
+                Toast.makeText(context, "Неверный ID пользователя", Toast.LENGTH_SHORT).show();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private interface OnPillSelectedListener {
+        void onSelected(int index);
+    }
+
+    private View createSegmentedPillSelector(Context context, String[] items, int selectedIndex, OnPillSelectedListener listener) {
+        HorizontalScrollView hsv = new HorizontalScrollView(context);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        hsv.setClipToPadding(false);
+        hsv.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.HORIZONTAL);
+
+        final View[] pills = new View[items.length];
+        final TextView[] textViews = new TextView[items.length];
+        final int[] currentIndex = new int[]{selectedIndex};
+
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            FrameLayout pill = new FrameLayout(context);
+            pill.setClickable(true);
+            pill.setFocusable(true);
+
+            TextView tv = new TextView(context);
+            tv.setText(items[i]);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            tv.setTypeface(NothingTheme.getNdotFont());
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
+
+            pill.addView(tv, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+            pill.setOnClickListener(v -> {
+                if (currentIndex[0] == idx) return;
+                currentIndex[0] = idx;
+                for (int k = 0; k < items.length; k++) {
+                    updatePillStyle(pills[k], textViews[k], k == idx);
+                }
+                listener.onSelected(idx);
+            });
+
+            pills[i] = pill;
+            textViews[i] = tv;
+            updatePillStyle(pill, tv, i == selectedIndex);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            if (i > 0) lp.leftMargin = AndroidUtilities.dp(8);
+            container.addView(pill, lp);
+        }
+
+        hsv.addView(container);
+        return hsv;
+    }
+
+    private void updatePillStyle(View pill, TextView tv, boolean selected) {
+        int r = AndroidUtilities.dp(20);
+        if (selected) {
+            pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_NOTHING_RED));
+            tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        } else {
+            pill.setBackground(Theme.createRoundRectDrawable(r, 0xFF222222));
+            tv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        }
+    }
+
+    private TextView createSectionHeader(Context context, String text) {
+        TextView tv = new TextView(context);
+        tv.setText(text);
+        tv.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        tv.setTypeface(NothingTheme.getNdotFont());
+        tv.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(6));
+        return tv;
+    }
+}

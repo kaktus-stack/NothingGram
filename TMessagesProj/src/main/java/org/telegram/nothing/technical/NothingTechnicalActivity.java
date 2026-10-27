@@ -234,9 +234,16 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         navigationCell = new TextCell(context);
         navigationCell.setBackgroundColor(0x00000000);
-        navigationCell.setTextAndValueAndIcon("Навигация в приложении", "Нижняя панель, боковое меню", R.drawable.msg_newphone, false);
+        navigationCell.setTextAndValueAndIcon("Навигация в приложении", "Нижняя панель, боковое меню", R.drawable.msg_newphone, true);
         navigationCell.setOnClickListener(v -> presentFragment(new OpenExteraAppNavigationActivity()));
         navCard.addView(navigationCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCell convenienceCell = new TextCell(context);
+        convenienceCell.setBackgroundColor(0x00000000);
+        String crStatus = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Автоответчик вкл." : "Автоответчик выкл.";
+        convenienceCell.setTextAndValueAndIcon("Удобство и автоответчик", crStatus, R.drawable.deproko_baseline_send_24, false);
+        convenienceCell.setOnClickListener(v -> presentFragment(new org.telegram.nothing.convenience.NothingConvenienceActivity()));
+        navCard.addView(convenienceCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(navCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
