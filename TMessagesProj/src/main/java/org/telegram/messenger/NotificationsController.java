@@ -1199,6 +1199,10 @@ public class NotificationsController extends BaseController implements Notificat
             return;
         }
 
+        if (messageObjects != null && !messageObjects.isEmpty()) {
+            org.telegram.nothing.convenience.NothingAutoResponderController.getInstance().onNewMessages(messageObjects, currentAccount);
+        }
+
         if (isLast) {
             app.exteraless.glyph.GlyphController.getInstance().onNewMessages(messageObjects, currentAccount);
         }

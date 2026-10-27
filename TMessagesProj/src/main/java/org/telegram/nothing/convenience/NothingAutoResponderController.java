@@ -1,11 +1,14 @@
 package org.telegram.nothing.convenience;
 
+import android.util.Log;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
@@ -19,6 +22,7 @@ import org.telegram.ui.LaunchActivity;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -29,11 +33,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class NothingAutoResponderController implements NotificationCenter.NotificationCenterDelegate {
 
+    private static final String TAG = "NothingAutoResponder";
     private static volatile NothingAutoResponderController instance;
 
     // Cooldown trackers per dialog
     private final ConcurrentHashMap<Long, Long> lastReplyTimes = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Long> lastSelfSentTimes = new ConcurrentHashMap<>();
+
+    // Keep track of highest processed message ID per dialog to prevent duplicate auto-replies
+    private final ConcurrentHashMap<Long, Integer> lastProcessedMsgIds = new ConcurrentHashMap<>();
 
     private boolean initialized = false;
 
@@ -51,51 +59,66 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
     public void init() {
         if (initialized) return;
         initialized = true;
+        Log.d(TAG, "Initializing NothingAutoResponderController...");
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
             NotificationCenter.getInstance(i).addObserver(this, NotificationCenter.didReceiveNewMessages);
+        }
+    }
+
+    /**
+     * Direct entry-point called from NotificationsController.processNewMessages on every incoming batch
+     * (foreground, background, screen off, push ping, FCM push, etc.)
+     */
+    public void onNewMessages(List<MessageObject> messages, int account) {
+        if (!NothingConvenienceConfig.isAutoResponderEnabled()) {
+            return;
+        }
+        if (messages == null || messages.isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < messages.size(); i++) {
+            MessageObject msg = messages.get(i);
+            if (msg == null) continue;
+
+            long dialogId = msg.getDialogId();
+
+            // When user sends a message manually to this dialog, reset the auto-reply cooldown session
+            if (msg.isOutOwner() || msg.isOut()) {
+                lastSelfSentTimes.put(dialogId, System.currentTimeMillis());
+                lastReplyTimes.remove(dialogId);
+                continue;
+            }
+
+            // Deduplicate: ignore already processed incoming message IDs
+            int msgId = msg.getId();
+            if (msgId > 0) {
+                Integer lastId = lastProcessedMsgIds.get(dialogId);
+                if (lastId != null && msgId <= lastId) {
+                    continue;
+                }
+                lastProcessedMsgIds.put(dialogId, msgId);
+            }
+
+            processIncomingMessage(account, dialogId, msg);
         }
     }
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.didReceiveNewMessages) {
-            if (!NothingConvenienceConfig.isAutoResponderEnabled()) {
+            if (!NothingConvenienceConfig.isAutoResponderEnabled() || args == null || args.length < 2) {
                 return;
             }
-            if (args == null || args.length < 2) {
-                return;
-            }
-
-            long dialogId = (Long) args[0];
-            Object messagesObj = args[1];
-            if (!(messagesObj instanceof ArrayList)) {
-                return;
-            }
-            @SuppressWarnings("unchecked")
-            ArrayList<MessageObject> messages = (ArrayList<MessageObject>) messagesObj;
-
             Boolean scheduled = args.length > 2 && args[2] instanceof Boolean ? (Boolean) args[2] : false;
             if (scheduled) {
                 return;
             }
-
-            if (messages.isEmpty()) {
-                return;
-            }
-
-            for (int i = 0; i < messages.size(); i++) {
-                MessageObject msg = messages.get(i);
-                if (msg == null) continue;
-
-                // When user manually sends a message to this chat, record timestamp and reset cooldown
-                if (msg.isOutOwner()) {
-                    lastSelfSentTimes.put(dialogId, System.currentTimeMillis());
-                    lastReplyTimes.remove(dialogId);
-                    continue;
-                }
-
-                // Process incoming message
-                processIncomingMessage(account, dialogId, msg);
+            Object messagesObj = args[1];
+            if (messagesObj instanceof ArrayList) {
+                @SuppressWarnings("unchecked")
+                ArrayList<MessageObject> messages = (ArrayList<MessageObject>) messagesObj;
+                onNewMessages(messages, account);
             }
         }
     }
@@ -104,40 +127,56 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
         try {
             // 1. Skip service messages
             if (msg.messageOwner == null || (msg.messageOwner.action != null && !(msg.messageOwner.action instanceof TLRPC.TL_messageActionEmpty))) {
+                Log.d(TAG, "Skip: service message action for dialog " + dialogId);
                 return;
             }
 
-            // 2. Skip Saved Messages
+            // 2. Skip old historical messages (older than 5 minutes)
+            int nowSec = ConnectionsManager.getInstance(account).getCurrentTime();
+            if (msg.messageOwner.date > 0 && Math.abs(nowSec - msg.messageOwner.date) > 300) {
+                Log.d(TAG, "Skip: message too old (date=" + msg.messageOwner.date + ", now=" + nowSec + ")");
+                return;
+            }
+
+            // 3. Skip Saved Messages
             long currentUserId = UserConfig.getInstance(account).getClientUserId();
             if (dialogId == currentUserId || msg.getSenderId() == currentUserId) {
+                Log.d(TAG, "Skip: saved messages");
                 return;
             }
 
-            // 3. Only private chats check
+            // 4. Only private chats check
             if (NothingConvenienceConfig.isOnlyPrivateChats()) {
                 if (!DialogObject.isUserDialog(dialogId) || dialogId < 0) {
+                    Log.d(TAG, "Skip: not a private 1-on-1 chat (dialogId=" + dialogId + ")");
                     return;
                 }
             }
 
-            // 4. Resolve sender user
+            // 5. Resolve sender user
             TLRPC.User user = MessagesController.getInstance(account).getUser(dialogId);
             if (user == null) {
                 user = MessagesController.getInstance(account).getUser(msg.getSenderId());
             }
+            if (user == null) {
+                user = MessagesStorage.getInstance(account).getUserSync(dialogId);
+            }
 
-            // Skip Telegram service notifications (777000) and support
+            // Skip Telegram service notifications (777000) and official support
             if (dialogId == 777000 || (user != null && (user.id == 777000 || MessagesController.isSupportUser(user)))) {
+                Log.d(TAG, "Skip: telegram service/support");
                 return;
             }
 
             // Skip bots
             if (user != null && user.bot && NothingConvenienceConfig.isIgnoreBots()) {
+                Log.d(TAG, "Skip: sender is a bot");
                 return;
             }
 
             // Blacklist check
             if (NothingConvenienceConfig.isBlacklisted(dialogId) || (user != null && NothingConvenienceConfig.isBlacklisted(user.id))) {
+                Log.d(TAG, "Skip: user/dialog is in blacklist");
                 return;
             }
 
@@ -145,6 +184,7 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
             if (NothingConvenienceConfig.isWhitelistOnly()) {
                 boolean whitelisted = NothingConvenienceConfig.isWhitelisted(dialogId) || (user != null && NothingConvenienceConfig.isWhitelisted(user.id));
                 if (!whitelisted) {
+                    Log.d(TAG, "Skip: whitelist-only mode and dialog not in whitelist");
                     return;
                 }
             }
@@ -153,10 +193,12 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
             int targetFilter = NothingConvenienceConfig.getTargetFilter();
             if (targetFilter == NothingConvenienceConfig.TARGET_CONTACTS_ONLY) {
                 if (user == null || !user.contact) {
+                    Log.d(TAG, "Skip: contacts-only filter active and sender is not contact");
                     return;
                 }
             } else if (targetFilter == NothingConvenienceConfig.TARGET_NON_CONTACTS) {
                 if (user != null && user.contact) {
+                    Log.d(TAG, "Skip: non-contacts-only filter active and sender is contact");
                     return;
                 }
             }
@@ -164,28 +206,31 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
             // Muted check
             if (NothingConvenienceConfig.isIgnoreMuted()) {
                 if (MessagesController.getInstance(account).isDialogMuted(dialogId, 0)) {
+                    Log.d(TAG, "Skip: dialog is muted");
                     return;
                 }
             }
 
-            // 5. Trigger conditions (When I'm away, Always, When peer offline)
+            // 6. Trigger conditions (When I'm away, Always, When peer offline)
             int trigger = NothingConvenienceConfig.getTriggerCondition();
             if (trigger == NothingConvenienceConfig.TRIGGER_WHEN_AWAY) {
                 boolean screenOn = ApplicationLoader.isScreenOn;
                 boolean appPaused = ApplicationLoader.mainInterfacePaused;
                 boolean isLookingAtChat = isUserViewingChat(dialogId);
-                // If user is currently looking at this active chat with screen ON, we are not away
+                // If user has screen ON, app in foreground, AND actively viewing this specific chat, we are not away
                 if (screenOn && !appPaused && isLookingAtChat) {
+                    Log.d(TAG, "Skip: user is currently actively viewing this chat (screenOn=" + screenOn + ", appPaused=" + appPaused + ")");
                     return;
                 }
             } else if (trigger == NothingConvenienceConfig.TRIGGER_PEER_OFFLINE) {
                 boolean peerOnline = user != null && user.status instanceof TLRPC.TL_userStatusOnline;
                 if (peerOnline) {
+                    Log.d(TAG, "Skip: peer is currently online");
                     return;
                 }
             }
 
-            // 6. Anti-spam & Cooldown check
+            // 7. Anti-spam & Cooldown check
             long now = System.currentTimeMillis();
             Long lastReply = lastReplyTimes.get(dialogId);
             int cooldownMode = NothingConvenienceConfig.getCooldownMode();
@@ -195,23 +240,25 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
                 if (lastReply != null) {
                     Long lastSelf = lastSelfSentTimes.get(dialogId);
                     if (lastSelf == null || lastSelf <= lastReply) {
+                        Log.d(TAG, "Skip: auto-reply already sent in this conversation session for dialog " + dialogId);
                         return;
                     }
                 }
             } else if (cooldownMode != NothingConvenienceConfig.COOLDOWN_EVERY_MESSAGE) {
                 long cooldownMs = NothingConvenienceConfig.getCooldownMillis();
                 if (lastReply != null && now - lastReply < cooldownMs) {
+                    Log.d(TAG, "Skip: cooldown active for dialog " + dialogId + " (" + (now - lastReply) + "ms < " + cooldownMs + "ms)");
                     return;
                 }
             }
 
-            // Mark reply timestamp immediately
+            // Record reply timestamp immediately to guard against rapid successive messages
             lastReplyTimes.put(dialogId, now);
 
-            // 7. Format message text with dynamic variables
+            // 8. Format message text with dynamic variables
             String template = NothingConvenienceConfig.getAutoReplyText();
-            if (template == null || template.isEmpty()) {
-                return;
+            if (template == null || template.trim().isEmpty()) {
+                template = "Привет! Сейчас я не на связи, отвечу позже.";
             }
 
             String firstName = user != null ? UserObject.getFirstName(user) : "";
@@ -225,20 +272,24 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
                     .replace("{time}", curTime)
                     .replace("{date}", curDate);
 
-            // 8. Send with natural delay
+            // 9. Send with natural delay
             int delaySeconds = NothingConvenienceConfig.getDelaySeconds();
             boolean replyAsQuote = NothingConvenienceConfig.isReplyAsQuote();
+            MessageObject quoteMsg = replyAsQuote ? msg : null;
+
+            Log.d(TAG, "Queueing auto-reply to dialog " + dialogId + " with delay " + delaySeconds + "s: " + formattedMessage);
 
             if (delaySeconds <= 0) {
-                dispatchAutoReply(account, dialogId, formattedMessage, replyAsQuote ? msg : null);
+                dispatchAutoReply(account, dialogId, formattedMessage, quoteMsg);
             } else {
                 AndroidUtilities.runOnUIThread(() -> {
-                    dispatchAutoReply(account, dialogId, formattedMessage, replyAsQuote ? msg : null);
+                    dispatchAutoReply(account, dialogId, formattedMessage, quoteMsg);
                 }, delaySeconds * 1000L);
             }
 
         } catch (Throwable t) {
             FileLog.e("NothingGram: AutoResponder process error", t);
+            Log.e(TAG, "AutoResponder process error", t);
         }
     }
 
@@ -254,14 +305,31 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
     }
 
     private void dispatchAutoReply(int account, long dialogId, String text, MessageObject replyToMsg) {
-        try {
-            SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(text, dialogId);
-            if (replyToMsg != null) {
-                params.replyToMsg = replyToMsg;
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                Log.d(TAG, "dispatchAutoReply executing for dialog " + dialogId + " [account " + account + "]");
+                SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(
+                        text,
+                        dialogId,
+                        replyToMsg,
+                        null,
+                        null,
+                        true,
+                        null,
+                        null,
+                        null,
+                        true,
+                        0,
+                        0,
+                        null,
+                        false
+                );
+                SendMessagesHelper.getInstance(account).sendMessage(params);
+                Log.i(TAG, "Auto-reply successfully dispatched to SendMessagesHelper for dialog " + dialogId);
+            } catch (Throwable t) {
+                FileLog.e("NothingGram: Failed to send auto reply", t);
+                Log.e(TAG, "Failed to send auto reply", t);
             }
-            SendMessagesHelper.getInstance(account).sendMessage(params);
-        } catch (Throwable t) {
-            FileLog.e("NothingGram: Failed to send auto reply", t);
-        }
+        });
     }
 }
