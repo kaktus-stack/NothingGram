@@ -230,7 +230,7 @@ public class ThemeColors {
         defaultColors[key_actionBarDefaultArchivedSearch] = DEFAULT_BLACK_TEXT;
         defaultColors[key_actionBarDefaultArchivedSearchPlaceholder] = 0xff838c96;
 
-        defaultColors[key_chats_onlineCircle] = 0xff4bcb1c;
+        defaultColors[key_chats_onlineCircle] = TELEGRAM_COLOR;
         defaultColors[key_chats_unreadCounter] = TELEGRAM_COLOR;
         defaultColors[key_chats_unreadCounterMuted] = 0xffBEC3C7;
         defaultColors[key_chats_unreadCounterText] = 0xffffffff;
@@ -246,7 +246,7 @@ public class ThemeColors {
         defaultColors[key_chats_message] = 0xff75787A;
         defaultColors[key_chats_messageArchived] = 0xff919191;
         defaultColors[key_chats_message_threeLines] = 0xff8e9091;
-        defaultColors[key_chats_draft] = 0xffdd4b39;
+        defaultColors[key_chats_draft] = TELEGRAM_COLOR;
         defaultColors[key_chats_nameMessage] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chats_nameMessageArchived] = 0xff8b8d8f;
         defaultColors[key_chats_nameMessage_threeLines] = 0xff424449;
@@ -361,14 +361,14 @@ public class ThemeColors {
         defaultColors[key_chat_secretTimeText] = 0xffe4e2e0;
         defaultColors[key_chat_stickerNameText] = 0xffffffff;
         defaultColors[key_chat_botButtonText] = 0xffffffff;
-        defaultColors[key_chat_inForwardedNameText] = 0xff3886c7;
+        defaultColors[key_chat_inForwardedNameText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_outForwardedNameText] = 0xff55ab4f;
         defaultColors[key_chat_inPsaNameText] = 0xff5a9c39;
         defaultColors[key_chat_outPsaNameText] = 0xff5a9c39;
         defaultColors[key_chat_inViaBotNameText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_outViaBotNameText] = 0xff55ab4f;
         defaultColors[key_chat_stickerViaBotNameText] = 0xffffffff;
-        defaultColors[key_chat_inReplyLine] = 0xff599fd8;
+        defaultColors[key_chat_inReplyLine] = TELEGRAM_COLOR;
         defaultColors[key_chat_outReplyLine] = 0xff6eb969;
         defaultColors[key_chat_outReplyLine2] = 0xff40A920;
         defaultColors[key_chat_stickerReplyLine] = 0xffffffff;
@@ -382,11 +382,11 @@ public class ThemeColors {
         defaultColors[key_chat_inReplyMediaMessageSelectedText] = 0xff89b4c1;
         defaultColors[key_chat_outReplyMediaMessageSelectedText] = 0xff65b05b;
         defaultColors[key_chat_stickerReplyMessageText] = 0xffffffff;
-        defaultColors[key_chat_inPreviewLine] = 0xff70b4e8;
+        defaultColors[key_chat_inPreviewLine] = TELEGRAM_COLOR;
         defaultColors[key_chat_outPreviewLine] = 0xff88c97b;
         defaultColors[key_chat_inSiteNameText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_outSiteNameText] = 0xff55ab4f;
-        defaultColors[key_chat_inContactNameText] = 0xff4e9ad4;
+        defaultColors[key_chat_inContactNameText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_outContactNameText] = 0xff55ab4f;
         defaultColors[key_chat_inContactPhoneText] = 0xff2f3438;
         defaultColors[key_chat_inContactPhoneSelectedText] = 0xff2f3438;
@@ -410,7 +410,7 @@ public class ThemeColors {
         defaultColors[key_chat_inAudioPerformerSelectedText] = 0xff2f3438;
         defaultColors[key_chat_outAudioPerformerText] = 0xff354234;
         defaultColors[key_chat_outAudioPerformerSelectedText] = 0xff354234;
-        defaultColors[key_chat_inAudioTitleText] = 0xff4e9ad4;
+        defaultColors[key_chat_inAudioTitleText] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_outAudioTitleText] = 0xff55ab4f;
         defaultColors[key_chat_inAudioDurationText] = 0xffa1aab3;
         defaultColors[key_chat_outAudioDurationText] = 0xff65b05b;
@@ -461,11 +461,11 @@ public class ThemeColors {
         defaultColors[key_chat_emojiBottomPanelIcon] = 0xff8c9197;
         defaultColors[key_chat_emojiPanelIconSelected] = 0xff5E6976;
         defaultColors[key_chat_emojiPanelStickerPackSelector] = 0xffe2e5e7;
-        defaultColors[key_chat_emojiPanelStickerPackSelectorLine] = 0xff56abf0;
+        defaultColors[key_chat_emojiPanelStickerPackSelectorLine] = TELEGRAM_COLOR;
         defaultColors[key_chat_emojiPanelBackspace] = 0xff8c9197;
         defaultColors[key_chat_emojiPanelTrendingTitle] = 0xff222222;
         defaultColors[key_chat_emojiPanelStickerSetName] = 0xff828b94;
-        defaultColors[key_chat_emojiPanelStickerSetNameHighlight] = 0xff278ddb;
+        defaultColors[key_chat_emojiPanelStickerSetNameHighlight] = TELEGRAM_COLOR;
         defaultColors[key_chat_emojiPanelStickerSetNameIcon] = 0xffb1b6bc;
         defaultColors[key_chat_emojiPanelTrendingDescription] = 0xff8a8a8a;
         defaultColors[key_chat_botKeyboardButtonText] = 0xF0444444;
@@ -489,20 +489,20 @@ public class ThemeColors {
         defaultColors[key_chat_replyPanelIcons] = TELEGRAM_COLOR;
         defaultColors[key_chat_replyPanelClose] = 0xff8e959b;
         defaultColors[key_chat_replyPanelName] = TELEGRAM_COLOR_TEXT;
-        defaultColors[key_chat_replyPanelLine] = 0xffe8e8e8;
+        defaultColors[key_chat_replyPanelLine] = TELEGRAM_COLOR;
         defaultColors[key_chat_messagePanelBackground] = 0xffffffff;
         defaultColors[key_chat_messagePanelText] = 0xff000000;
         defaultColors[key_chat_messagePanelHint] = 0xff858a84;
-        defaultColors[key_chat_messagePanelCursor] = 0xff54a1db;
+        defaultColors[key_chat_messagePanelCursor] = TELEGRAM_COLOR;
         defaultColors[key_chat_messagePanelShadow] = 0xff000000;
         defaultColors[key_chat_messagePanelIcons] = 0xff8e959b;
         defaultColors[key_chat_recordedVoicePlayPause] = 0xffffffff;
-        defaultColors[key_chat_recordedVoiceDot] = 0xffda564d;
+        defaultColors[key_chat_recordedVoiceDot] = TELEGRAM_COLOR;
         defaultColors[key_chat_recordedVoiceBackground] = 0xff5DADE8;
         defaultColors[key_chat_recordedVoiceDarkerBackground] = 0xff1F89DB;
         defaultColors[key_chat_recordedVoiceProgress] = 0xffB1DEFF;
         defaultColors[key_chat_recordedVoiceProgressInner] = 0xffffffff;
-        defaultColors[key_chat_recordVoiceCancel] = 0xff3A95D4;
+        defaultColors[key_chat_recordVoiceCancel] = TELEGRAM_COLOR;
         defaultColors[key_chat_messagePanelSend] = TELEGRAM_COLOR;
         defaultColors[key_chat_messagePanelVoiceLock] = 0xffa4a4a4;
         defaultColors[key_chat_messagePanelVoiceLockBackground] = 0xffffffff;
@@ -522,12 +522,12 @@ public class ThemeColors {
         defaultColors[key_chat_inlineResultIcon] = 0xff5795cc;
         defaultColors[key_chat_topPanelBackground] = 0xffffffff;
         defaultColors[key_chat_topPanelClose] = 0xff818786;
-        defaultColors[key_chat_topPanelLine] = 0xff3fa8ef;
+        defaultColors[key_chat_topPanelLine] = TELEGRAM_COLOR;
         defaultColors[key_chat_topPanelTitle] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_topPanelMessage] = 0xff767e7c;
         defaultColors[key_chat_addContact] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_inLoader] = TELEGRAM_COLOR;
-        defaultColors[key_chat_inLoaderSelected] = 0xff65abe0;
+        defaultColors[key_chat_inLoaderSelected] = TELEGRAM_COLOR;
         defaultColors[key_chat_outLoader] = 0xff78c272;
         defaultColors[key_chat_outLoaderSelected] = 0xff6ab564;
         defaultColors[key_chat_inLoaderPhoto] = 0xffa2b8c8;
@@ -536,7 +536,7 @@ public class ThemeColors {
         defaultColors[key_chat_mediaLoaderPhotoIcon] = 0xffffffff;
         defaultColors[key_chat_mediaLoaderPhotoIconSelected] = 0xffd9d9d9;
         defaultColors[key_chat_serviceBackgroundSelector] = 0x20ffffff;
-        defaultColors[key_chat_inQuote] = 0xff459BD8;
+        defaultColors[key_chat_inQuote] = TELEGRAM_COLOR;
         defaultColors[key_chat_outQuote] = 0xff6AB860;
 
         defaultColors[key_profile_creatorIcon] = 0xff3a95d5;
@@ -546,13 +546,13 @@ public class ThemeColors {
         defaultColors[key_profile_verifiedBackground] = TELEGRAM_COLOR;
         defaultColors[key_profile_verifiedCheck] = 0xffffffff;
         defaultColors[key_profile_title] = 0xff222222;
-        defaultColors[key_profile_status] = 0xff222222;
+        defaultColors[key_profile_status] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_chat_tagAdmin] = 0xff40A920;
         defaultColors[key_chat_tagCreator] = 0xff955CDB;
 
         defaultColors[key_profile_tabText] = 0xff878c90;
-        defaultColors[key_profile_tabSelectedText] = 0xff3a95d5;
-        defaultColors[key_profile_tabSelectedLine] = 0xff4fa6e9;
+        defaultColors[key_profile_tabSelectedText] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_profile_tabSelectedLine] = TELEGRAM_COLOR;
         defaultColors[key_profile_tabSelector] = 0x0f000000;
 
         defaultColors[key_player_actionBarSelector] = 0x0f000000;
@@ -563,9 +563,9 @@ public class ThemeColors {
         defaultColors[key_player_time] = 0xff8c9296;
         defaultColors[key_player_progressBackground] = 0xffEBEDF0;
         defaultColors[key_player_progressCachedBackground] = 0xffC5DCF0;
-        defaultColors[key_player_progress] = 0xff54AAEB;
+        defaultColors[key_player_progress] = TELEGRAM_COLOR;
         defaultColors[key_player_button] = 0xff333333;
-        defaultColors[key_player_buttonActive] = 0xff4ca8ea;
+        defaultColors[key_player_buttonActive] = TELEGRAM_COLOR;
 
         defaultColors[key_sheet_scrollUp] = 0xffe1e4e8;
         defaultColors[key_sheet_other] = 0xffc9cdd3;
@@ -647,21 +647,21 @@ public class ThemeColors {
         defaultColors[key_login_progressInner] = 0xffe1eaf2;
         defaultColors[key_login_progressOuter] = 0xff62a0d0;
 
-        defaultColors[key_picker_enabledButton] = 0xff19a7e8;
+        defaultColors[key_picker_enabledButton] = TELEGRAM_COLOR;
         defaultColors[key_picker_disabledButton] = 0xff999999;
-        defaultColors[key_picker_badge] = 0xff29b6f7;
+        defaultColors[key_picker_badge] = TELEGRAM_COLOR;
         defaultColors[key_picker_badgeText] = 0xffffffff;
 
-        defaultColors[key_chat_botSwitchToInlineText] = 0xff4391cc;
+        defaultColors[key_chat_botSwitchToInlineText] = TELEGRAM_COLOR_TEXT;
 
         defaultColors[key_undo_background] = 0xea272f38;
-        defaultColors[key_undo_cancelColor] = 0xff85caff;
+        defaultColors[key_undo_cancelColor] = TELEGRAM_COLOR;
         defaultColors[key_undo_infoColor] = 0xffffffff;
 
-        defaultColors[key_chat_outTextSelectionHighlight] = 0x2E3F9923;
-        defaultColors[key_chat_inTextSelectionHighlight] = 0x5062A9E3;
-        defaultColors[key_chat_TextSelectionCursor] = 0xFF419FE8;
-        defaultColors[key_chat_outTextSelectionCursor] = 0xFF419FE8;
+        defaultColors[key_chat_outTextSelectionHighlight] = 0x25D71921;
+        defaultColors[key_chat_inTextSelectionHighlight] = 0x25D71921;
+        defaultColors[key_chat_TextSelectionCursor] = TELEGRAM_COLOR;
+        defaultColors[key_chat_outTextSelectionCursor] = TELEGRAM_COLOR;
         defaultColors[key_chat_outBubbleLocationPlaceholder] = 0x1e307311;
         defaultColors[key_chat_inBubbleLocationPlaceholder] = 0x1e506373;
         defaultColors[key_chat_BlurAlpha] = 0xB2000000;
@@ -827,15 +827,15 @@ public class ThemeColors {
         defaultColors[key_premiumGradientBottomSheet1] = 0xff5B9DE7;
         defaultColors[key_premiumGradientBottomSheet2] = 0xffAB87DD;
         defaultColors[key_premiumGradientBottomSheet3] = 0xffE794BE;
-        defaultColors[key_topics_unreadCounter] = 0xff4ecc5e;
+        defaultColors[key_topics_unreadCounter] = TELEGRAM_COLOR;
         defaultColors[key_topics_unreadCounterMuted] = 0xff8b8d8f;
         defaultColors[key_starsGradient1] = 0xffFEC846;
         defaultColors[key_starsGradient2] = 0xffEC920A;
 
-        defaultColors[key_stories_circle1] = 0xFF2C9EFC; // 0xFF39DF3C;
-        defaultColors[key_stories_circle2] = 0xFF2fc183; // 0xFF4DBBFF;
-        defaultColors[key_stories_circle_dialog1] = 0xFF2C9EFC; // 0xFF4AED55;
-        defaultColors[key_stories_circle_dialog2] = 0xFF2fc183; // 0xFF4DC3FF;
+        defaultColors[key_stories_circle1] = TELEGRAM_COLOR;
+        defaultColors[key_stories_circle2] = TELEGRAM_COLOR;
+        defaultColors[key_stories_circle_dialog1] = TELEGRAM_COLOR;
+        defaultColors[key_stories_circle_dialog2] = TELEGRAM_COLOR;
         defaultColors[key_stories_circle_closeFriends1] = 0xFF81ce2d; // 0xFFC9EB38;
         defaultColors[key_stories_circle_closeFriends2] = 0xFF18bd36; // 0xFF09C167;
         defaultColors[key_stories_circle_live1] = 0xFFFF6B5B;

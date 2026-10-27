@@ -6335,6 +6335,54 @@ public class Theme {
         colors.put(key_profile_actionPressedBackground, nothingRedPressed);
         colors.put(key_profile_actionIcon, org.telegram.nothing.ui.NothingTheme.COLOR_PURE_WHITE);
 
+        // Chat Typing, Status, Action & Attachment Text
+        colors.put(key_chat_status, nothingRed);
+        colors.put(key_chats_actionMessage, nothingRed);
+        colors.put(key_chats_attachMessage, nothingRed);
+        colors.put(key_chats_onlineCircle, nothingRed);
+        colors.put(key_chats_draft, nothingRed);
+        colors.put(key_chats_nameMessage, nothingRed);
+        colors.put(key_profile_status, nothingRed);
+
+        // Quotes, Replies & Pinned Panels
+        colors.put(key_chat_topPanelTitle, nothingRed);
+        colors.put(key_chat_topPanelLine, nothingRed);
+        colors.put(key_chat_replyPanelName, nothingRed);
+        colors.put(key_chat_replyPanelIcons, nothingRed);
+        colors.put(key_chat_replyPanelLine, nothingRed);
+
+        // In-Bubble Accents (Authors, Links, Seekbars, Audio, Loaders)
+        colors.put(key_chat_inReplyNameText, nothingRed);
+        colors.put(key_chat_inReplyLine, nothingRed);
+        colors.put(key_chat_inQuote, nothingRed);
+        colors.put(key_chat_inViaBotNameText, nothingRed);
+        colors.put(key_chat_inSiteNameText, nothingRed);
+        colors.put(key_chat_inFileNameText, nothingRed);
+        colors.put(key_chat_inForwardedNameText, nothingRed);
+        colors.put(key_chat_inPreviewLine, nothingRed);
+        colors.put(key_chat_inContactNameText, nothingRed);
+        colors.put(key_chat_inAudioTitleText, nothingRed);
+        colors.put(key_chat_inPreviewInstantText, nothingRed);
+        colors.put(key_chat_inInstant, nothingRed);
+        colors.put(key_chat_inAudioSeekbarFill, nothingRed);
+        colors.put(key_chat_inVoiceSeekbarFill, nothingRed);
+        colors.put(key_chat_inAudioProgress, nothingRed);
+        colors.put(key_chat_inAudioSelectedProgress, nothingRed);
+        colors.put(key_chat_inLoader, nothingRed);
+        colors.put(key_chat_inLoaderSelected, nothingRed);
+        colors.put(key_chat_goDownButtonCounterBackground, nothingRed);
+        colors.put(key_chat_emojiPanelStickerPackSelectorLine, nothingRed);
+        colors.put(key_chat_emojiPanelStickerSetNameHighlight, nothingRed);
+        colors.put(key_player_progress, nothingRed);
+        colors.put(key_player_buttonActive, nothingRed);
+        colors.put(key_chat_attachCheckBoxBackground, nothingRed);
+        colors.put(key_picker_badge, nothingRed);
+        colors.put(key_picker_enabledButton, nothingRed);
+        colors.put(key_undo_cancelColor, nothingRed);
+        colors.put(key_stories_circle1, nothingRed);
+        colors.put(key_stories_circle_dialog1, nothingRed);
+        colors.put(key_topics_unreadCounter, nothingRed);
+
         // Chat Wallpaper (Pure AMOLED pitch black for dark mode, pure white for day mode, zero patterns)
         colors.put(key_chat_wallpaper, isDark ? 0xFF000000 : 0xFFFFFFFF);
         colors.put(key_chat_wallpaper_gradient_to1, 0);
@@ -9397,7 +9445,110 @@ public class Theme {
         return getDividerColor(null);
     }
 
+    public static boolean isNothingRedKey(int key) {
+        return key == key_chat_status
+            || key == key_chats_actionMessage
+            || key == key_chats_attachMessage
+            || key == key_chats_onlineCircle
+            || key == key_chats_draft
+            || key == key_chats_nameMessage
+            || key == key_profile_status
+            || key == key_chat_topPanelTitle
+            || key == key_chat_topPanelLine
+            || key == key_chat_replyPanelName
+            || key == key_chat_replyPanelIcons
+            || key == key_chat_replyPanelLine
+            || key == key_chat_inReplyNameText
+            || key == key_chat_inReplyLine
+            || key == key_chat_inQuote
+            || key == key_chat_inViaBotNameText
+            || key == key_chat_inSiteNameText
+            || key == key_chat_inFileNameText
+            || key == key_chat_inForwardedNameText
+            || key == key_chat_inPreviewLine
+            || key == key_chat_inContactNameText
+            || key == key_chat_inAudioTitleText
+            || key == key_chat_inPreviewInstantText
+            || key == key_chat_inInstant
+            || key == key_chat_inAudioSeekbarFill
+            || key == key_chat_inVoiceSeekbarFill
+            || key == key_chat_inAudioProgress
+            || key == key_chat_inAudioSelectedProgress
+            || key == key_chat_inLoader
+            || key == key_chat_inLoaderSelected
+            || key == key_chat_messageLinkIn
+            || key == key_chat_messageLinkOut
+            || key == key_chat_messagePanelSend
+            || key == key_chat_messagePanelCursor
+            || key == key_chat_recordedVoiceDot
+            || key == key_chat_recordVoiceCancel
+            || key == key_chat_recordTime
+            || key == key_chat_goDownButtonCounterBackground
+            || key == key_chat_emojiPanelStickerPackSelectorLine
+            || key == key_chat_emojiPanelStickerSetNameHighlight
+            || key == key_chats_sentReadCheck
+            || key == key_chat_outSentCheckRead
+            || key == key_chat_outSentCheckReadSelected
+            || key == key_windowBackgroundWhiteBlueHeader
+            || key == key_windowBackgroundWhiteBlueText
+            || key == key_windowBackgroundWhiteBlueText2
+            || key == key_windowBackgroundWhiteBlueText3
+            || key == key_windowBackgroundWhiteBlueText4
+            || key == key_windowBackgroundWhiteBlueText5
+            || key == key_windowBackgroundWhiteBlueText6
+            || key == key_windowBackgroundWhiteBlueText7
+            || key == key_windowBackgroundWhiteBlueButton
+            || key == key_windowBackgroundWhiteBlueIcon
+            || key == key_windowBackgroundWhiteLinkText
+            || key == key_windowBackgroundWhiteValueText
+            || key == key_windowBackgroundWhiteInputFieldActivated
+            || key == key_dialogInputFieldActivated
+            || key == key_dialogButton
+            || key == key_dialogTextBlue
+            || key == key_dialogTextBlue2
+            || key == key_dialogTextBlue4
+            || key == key_dialogTextLink
+            || key == key_dialogFloatingButton
+            || key == key_switchTrackChecked
+            || key == key_switchTrackBlueChecked
+            || key == key_switch2TrackChecked
+            || key == key_checkbox
+            || key == key_checkboxSquareBackground
+            || key == key_radioBackgroundChecked
+            || key == key_dialogRadioBackgroundChecked
+            || key == key_dialogCheckboxSquareBackground
+            || key == key_dialogRoundCheckBox
+            || key == key_telegram_color
+            || key == key_telegram_color_text
+            || key == key_chats_unreadCounter
+            || key == key_chats_actionBackground
+            || key == key_chats_archivePullDownBackgroundActive
+            || key == key_chats_archiveBackground
+            || key == key_chats_verifiedBackground
+            || key == key_profile_verifiedBackground
+            || key == key_profile_actionBackground
+            || key == key_chats_tabUnreadActiveBackground
+            || key == key_glass_tabSelected
+            || key == key_glass_tabSelectedText
+            || key == key_fastScrollActive
+            || key == key_inappPlayerPlayPause
+            || key == key_featuredStickers_addButton
+            || key == key_player_progress
+            || key == key_player_buttonActive
+            || key == key_chat_attachCheckBoxBackground
+            || key == key_picker_badge
+            || key == key_picker_enabledButton
+            || key == key_undo_cancelColor
+            || key == key_stories_circle1
+            || key == key_stories_circle_dialog1
+            || key == key_topics_unreadCounter
+            || key == key_progressCircle;
+    }
+
     public static int getColor(int key, ResourcesProvider provider) {
+        if (isNothingRedKey(key)) {
+            return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+        }
         // Скрытие разделителей должно работать и при непустом ResourcesProvider
         // (чат-темы, боттом-шиты, профиль): иначе линии остаются там, где цвет берёт провайдер.
         if (key_divider == key && !resolvingDividerColor && app.exteraless.appearance.AppearanceConfig.dividerHidden()) {
@@ -9410,6 +9561,9 @@ public class Theme {
     }
 
     public static int getCurrentColor(int key) {
+        if (isNothingRedKey(key)) {
+            return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+        }
         return currentColors.get(key);
     }
 
@@ -9422,15 +9576,7 @@ public class Theme {
     }
 
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
-        if (key == key_windowBackgroundWhiteBlueHeader || key == key_windowBackgroundWhiteBlueText ||
-            key == key_windowBackgroundWhiteBlueText2 || key == key_windowBackgroundWhiteBlueText3 ||
-            key == key_windowBackgroundWhiteBlueText4 || key == key_windowBackgroundWhiteBlueText5 ||
-            key == key_windowBackgroundWhiteBlueText6 || key == key_windowBackgroundWhiteBlueText7 ||
-            key == key_windowBackgroundWhiteBlueButton || key == key_windowBackgroundWhiteBlueIcon ||
-            key == key_windowBackgroundWhiteLinkText || key == key_dialogTextBlue ||
-            key == key_dialogTextBlue2 || key == key_dialogTextBlue4 || key == key_dialogTextLink ||
-            key == key_dialogButton || key == key_chat_messageLinkIn || key == key_chat_messageLinkOut ||
-            key == key_windowBackgroundWhiteValueText) {
+        if (isNothingRedKey(key)) {
             return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
         }
         if (!ignoreAnimation && animatingColors != null) {

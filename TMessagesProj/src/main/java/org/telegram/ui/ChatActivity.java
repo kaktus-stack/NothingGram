@@ -47089,6 +47089,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public int getColor(int key) {
+            if (Theme.isNothingRedKey(key)) {
+                return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+            }
             if (animatingColors != null) {
                 int index = animatingColors.indexOfKey(key);
                 if (index >= 0) {
@@ -47119,6 +47122,9 @@ public class ChatActivity extends BaseFragment implements
         }
 
         public int getCurrentColor(int key, boolean ignoreAnimation) {
+            if (Theme.isNothingRedKey(key)) {
+                return org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+            }
             if (chatTheme == null && backgroundDrawable == null) {
                 return Theme.getColor(key);
             }
