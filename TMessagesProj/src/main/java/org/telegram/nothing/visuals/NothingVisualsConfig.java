@@ -10,12 +10,17 @@ import tw.nekomimi.nekogram.NekoConfig;
 
 /**
  * Configuration manager for NothingGram "Визуалы" (Visuals) settings.
- * Manages Snowflakes effect, corner radii, and sticker dimensions.
+ * Manages background falling particles, corner radii, sticker dimensions,
+ * and text input animation effects.
  */
 public class NothingVisualsConfig {
 
     private static final String PREFS_NAME = "nothing_visuals_prefs";
     private static final String KEY_SNOWFLAKES = "snowflakes_enabled";
+    private static final String KEY_CHAT_PARTICLE_STYLE = "chat_particle_style";
+    private static final String KEY_CHAT_PARTICLE_COUNT = "chat_particle_count";
+    private static final String KEY_CHAT_PARTICLE_SPEED = "chat_particle_speed";
+    private static final String KEY_CHAT_PARTICLE_SIZE = "chat_particle_size";
     private static final String KEY_CORNER_RADIUS = "corner_radius";
     private static final String KEY_STICKER_SIZE = "sticker_size";
 
@@ -29,6 +34,42 @@ public class NothingVisualsConfig {
 
     public static void setSnowflakesEnabled(boolean enabled) {
         getPrefs().edit().putBoolean(KEY_SNOWFLAKES, enabled).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static int getChatParticleStyle() {
+        return getPrefs().getInt(KEY_CHAT_PARTICLE_STYLE, 2); // 0=Dots, 1=Sparks, 2=Snow, 3=Sakura, 4=Stars
+    }
+
+    public static void setChatParticleStyle(int style) {
+        getPrefs().edit().putInt(KEY_CHAT_PARTICLE_STYLE, style).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static int getChatParticleCount() {
+        return getPrefs().getInt(KEY_CHAT_PARTICLE_COUNT, 120);
+    }
+
+    public static void setChatParticleCount(int count) {
+        getPrefs().edit().putInt(KEY_CHAT_PARTICLE_COUNT, count).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static float getChatParticleSpeed() {
+        return getPrefs().getFloat(KEY_CHAT_PARTICLE_SPEED, 1.0f);
+    }
+
+    public static void setChatParticleSpeed(float speed) {
+        getPrefs().edit().putFloat(KEY_CHAT_PARTICLE_SPEED, speed).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static float getChatParticleSize() {
+        return getPrefs().getFloat(KEY_CHAT_PARTICLE_SIZE, 1.0f);
+    }
+
+    public static void setChatParticleSize(float size) {
+        getPrefs().edit().putFloat(KEY_CHAT_PARTICLE_SIZE, size).apply();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 

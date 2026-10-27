@@ -561,7 +561,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     private void checkSnowflake(Canvas canvas) {
         if (org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled()) {
-            if (snowflakesEffect == null) {
+            if (snowflakesEffect == null || snowflakesEffect.shouldRecreate()) {
                 snowflakesEffect = new SnowflakesEffect(1);
             }
             snowflakesEffect.onDraw(backgroundView != null ? backgroundView : this, canvas);

@@ -115,18 +115,18 @@ public class NothingTextAnimationController {
             json.put("slide_enabled", isSlideEnabled());
             json.put("slide_dist", getSlideDist());
             json.put("scale_enabled", isScaleEnabled());
-            json.put("scale_start", 0.0f);
+            json.put("scale_start", (double) getScaleStart());
             json.put("rotate_enabled", isRotateEnabled());
-            json.put("rotate_angle", -15);
+            json.put("rotate_angle", getRotateAngle());
             json.put("delete_anim_enabled", isDeleteAnimEnabled());
             json.put("particle_style", getParticleStyle());
             json.put("particle_count", isParticlesEnabled() ? getParticleCount() : 0);
-            json.put("particle_speed", 50);
-            json.put("particle_spread", 50);
-            json.put("particle_size", 50);
+            json.put("particle_speed", getParticleSpeed());
+            json.put("particle_spread", getParticleSpread());
+            json.put("particle_size", getParticleSize());
             json.put("cursor_enabled", isCursorEnabled());
-            json.put("cursor_speed", 25);
-            json.put("cursor_width", 5);
+            json.put("cursor_speed", getCursorSpeed());
+            json.put("cursor_width", getCursorWidth());
             json.put("liquid_cursor_enabled", isLiquidCursorEnabled());
 
             Method updateMethod = coreClass.getMethod("updateSettings", String.class);
@@ -263,6 +263,69 @@ public class NothingTextAnimationController {
 
     public void setParticleCount(int val) {
         getPrefs().edit().putInt("particle_count", val).apply();
+        syncSettings();
+    }
+
+    public float getScaleStart() {
+        return getPrefs().getFloat("scale_start", 0.0f);
+    }
+
+    public void setScaleStart(float val) {
+        getPrefs().edit().putFloat("scale_start", val).apply();
+        syncSettings();
+    }
+
+    public int getRotateAngle() {
+        return getPrefs().getInt("rotate_angle", -15);
+    }
+
+    public void setRotateAngle(int val) {
+        getPrefs().edit().putInt("rotate_angle", val).apply();
+        syncSettings();
+    }
+
+    public int getParticleSpeed() {
+        return getPrefs().getInt("particle_speed", 50);
+    }
+
+    public void setParticleSpeed(int val) {
+        getPrefs().edit().putInt("particle_speed", val).apply();
+        syncSettings();
+    }
+
+    public int getParticleSpread() {
+        return getPrefs().getInt("particle_spread", 50);
+    }
+
+    public void setParticleSpread(int val) {
+        getPrefs().edit().putInt("particle_spread", val).apply();
+        syncSettings();
+    }
+
+    public int getParticleSize() {
+        return getPrefs().getInt("particle_size", 50);
+    }
+
+    public void setParticleSize(int val) {
+        getPrefs().edit().putInt("particle_size", val).apply();
+        syncSettings();
+    }
+
+    public int getCursorSpeed() {
+        return getPrefs().getInt("cursor_speed", 25);
+    }
+
+    public void setCursorSpeed(int val) {
+        getPrefs().edit().putInt("cursor_speed", val).apply();
+        syncSettings();
+    }
+
+    public int getCursorWidth() {
+        return getPrefs().getInt("cursor_width", 5);
+    }
+
+    public void setCursorWidth(int val) {
+        getPrefs().edit().putInt("cursor_width", val).apply();
         syncSettings();
     }
 }
