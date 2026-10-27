@@ -11,6 +11,7 @@ import androidx.media3.session.MediaSession;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.pip.activity.IPipActivityActionListener;
 import org.telegram.messenger.pip.activity.IPipActivityAnimationListener;
 import org.telegram.messenger.pip.activity.IPipActivityHandler;
@@ -155,9 +156,13 @@ public class PipActivityController {
             }
 
             if (newSource != null) {
-                mediaSession = new MediaSession.Builder(activity, newSource.player)
-                        .setId("pip-media-session")
-                        .build();
+                try {
+                    mediaSession = new MediaSession.Builder(activity, newSource.player)
+                            .setId("pip-media-session")
+                            .build();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
 
                 // Log.i(PipSource.TAG, "[MEDIA] start media session");
             }

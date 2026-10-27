@@ -38,6 +38,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
     private LinearLayout snowCard;
     private LinearLayout textAnimCard;
+    private LinearLayout fontCard;
     private LinearLayout radiusCard;
     private LinearLayout stickerCard;
     private LinearLayout minCard;
@@ -511,7 +512,53 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(animDesc);
 
         // ==========================================
-        // 3. СКРУГЛЕНИЯ (Corner Radii)
+        // 3. ТИПОГРАФИКА И ШРИФТЫ
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, "ТИПОГРАФИКА"));
+
+        fontCard = new LinearLayout(context);
+        fontCard.setOrientation(LinearLayout.VERTICAL);
+        fontCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+
+        fontCard.addView(createCardSubheader(context, "ОСНОВНОЙ ШРИФТ ИНТЕРФЕЙСА"));
+
+        final String[] FONT_CHOICES = new String[]{
+                "NType 82 (Nothing OS)",
+                "Onest (Геометрический)",
+                "Geist (Vercel)",
+                "Системный"
+        };
+
+        final TextView fontPreviewText = new TextView(context);
+        fontPreviewText.setText("NothingGram — 120 FPS\nЧистый минимализм, эстетика Nothing OS.");
+        fontPreviewText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        fontPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
+        fontPreviewText.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+
+        fontCard.addView(createSegmentedPillSelector(
+                context,
+                FONT_CHOICES,
+                Math.max(0, Math.min(FONT_CHOICES.length - 1, NothingVisualsConfig.getFontChoice())),
+                index -> {
+                    NothingVisualsConfig.setFontChoice(index);
+                    fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
+                }
+        ));
+
+        fontCard.addView(fontPreviewText);
+
+        contentLayout.addView(fontCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+
+        TextView fontDesc = new TextView(context);
+        fontDesc.setText("NType 82 — оригинальный шрифт Nothing для латиницы с кириллическим расширением Onest. Точечный NDot 55 используется для заголовков и акцентов.");
+        fontDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        fontDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        fontDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(fontDesc);
+
+        // ==========================================
+        // 4. СКРУГЛЕНИЯ (Corner Radii)
         // ==========================================
         contentLayout.addView(createSectionHeader(context, "СКРУГЛЕНИЯ"));
 
@@ -883,6 +930,7 @@ public class NothingVisualsActivity extends BaseFragment {
         if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (textAnimCard != null) textAnimCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (fontCard != null) fontCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
     }
 
     private View createSectionHeader(Context context, String title) {

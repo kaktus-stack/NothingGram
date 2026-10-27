@@ -36,6 +36,7 @@ public class NothingTheme {
     // --- Typefaces ---
     private static Typeface ndotTypeface;
     private static Typeface ntypeTypeface;
+    private static Typeface onestTypeface;
     private static Typeface secondaryTypeface;
     private static String agslShaderCode;
 
@@ -55,9 +56,18 @@ public class NothingTheme {
         }
 
         try {
-            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
+            onestTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/Onest-Regular.ttf");
+        } catch (Exception ignored) {}
+
+        try {
+            // Authentic NType 82 with Onest Cyrillic extension (Latin: 100% NType 82, Cyrillic: Onest geometric)
+            ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Cyrillic.ttf");
         } catch (Exception ignored) {
-            ntypeTypeface = secondaryTypeface;
+            try {
+                ntypeTypeface = Typeface.createFromAsset(context.getAssets(), "fonts/NType82-Regular.otf");
+            } catch (Exception e) {
+                ntypeTypeface = onestTypeface != null ? onestTypeface : secondaryTypeface;
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -83,6 +93,10 @@ public class NothingTheme {
 
     public static Typeface getNtypeFont() {
         return ntypeTypeface != null ? ntypeTypeface : Typeface.SANS_SERIF;
+    }
+
+    public static Typeface getOnestFont() {
+        return onestTypeface != null ? onestTypeface : getNtypeFont();
     }
 
     public static Typeface getSecondaryFont() {

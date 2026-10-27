@@ -3,6 +3,7 @@ package org.telegram.nothing.visuals;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SharedConfig;
@@ -23,9 +24,23 @@ public class NothingVisualsConfig {
     private static final String KEY_CHAT_PARTICLE_SIZE = "chat_particle_size";
     private static final String KEY_CORNER_RADIUS = "corner_radius";
     private static final String KEY_STICKER_SIZE = "sticker_size";
+    private static final String KEY_FONT_CHOICE = "font_choice";
 
     private static SharedPreferences getPrefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static int getFontChoice() {
+        return getPrefs().getInt(KEY_FONT_CHOICE, 0); // 0=NType 82 + Cyrillic, 1=Onest, 2=Geist, 3=System
+    }
+
+    public static void setFontChoice(int choice) {
+        getPrefs().edit().putInt(KEY_FONT_CHOICE, choice).apply();
+        AndroidUtilities.clearTypefaceCache();
+        try {
+            org.telegram.ui.ActionBar.Theme.dialogs_namePaint = null;
+        } catch (Exception ignored) {}
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 
     public static boolean isSnowflakesEnabled() {

@@ -70,22 +70,33 @@ public class TypefaceHelper {
         }
     }
 
+    public static Typeface getChosenPrimaryFont() {
+        int choice = org.telegram.nothing.visuals.NothingVisualsConfig.getFontChoice();
+        return switch (choice) {
+            case 1 -> org.telegram.nothing.ui.NothingTheme.getOnestFont();
+            case 2 -> org.telegram.nothing.ui.NothingTheme.getSecondaryFont();
+            case 3 -> Typeface.SANS_SERIF;
+            case 0 -> org.telegram.nothing.ui.NothingTheme.getNtypeFont();
+            default -> org.telegram.nothing.ui.NothingTheme.getNtypeFont();
+        };
+    }
+
     public static Typeface createTypeface(String assetPath) {
         return switch (assetPath) {
-            case AndroidUtilities.TYPEFACE_ROBOTO_REGULAR -> org.telegram.nothing.ui.NothingTheme.getSecondaryFont();
+            case AndroidUtilities.TYPEFACE_ROBOTO_REGULAR -> getChosenPrimaryFont();
             case AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM -> {
-                Typeface secondary = org.telegram.nothing.ui.NothingTheme.getSecondaryFont();
+                Typeface primary = getChosenPrimaryFont();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    yield Typeface.create(secondary, 500, false);
+                    yield Typeface.create(primary, 500, false);
                 }
-                yield secondary;
+                yield primary;
             }
             case AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM_ITALIC -> {
-                Typeface secondary = org.telegram.nothing.ui.NothingTheme.getSecondaryFont();
+                Typeface primary = getChosenPrimaryFont();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    yield Typeface.create(secondary, 500, true);
+                    yield Typeface.create(primary, 500, true);
                 }
-                yield secondary;
+                yield primary;
             }
             case AndroidUtilities.TYPEFACE_RCONDENSED_BOLD ->
                     Typeface.create("sans-serif-condensed", Typeface.BOLD);
@@ -152,7 +163,7 @@ public class TypefaceHelper {
     }
 
     private static Typeface baseTypeface() {
-        Typeface nothingFont = org.telegram.nothing.ui.NothingTheme.getSecondaryFont();
+        Typeface nothingFont = getChosenPrimaryFont();
         if (nothingFont != null && nothingFont != Typeface.SANS_SERIF && nothingFont != Typeface.DEFAULT) {
             return nothingFont;
         }
