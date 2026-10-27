@@ -303,6 +303,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             org.telegram.ui.ActionBar.Theme.reloadMonetThemes();
         }
         app.exteraless.plugins.PluginsController.getInstance().init(applicationContext);
+        org.telegram.nothing.visuals.textanim.NothingTextAnimationController.getInstance().init();
         if (BuildConfig.DEBUG_TOOLS) {
             app.exteraless.debug.EnergyProfiler.resumeIfEnabled(applicationContext);
         }
@@ -365,7 +366,6 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
         try {
             org.telegram.nothing.ui.NothingTheme.init(applicationContext);
             org.telegram.nothing.hooks.NothingHookManager.init(applicationContext);
-            org.telegram.nothing.visuals.textanim.NothingTextAnimationController.getInstance().init();
             app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
             org.telegram.nothing.device.NothingDeviceManager.getInstance().registerSelf();
 

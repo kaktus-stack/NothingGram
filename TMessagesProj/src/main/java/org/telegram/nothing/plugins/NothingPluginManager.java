@@ -148,6 +148,10 @@ public class NothingPluginManager {
         if (folders == null) return;
         for (File folder : folders) {
             if (folder.isDirectory()) {
+                if ("text_animation".equals(folder.getName())) {
+                    deleteRecursively(folder);
+                    continue;
+                }
                 File metaFile = new File(folder, "metadata.json");
                 if (metaFile.exists()) {
                     try {

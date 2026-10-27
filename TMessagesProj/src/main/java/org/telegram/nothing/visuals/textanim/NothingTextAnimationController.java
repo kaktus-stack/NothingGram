@@ -58,6 +58,7 @@ public class NothingTextAnimationController {
             return;
         }
         try {
+            ApplicationLoader.postInitApplication();
             Context context = ApplicationLoader.applicationContext;
             NothingHookManager.init(context);
             InputStream is = context.getAssets().open("nothing/text_animation.dex");
