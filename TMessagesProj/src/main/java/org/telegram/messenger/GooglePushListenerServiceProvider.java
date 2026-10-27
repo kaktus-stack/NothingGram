@@ -59,7 +59,11 @@ public class GooglePushListenerServiceProvider implements PushListenerController
                             }
                         });
             } catch (Throwable e) {
-                FileLog.e(e);
+                FileLog.e("FirebaseApp initialize failed", e);
+                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+                SharedConfig.pushStringStatus = "__FIREBASE_FAILED__";
+                PushListenerController.sendRegistrationToServer(getPushType(), null);
+                ApplicationLoader.startPushService();
             }
         });
     }

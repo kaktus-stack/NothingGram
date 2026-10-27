@@ -476,12 +476,11 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
         boolean enabled;
         if (remotePush) {
             enabled = false;
-        } else if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", true);
-        } else if (!remoteFailed && PushListenerController.getProvider().hasServices()) {
-            return;
         } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+            enabled = preferences.getBoolean("pushService", true);
+            if (!enabled && !preferences.contains("user_disabled_push_service")) {
+                enabled = true;
+            }
             SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("pushService", enabled);
             editor.putBoolean("pushConnection", enabled);
