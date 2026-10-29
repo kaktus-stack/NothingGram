@@ -619,6 +619,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(UserObject.getUserName(user));
+        Drawable profileBadge = user != null ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(user.id) : null;
+        if (profileBadge != null) {
+            titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, profileBadge, null);
+            titleView.setCompoundDrawablePadding(AndroidUtilities.dp(6));
+        } else {
+            titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+        }
         final StringBuilder sb = new StringBuilder();
         if (!NekoConfig.hidePhone.Bool() && user != null) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));
@@ -1221,7 +1228,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             } else if (user != null && user.premium) {
                 emojiStatusDrawable.set(getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate(), false);
             } else {
-                emojiStatusDrawable.set((Drawable) null, false);
+                Drawable badge = user != null ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(user.id) : null;
+                if (badge != null) {
+                    emojiStatusDrawable.set(badge, false);
+                } else {
+                    emojiStatusDrawable.set((Drawable) null, false);
+                }
             }
             textView.setLeftDrawable(!botDrawable.isEmpty() ? botDrawable : null);
             textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);

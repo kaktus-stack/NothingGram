@@ -388,6 +388,26 @@ public class IconPackManager {
                 return null;
             }
 
+            String resName = getResourceName(resources, originalResId);
+            boolean isCheck = resName != null && (resName.contains("check") || resName.contains("halfcheck"));
+            if (isCheck) {
+                // Scale factor ~0.82f keeps custom Nothing dot-matrix checkmarks neat, crisp (~1.3dp)
+                // and perfectly aligned without appearing oversized ("чуток больше задуманного").
+                float checkScale = 0.82f;
+                int targetW = Math.max(1, Math.round(width * checkScale));
+                int targetH = Math.max(1, Math.round(height * checkScale));
+                Bitmap scaledCheck = Bitmap.createScaledBitmap(decoded, targetW, targetH, true);
+                if (scaledCheck != decoded) {
+                    decoded.recycle();
+                }
+                Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(result);
+                canvas.drawBitmap(scaledCheck, (width - targetW) / 2f, (height - targetH) / 2f, null);
+                scaledCheck.recycle();
+                result.setDensity(density);
+                return result;
+            }
+
             if (decoded.getWidth() == width && decoded.getHeight() == height) {
                 decoded.setDensity(density);
                 return decoded;

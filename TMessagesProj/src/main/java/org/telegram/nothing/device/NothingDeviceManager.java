@@ -2,6 +2,9 @@ package org.telegram.nothing.device;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.TextUtils;
@@ -321,24 +324,15 @@ public class NothingDeviceManager {
     public Drawable getBadgeDrawable(String modelKey) {
         if (TextUtils.isEmpty(modelKey)) return null;
         Drawable cached = badgeDrawables.get(modelKey);
-        if (cached != null) {
-            return cached.getConstantState() != null ? cached.getConstantState().newDrawable().mutate() : cached;
+        if (cached == null) {
+            int resId = getDrawableResId(modelKey);
+            if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
+            Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
+            if (d == null) return null;
+            cached = d;
+            badgeDrawables.put(modelKey, cached);
         }
-
-        int resId = getDrawableResId(modelKey);
-        if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
-
-        Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
-        if (d != null) {
-            d = d.mutate();
-            // Scale to horizontal badge size: ~20dp height, ~42dp width
-            int h = AndroidUtilities.dp(20);
-            int w = (int) (h * (d.getIntrinsicWidth() / (float) Math.max(1, d.getIntrinsicHeight())));
-            d.setBounds(0, 0, Math.max(1, w), h);
-            badgeDrawables.put(modelKey, d);
-            return d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d;
-        }
-        return null;
+        return new ScaledBadgeDrawable(cached, AndroidUtilities.dp(26), AndroidUtilities.dp(13));
     }
 
     public static int getPreviewDrawableResId(String model) {
@@ -417,30 +411,164 @@ public class NothingDeviceManager {
         return getStatusBadgeDrawable(badge.type);
     }
 
+    public Drawable getFullBadgeDrawableForUser(long userId) {
+        if (userId <= 0) return null;
+        Drawable statusBadge = getStatusBadgeDrawableForUser(userId);
+        Drawable phoneBadge = getBadgeDrawableForUser(userId);
+        if (statusBadge != null && phoneBadge != null) {
+            return new CombinedBadgeDrawable(statusBadge, phoneBadge, AndroidUtilities.dp(4));
+        } else if (statusBadge != null) {
+            return statusBadge;
+        } else if (phoneBadge != null) {
+            return phoneBadge;
+        }
+        return null;
+    }
+
     public Drawable getStatusBadgeDrawable(String badgeType) {
         if (TextUtils.isEmpty(badgeType)) return null;
         Drawable cached = statusBadgeDrawables.get(badgeType);
-        if (cached != null) {
-            return cached.getConstantState() != null ? cached.getConstantState().newDrawable().mutate() : cached;
+        if (cached == null) {
+            int resId = 0;
+            if (BADGE_PLUGIN.equalsIgnoreCase(badgeType)) {
+                resId = R.drawable.ic_status_badge_plugin;
+            } else if (BADGE_ARTIST.equalsIgnoreCase(badgeType)) {
+                resId = R.drawable.ic_status_badge_artist;
+            } else if (BADGE_APP.equalsIgnoreCase(badgeType)) {
+                resId = R.drawable.ic_status_badge_app;
+            }
+            if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
+            Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
+            if (d == null) return null;
+            cached = d;
+            statusBadgeDrawables.put(badgeType, cached);
         }
-        int resId = 0;
-        if (BADGE_PLUGIN.equalsIgnoreCase(badgeType)) {
-            resId = R.drawable.ic_status_badge_plugin;
-        } else if (BADGE_ARTIST.equalsIgnoreCase(badgeType)) {
-            resId = R.drawable.ic_status_badge_artist;
-        } else if (BADGE_APP.equalsIgnoreCase(badgeType)) {
-            resId = R.drawable.ic_status_badge_app;
+        return new ScaledBadgeDrawable(cached, AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+    }
+
+    public static class ScaledBadgeDrawable extends Drawable {
+        private final Drawable delegate;
+        private final int targetWidth;
+        private final int targetHeight;
+
+        public ScaledBadgeDrawable(Drawable delegate, int targetWidth, int targetHeight) {
+            this.delegate = delegate != null ? (delegate.getConstantState() != null ? delegate.getConstantState().newDrawable().mutate() : delegate.mutate()) : null;
+            this.targetWidth = targetWidth;
+            this.targetHeight = targetHeight;
+            setBounds(0, 0, targetWidth, targetHeight);
         }
-        if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
-        Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
-        if (d != null) {
-            d = d.mutate();
-            int s = AndroidUtilities.dp(18);
-            d.setBounds(0, 0, s, s);
-            statusBadgeDrawables.put(badgeType, d);
-            return d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d;
+
+        @Override
+        public int getIntrinsicWidth() {
+            return targetWidth;
         }
-        return null;
+
+        @Override
+        public int getIntrinsicHeight() {
+            return targetHeight;
+        }
+
+        @Override
+        public void setBounds(int left, int top, int right, int bottom) {
+            super.setBounds(left, top, right, bottom);
+            if (delegate != null) {
+                int cx = (left + right) / 2;
+                int cy = (top + bottom) / 2;
+                delegate.setBounds(cx - targetWidth / 2, cy - targetHeight / 2, cx + targetWidth / 2, cy + targetHeight / 2);
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (delegate != null) {
+                delegate.draw(canvas);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (delegate != null) delegate.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            if (delegate != null) delegate.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return delegate != null ? delegate.getOpacity() : PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    public static class CombinedBadgeDrawable extends Drawable {
+        private final Drawable badge1;
+        private final Drawable badge2;
+        private final int spacing;
+        private final int totalWidth;
+        private final int totalHeight;
+
+        public CombinedBadgeDrawable(Drawable badge1, Drawable badge2, int spacing) {
+            this.badge1 = badge1;
+            this.badge2 = badge2;
+            this.spacing = spacing;
+            int w1 = badge1 != null ? badge1.getIntrinsicWidth() : 0;
+            int h1 = badge1 != null ? badge1.getIntrinsicHeight() : 0;
+            int w2 = badge2 != null ? badge2.getIntrinsicWidth() : 0;
+            int h2 = badge2 != null ? badge2.getIntrinsicHeight() : 0;
+            this.totalWidth = w1 + (w1 > 0 && w2 > 0 ? spacing : 0) + w2;
+            this.totalHeight = Math.max(h1, h2);
+            setBounds(0, 0, totalWidth, totalHeight);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return totalWidth;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return totalHeight;
+        }
+
+        @Override
+        public void setBounds(int left, int top, int right, int bottom) {
+            super.setBounds(left, top, right, bottom);
+            int curX = left;
+            int cy = (top + bottom) / 2;
+            if (badge1 != null) {
+                int h1 = badge1.getIntrinsicHeight();
+                badge1.setBounds(curX, cy - h1 / 2, curX + badge1.getIntrinsicWidth(), cy + h1 / 2);
+                curX += badge1.getIntrinsicWidth() + spacing;
+            }
+            if (badge2 != null) {
+                int h2 = badge2.getIntrinsicHeight();
+                badge2.setBounds(curX, cy - h2 / 2, curX + badge2.getIntrinsicWidth(), cy + h2 / 2);
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (badge1 != null) badge1.draw(canvas);
+            if (badge2 != null) badge2.draw(canvas);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (badge1 != null) badge1.setAlpha(alpha);
+            if (badge2 != null) badge2.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            if (badge1 != null) badge1.setColorFilter(colorFilter);
+            if (badge2 != null) badge2.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     public String getStatusBadgeTitleForUser(long userId) {

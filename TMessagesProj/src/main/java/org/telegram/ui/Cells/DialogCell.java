@@ -4753,11 +4753,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     if (statusBadge != null) {
                         setDrawableBounds(statusBadge, bx, by);
                         statusBadge.draw(canvas);
-                        bx += dp(22);
+                        bx += statusBadge.getIntrinsicWidth() + dp(4);
                     }
 
                     if (phoneBadge != null) {
-                        setDrawableBounds(phoneBadge, bx, by);
+                        setDrawableBounds(phoneBadge, bx, by + dp(1.5f));
                         phoneBadge.draw(canvas);
                     }
                 }

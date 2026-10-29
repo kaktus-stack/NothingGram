@@ -49,7 +49,12 @@ public class StatusBadgeComponent {
             statusDrawable.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
             statusDrawable.setColor(colorFilter);
         } else {
-            statusDrawable.set((Drawable) null, animated);
+            Drawable badge = user != null ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(user.id) : null;
+            if (badge != null) {
+                statusDrawable.set(badge, animated);
+            } else {
+                statusDrawable.set((Drawable) null, animated);
+            }
             statusDrawable.setColor(null);
         }
         return statusDrawable;

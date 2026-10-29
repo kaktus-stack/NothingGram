@@ -20367,9 +20367,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else if (currentUser.premium) {
                 return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
             } else {
-                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(currentUser.id);
-                if (statusBadge != null) {
-                    return statusBadge;
+                Drawable fullBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(currentUser.id);
+                if (fullBadge != null) {
+                    return fullBadge;
                 }
             }
         } else if (currentChat != null) {

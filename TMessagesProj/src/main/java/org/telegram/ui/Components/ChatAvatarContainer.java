@@ -1251,16 +1251,26 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
 
         // Nothing Phone Badge in Chat ActionBar
-        if (titleTextView.getRightDrawable2() == null && chatUser != null && !scam && !fake && !verified) {
+        if (chatUser != null && !scam && !fake && !verified) {
             Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(chatUser.id);
             if (phoneBadge != null) {
-                titleTextView.setRightDrawable2(phoneBadge);
-                titleTextView.setRightDrawable2OnClick(v -> {
-                    org.telegram.nothing.device.NothingDeviceBottomSheet.show(parentFragment, chatUser.id);
-                });
-                rightDrawable2ContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
-                        org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(chatUser.id)
-                );
+                if (titleTextView.getRightDrawable() == null) {
+                    titleTextView.setRightDrawable(phoneBadge);
+                    titleTextView.setRightDrawableOnClick(v -> {
+                        org.telegram.nothing.device.NothingDeviceBottomSheet.show(parentFragment, chatUser.id);
+                    });
+                    rightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
+                            org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(chatUser.id)
+                    );
+                } else if (titleTextView.getRightDrawable2() == null) {
+                    titleTextView.setRightDrawable2(phoneBadge);
+                    titleTextView.setRightDrawable2OnClick(v -> {
+                        org.telegram.nothing.device.NothingDeviceBottomSheet.show(parentFragment, chatUser.id);
+                    });
+                    rightDrawable2ContentDescription = org.telegram.nothing.device.NothingDeviceManager.getModelDisplayName(
+                            org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(chatUser.id)
+                    );
+                }
             }
         }
 
