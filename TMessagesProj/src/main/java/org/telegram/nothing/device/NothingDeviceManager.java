@@ -42,7 +42,7 @@ public class NothingDeviceManager {
     private static final String TAG = "NothingDeviceManager";
     public static final String SERVER_URL = "https://pkunzoyi.free.tryportwarp.cc";
 
-    // Supported 10 models
+    // Supported 12 models
     public static final String MODEL_PHONE_1 = "phone_1";
     public static final String MODEL_PHONE_2 = "phone_2";
     public static final String MODEL_PHONE_2A = "phone_2a";
@@ -53,6 +53,8 @@ public class NothingDeviceManager {
     public static final String MODEL_PHONE_4A = "phone_4a";
     public static final String MODEL_PHONE_4A_PRO = "phone_4a_pro";
     public static final String MODEL_PHONE_4B = "phone_4b";
+    public static final String MODEL_CMF_PHONE_1 = "cmf_phone_1";
+    public static final String MODEL_CMF_PHONE_2_PRO = "cmf_phone_2_pro";
 
     public static final String[] ALL_MODELS = {
             MODEL_PHONE_1,
@@ -64,13 +66,32 @@ public class NothingDeviceManager {
             MODEL_PHONE_3A_PRO,
             MODEL_PHONE_4A,
             MODEL_PHONE_4A_PRO,
-            MODEL_PHONE_4B
+            MODEL_PHONE_4B,
+            MODEL_CMF_PHONE_1,
+            MODEL_CMF_PHONE_2_PRO
     };
+
+    // Special status badges (developer-awarded)
+    public static final String BADGE_PLUGIN = "plugin";
+    public static final String BADGE_ARTIST = "artist";
+    public static final String BADGE_APP = "app";
+
+    public static class StatusBadge {
+        public final String type;
+        public final String caption;
+
+        public StatusBadge(String type, String caption) {
+            this.type = type;
+            this.caption = caption != null ? caption : "";
+        }
+    }
 
     private static final String PREFS_NAME = "nothing_device_badges";
     private static final String KEY_OVERRIDE_MODEL = "override_device_model";
     private static final String KEY_SHOW_BADGES = "show_device_badges";
     private static final String KEY_CACHED_PREFIX = "device_user_";
+    private static final String KEY_CACHED_BADGE_TYPE_PREFIX = "badge_type_";
+    private static final String KEY_CACHED_BADGE_CAP_PREFIX = "badge_cap_";
 
     private static volatile NothingDeviceManager instance;
 
@@ -86,6 +107,8 @@ public class NothingDeviceManager {
     }
 
     private final ConcurrentHashMap<Long, String> userDeviceMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, StatusBadge> userBadgeMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Drawable> statusBadgeDrawables = new ConcurrentHashMap<>();
     private final Set<Long> pendingLookups = new HashSet<>();
     private final ConcurrentHashMap<String, Drawable> badgeDrawables = new ConcurrentHashMap<>();
     private boolean lookupScheduled = false;
@@ -117,6 +140,15 @@ public class NothingDeviceManager {
                     String model = prefs.getString(key, null);
                     if (model != null) {
                         userDeviceMap.put(uid, model);
+                    }
+                } catch (Exception ignored) {}
+            } else if (key.startsWith(KEY_CACHED_BADGE_TYPE_PREFIX)) {
+                try {
+                    long uid = Long.parseLong(key.substring(KEY_CACHED_BADGE_TYPE_PREFIX.length()));
+                    String bType = prefs.getString(key, null);
+                    if (!TextUtils.isEmpty(bType)) {
+                        String cap = prefs.getString(KEY_CACHED_BADGE_CAP_PREFIX + uid, "");
+                        userBadgeMap.put(uid, new StatusBadge(bType, cap));
                     }
                 } catch (Exception ignored) {}
             }
@@ -151,6 +183,10 @@ public class NothingDeviceManager {
             return MODEL_PHONE_4A;
         } else if (model.contains("4B") || device.contains("4b")) {
             return MODEL_PHONE_4B;
+        } else if (model.contains("A015") || device.contains("tetris") || product.contains("tetris") || model.contains("CMF PHONE 1") || model.contains("CMF 1")) {
+            return MODEL_CMF_PHONE_1;
+        } else if (model.contains("A016") || device.contains("tetris2") || product.contains("tetris2") || model.contains("CMF PHONE 2") || model.contains("CMF 2 PRO")) {
+            return MODEL_CMF_PHONE_2_PRO;
         } else if (model.contains("PHONE (3)") || model.contains("PHONE 3") || device.contains("phone3")) {
             return MODEL_PHONE_3;
         }
@@ -318,6 +354,8 @@ public class NothingDeviceManager {
             case MODEL_PHONE_4A: return R.drawable.img_nothing_preview_phone_4a;
             case MODEL_PHONE_4A_PRO: return R.drawable.img_nothing_preview_phone_4a_pro;
             case MODEL_PHONE_4B: return R.drawable.img_nothing_preview_phone_4b;
+            case MODEL_CMF_PHONE_1: return R.drawable.img_nothing_preview_cmf_phone_1;
+            case MODEL_CMF_PHONE_2_PRO: return R.drawable.img_nothing_preview_cmf_phone_2_pro;
             default: return 0;
         }
     }
@@ -335,6 +373,8 @@ public class NothingDeviceManager {
             case MODEL_PHONE_4A: return R.drawable.ic_nothing_phone_4a;
             case MODEL_PHONE_4A_PRO: return R.drawable.ic_nothing_phone_4a_pro;
             case MODEL_PHONE_4B: return R.drawable.ic_nothing_phone_4b;
+            case MODEL_CMF_PHONE_1: return R.drawable.ic_nothing_cmf_phone_1;
+            case MODEL_CMF_PHONE_2_PRO: return R.drawable.ic_nothing_cmf_phone_2_pro;
             default: return 0;
         }
     }
@@ -352,8 +392,68 @@ public class NothingDeviceManager {
             case MODEL_PHONE_4A: return "Nothing Phone (4a)";
             case MODEL_PHONE_4A_PRO: return "Nothing Phone (4a Pro)";
             case MODEL_PHONE_4B: return "Nothing Phone (4b)";
+            case MODEL_CMF_PHONE_1: return "CMF Phone 1";
+            case MODEL_CMF_PHONE_2_PRO: return "CMF Phone 2 Pro";
             default: return model;
         }
+    }
+
+    public StatusBadge getStatusBadgeForUser(long userId) {
+        if (userId <= 0) return null;
+        StatusBadge badge = userBadgeMap.get(userId);
+        if (badge != null) return badge;
+        synchronized (pendingLookups) {
+            if (!pendingLookups.contains(userId)) {
+                pendingLookups.add(userId);
+                scheduleLookup();
+            }
+        }
+        return null;
+    }
+
+    public Drawable getStatusBadgeDrawableForUser(long userId) {
+        StatusBadge badge = getStatusBadgeForUser(userId);
+        if (badge == null) return null;
+        return getStatusBadgeDrawable(badge.type);
+    }
+
+    public Drawable getStatusBadgeDrawable(String badgeType) {
+        if (TextUtils.isEmpty(badgeType)) return null;
+        Drawable cached = statusBadgeDrawables.get(badgeType);
+        if (cached != null) {
+            return cached.getConstantState() != null ? cached.getConstantState().newDrawable().mutate() : cached;
+        }
+        int resId = 0;
+        if (BADGE_PLUGIN.equalsIgnoreCase(badgeType)) {
+            resId = R.drawable.ic_status_badge_plugin;
+        } else if (BADGE_ARTIST.equalsIgnoreCase(badgeType)) {
+            resId = R.drawable.ic_status_badge_artist;
+        } else if (BADGE_APP.equalsIgnoreCase(badgeType)) {
+            resId = R.drawable.ic_status_badge_app;
+        }
+        if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
+        Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
+        if (d != null) {
+            d = d.mutate();
+            int s = AndroidUtilities.dp(18);
+            d.setBounds(0, 0, s, s);
+            statusBadgeDrawables.put(badgeType, d);
+            return d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d;
+        }
+        return null;
+    }
+
+    public String getStatusBadgeTitleForUser(long userId) {
+        StatusBadge badge = getStatusBadgeForUser(userId);
+        if (badge == null) return null;
+        if (BADGE_PLUGIN.equalsIgnoreCase(badge.type)) {
+            return "Создатель плагинов NothingGram";
+        } else if (BADGE_ARTIST.equalsIgnoreCase(badge.type)) {
+            return "Дизайнер NothingGram";
+        } else if (BADGE_APP.equalsIgnoreCase(badge.type)) {
+            return !TextUtils.isEmpty(badge.caption) ? badge.caption : "NothingGram";
+        }
+        return null;
     }
 
     private void scheduleLookup() {
@@ -385,10 +485,11 @@ public class NothingDeviceManager {
                 if (response != null) {
                     JSONObject resObj = new JSONObject(response);
                     if (resObj.optBoolean("ok")) {
+                        SharedPreferences.Editor editor = getPrefs() != null ? getPrefs().edit() : null;
+                        boolean changed = false;
+
                         JSONObject devices = resObj.optJSONObject("devices");
                         if (devices != null) {
-                            SharedPreferences.Editor editor = getPrefs() != null ? getPrefs().edit() : null;
-                            boolean changed = false;
                             java.util.Iterator<String> keys = devices.keys();
                             while (keys.hasNext()) {
                                 String uidStr = keys.next();
@@ -404,15 +505,40 @@ public class NothingDeviceManager {
                                     }
                                 } catch (Exception ignored) {}
                             }
-                            if (editor != null) editor.apply();
-                            if (changed) {
-                                AndroidUtilities.runOnUIThread(() -> {
-                                    NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
-                                            NotificationCenter.updateInterfaces,
-                                            MessagesController.UPDATE_MASK_NAME
-                                    );
-                                });
+                        }
+
+                        JSONObject badges = resObj.optJSONObject("badges");
+                        if (badges != null) {
+                            java.util.Iterator<String> bKeys = badges.keys();
+                            while (bKeys.hasNext()) {
+                                String uidStr = bKeys.next();
+                                try {
+                                    long uid = Long.parseLong(uidStr);
+                                    JSONObject bObj = badges.optJSONObject(uidStr);
+                                    if (bObj != null) {
+                                        String bType = bObj.optString("type");
+                                        String cap = bObj.optString("caption");
+                                        if (!TextUtils.isEmpty(bType)) {
+                                            userBadgeMap.put(uid, new StatusBadge(bType, cap));
+                                            if (editor != null) {
+                                                editor.putString(KEY_CACHED_BADGE_TYPE_PREFIX + uid, bType);
+                                                editor.putString(KEY_CACHED_BADGE_CAP_PREFIX + uid, cap);
+                                            }
+                                            changed = true;
+                                        }
+                                    }
+                                } catch (Exception ignored) {}
                             }
+                        }
+
+                        if (editor != null) editor.apply();
+                        if (changed) {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
+                                        NotificationCenter.updateInterfaces,
+                                        MessagesController.UPDATE_MASK_NAME
+                                );
+                            });
                         }
                     }
                 }

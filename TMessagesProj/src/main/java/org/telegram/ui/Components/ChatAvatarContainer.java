@@ -1234,8 +1234,23 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawableContentDescription = null;
         }
 
-        // Nothing Phone Badge in Chat ActionBar
+        // NothingGram Status Badge (Plugin / Artist / App) next to name like Premium status
         final TLRPC.User chatUser = parentFragment != null ? parentFragment.getCurrentUser() : null;
+        if (titleTextView.getRightDrawable() == null && chatUser != null && !scam && !fake) {
+            Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(chatUser.id);
+            if (statusBadge != null) {
+                titleTextView.setRightDrawable(statusBadge);
+                titleTextView.setRightDrawableOnClick(v -> {
+                    String title = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
+                    if (title != null && parentFragment != null) {
+                        BulletinFactory.of(parentFragment).createSimpleBulletin(statusBadge, title).show();
+                    }
+                });
+                rightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
+            }
+        }
+
+        // Nothing Phone Badge in Chat ActionBar
         if (titleTextView.getRightDrawable2() == null && chatUser != null && !scam && !fake && !verified) {
             Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(chatUser.id);
             if (phoneBadge != null) {

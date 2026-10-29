@@ -12044,8 +12044,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         nameTextView[a].setRightDrawable(getEmojiStatusDrawable(null, false, false, a));
                         nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
                     } else {
-                        nameTextView[a].setRightDrawable(null);
-                        nameTextViewRightDrawableContentDescription = null;
+                        long targetUid = userId != 0 ? userId : (user != null ? user.id : 0);
+                        Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(targetUid);
+                        if (statusBadge != null) {
+                            rightIconIsStatus = false;
+                            rightIconIsPremium = false;
+                            nameTextView[a].setRightDrawable(statusBadge);
+                            nameTextView[a].setRightDrawableOnClick(v -> {
+                                String title = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(targetUid);
+                                if (title != null) {
+                                    BulletinFactory.of(this).createSimpleBulletin(statusBadge, title).show();
+                                }
+                            });
+                            nameTextViewRightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(targetUid);
+                        } else {
+                            nameTextView[a].setRightDrawable(null);
+                            nameTextViewRightDrawableContentDescription = null;
+                        }
                     }
                 } else if (a == 1) {
                     BadgeDTO userBadge = BadgesController.INSTANCE.getBadge(user);
@@ -12085,8 +12100,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         nameTextView[a].setRightDrawable(getEmojiStatusDrawable(null, true, true, a));
                         nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
                     } else {
-                        nameTextView[a].setRightDrawable(null);
-                        nameTextViewRightDrawableContentDescription = null;
+                        long targetUid = userId != 0 ? userId : (user != null ? user.id : 0);
+                        Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(targetUid);
+                        if (statusBadge != null) {
+                            rightIconIsStatus = false;
+                            rightIconIsPremium = false;
+                            nameTextView[a].setRightDrawable(statusBadge);
+                            nameTextView[a].setRightDrawableOnClick(v -> {
+                                String title = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(targetUid);
+                                if (title != null) {
+                                    BulletinFactory.of(this).createSimpleBulletin(statusBadge, title).show();
+                                }
+                            });
+                            nameTextViewRightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(targetUid);
+                        } else {
+                            nameTextView[a].setRightDrawable(null);
+                            nameTextViewRightDrawableContentDescription = null;
+                        }
                     }
                 }
                 if (leftIcon == null && currentEncryptedChat == null && user.bot_verification_icon != 0) {

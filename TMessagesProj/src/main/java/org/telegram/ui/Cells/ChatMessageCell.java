@@ -20366,6 +20366,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 return emojiStatusId;
             } else if (currentUser.premium) {
                 return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
+            } else {
+                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(currentUser.id);
+                if (statusBadge != null) {
+                    return statusBadge;
+                }
             }
         } else if (currentChat != null) {
             if (currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {

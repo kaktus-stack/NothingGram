@@ -4726,10 +4726,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 (drawScam == 1 ? Theme.dialogs_scamDrawable : Theme.dialogs_fakeDrawable).draw(canvas);
             }
 
-            // Draw Nothing Phone badge if available
+            // Draw NothingGram Status Badge & Nothing Phone badge if available
             if (currentDialogId > 0 && !drawVerified && drawScam == 0) {
+                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(currentDialogId);
                 Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(currentDialogId);
-                if (phoneBadge != null) {
+                if (statusBadge != null || phoneBadge != null) {
                     int bx;
                     if (drawPremium && (dialogMuted || drawUnmute)) {
                         bx = nameMutedIconLeft + (Theme.dialogs_muteDrawable != null ? Theme.dialogs_muteDrawable.getIntrinsicWidth() : dp(16)) + dp(5);
@@ -4748,8 +4749,17 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     if (hasTags()) {
                         by -= dp(9);
                     }
-                    setDrawableBounds(phoneBadge, bx, by);
-                    phoneBadge.draw(canvas);
+
+                    if (statusBadge != null) {
+                        setDrawableBounds(statusBadge, bx, by);
+                        statusBadge.draw(canvas);
+                        bx += dp(22);
+                    }
+
+                    if (phoneBadge != null) {
+                        setDrawableBounds(phoneBadge, bx, by);
+                        phoneBadge.draw(canvas);
+                    }
                 }
             }
 

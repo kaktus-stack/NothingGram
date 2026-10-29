@@ -388,23 +388,6 @@ public class IconPackManager {
                 return null;
             }
 
-            String resName = getResourceName(resources, originalResId);
-            boolean isCheck = (resName != null && (resName.contains("check") || resName.contains("halfcheck")));
-            if (isCheck) {
-                // Keep 1:1 aspect ratio and scale down ~1.8x so dot-matrix checkmarks are not oversized
-                int targetSize = Math.max(1, (int) (Math.min(width, height) * 0.58f));
-                Bitmap scaledCheck = Bitmap.createScaledBitmap(decoded, targetSize, targetSize, true);
-                if (scaledCheck != decoded) {
-                    decoded.recycle();
-                }
-                Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                Canvas canvas = new Canvas(result);
-                canvas.drawBitmap(scaledCheck, (width - targetSize) / 2f, (height - targetSize) / 2f, null);
-                scaledCheck.recycle();
-                result.setDensity(density);
-                return result;
-            }
-
             if (decoded.getWidth() == width && decoded.getHeight() == height) {
                 decoded.setDensity(density);
                 return decoded;
