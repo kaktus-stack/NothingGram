@@ -131,13 +131,13 @@ public class VideoCapturerDevice {
         return size;
     }
 
-    private void init(long ptr, String deviceName) {
+    public void init(long ptr, String deviceName) {
         if (Build.VERSION.SDK_INT < 18) {
             return;
         }
         AndroidUtilities.runOnUIThread(() -> {
             if (eglBase == null) {
-                return;
+                eglBase = EglBase.create(null, EglBase.CONFIG_PLAIN);
             }
             nativePtr = ptr;
             if ("screen".equals(deviceName)) {
@@ -265,7 +265,7 @@ public class VideoCapturerDevice {
         return ((ScreenCapturerAndroid) instance[1].videoCapturer).getMediaProjection();
     }
 
-    private void onAspectRatioRequested(float aspectRatio) {
+    public void onAspectRatioRequested(float aspectRatio) {
         /*if (aspectRatio < 0.0001f) {
             return;
         }
@@ -290,7 +290,7 @@ public class VideoCapturerDevice {
         });*/
     }
 
-    private void onStateChanged(long ptr, int state) {
+    public void onStateChanged(long ptr, int state) {
         FileLog.d("VideoCapturerDevice onStateChanged(" + ptr + ", " + state + ")");
         if (Build.VERSION.SDK_INT < 18) {
             return;
@@ -318,7 +318,7 @@ public class VideoCapturerDevice {
         });
     }
 
-    private void onDestroy() {
+    public void onDestroy() {
         if (Build.VERSION.SDK_INT < 18) {
             return;
         }

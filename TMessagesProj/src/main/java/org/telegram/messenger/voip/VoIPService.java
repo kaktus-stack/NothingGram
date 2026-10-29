@@ -5376,6 +5376,9 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
 		}
 		type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+		if (Build.VERSION.SDK_INT >= 34) {
+			type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL;
+		}
 		return type;
 	}
 
