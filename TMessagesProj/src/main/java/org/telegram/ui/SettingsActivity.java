@@ -618,14 +618,20 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
-        titleView.setText(UserObject.getUserName(user));
+        CharSequence userName = UserObject.getUserName(user);
         Drawable profileBadge = user != null ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(user.id) : null;
         if (profileBadge != null) {
-            titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, profileBadge, null);
-            titleView.setCompoundDrawablePadding(AndroidUtilities.dp(6));
+            android.text.SpannableStringBuilder ssb = new android.text.SpannableStringBuilder(userName);
+            ssb.append("  \u200B");
+            profileBadge.setBounds(0, 0, profileBadge.getIntrinsicWidth(), profileBadge.getIntrinsicHeight());
+            ssb.setSpan(new app.exteraless.components.VerticalImageSpan(profileBadge), ssb.length() - 1, ssb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            titleView.setText(ssb);
+            titleView.setOnClickListener(v -> org.telegram.nothing.device.NothingDeviceBottomSheet.show(this, user != null ? user.id : 0));
         } else {
-            titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+            titleView.setText(userName);
+            titleView.setOnClickListener(null);
         }
+        titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
         final StringBuilder sb = new StringBuilder();
         if (!NekoConfig.hidePhone.Bool() && user != null) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));

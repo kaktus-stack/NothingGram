@@ -43004,6 +43004,18 @@ public class ChatActivity extends BaseFragment implements
                 Browser.openUrl(getContext(), "https://" + getMessagesController().linkPrefix + "/nft/" + giftSlug);
                 return;
             }
+            if (user != null && UserObject.getEmojiStatusDocumentId(user) == null && !user.premium) {
+                String dev = org.telegram.nothing.device.NothingDeviceManager.getInstance().getDeviceForUser(user.id);
+                String statusTitle = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(user.id);
+                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(user.id);
+                if (dev != null) {
+                    org.telegram.nothing.device.NothingDeviceBottomSheet.show(ChatActivity.this, user.id);
+                    return;
+                } else if (statusTitle != null && statusBadge != null) {
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(statusBadge, statusTitle).show();
+                    return;
+                }
+            }
             PremiumPreviewBottomSheet premiumPreviewBottomSheet = new PremiumPreviewBottomSheet(ChatActivity.this, currentAccount, user, themeDelegate);
             int[] coords = new int[2];
             cell.getLocationOnScreen(coords);

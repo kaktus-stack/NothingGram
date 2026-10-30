@@ -251,12 +251,20 @@ public class IconPackManager {
                 missing.add(resId);
                 return null;
             }
-            IconPack pack = iconOwnerMap.get(name);
+            // For half-checks, use the complete checkmark so that both ticks of the read double checkmark
+            // have full left/right wings, identical dot pitch, and symmetrical alignment (no amputated mutant).
+            String lookupName = name;
+            if ("msg_halfcheck".equals(name) || "msg_halfcheck_s".equals(name)) {
+                lookupName = "msg_check_s";
+            } else if ("list_halfcheck".equals(name)) {
+                lookupName = "list_check";
+            }
+            IconPack pack = iconOwnerMap.get(lookupName);
             if (pack == null) {
                 missing.add(resId);
                 return null;
             }
-            String relative = pack.getIcons().get(name);
+            String relative = pack.getIcons().get(lookupName);
             if (relative == null) {
                 missing.add(resId);
                 return null;
@@ -291,7 +299,13 @@ public class IconPackManager {
             if (name == null) {
                 return null;
             }
-            String relative = pack.getIcons().get(name);
+            String lookupName = name;
+            if ("msg_halfcheck".equals(name) || "msg_halfcheck_s".equals(name)) {
+                lookupName = "msg_check_s";
+            } else if ("list_halfcheck".equals(name)) {
+                lookupName = "list_check";
+            }
+            String relative = pack.getIcons().get(lookupName);
             if (relative == null) {
                 return null;
             }
@@ -388,6 +402,7 @@ public class IconPackManager {
                 return null;
             }
 
+            int targetDensity = density != 0 ? density : (resources != null ? resources.getDisplayMetrics().densityDpi : ApplicationLoader.applicationContext.getResources().getDisplayMetrics().densityDpi);
             String resName = getResourceName(resources, originalResId);
             boolean isCheck = resName != null && (resName.contains("check") || resName.contains("halfcheck"));
             if (isCheck) {
@@ -404,19 +419,19 @@ public class IconPackManager {
                 Canvas canvas = new Canvas(result);
                 canvas.drawBitmap(scaledCheck, (width - targetW) / 2f, (height - targetH) / 2f, null);
                 scaledCheck.recycle();
-                result.setDensity(density);
+                result.setDensity(targetDensity);
                 return result;
             }
 
             if (decoded.getWidth() == width && decoded.getHeight() == height) {
-                decoded.setDensity(density);
+                decoded.setDensity(targetDensity);
                 return decoded;
             }
             Bitmap scaled = Bitmap.createScaledBitmap(decoded, width, height, true);
             if (scaled != decoded) {
                 decoded.recycle();
             }
-            scaled.setDensity(density);
+            scaled.setDensity(targetDensity);
             return scaled;
         } catch (OutOfMemoryError e) {
             FileLog.e("openExtera: out of memory loading icon " + path);

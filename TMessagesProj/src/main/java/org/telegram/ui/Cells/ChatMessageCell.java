@@ -19565,7 +19565,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     nameWidth += topicButton.width + dp(8);
                 }
                 if (currentNameStatus != null && !viaBot) {
-                    nameWidth += dp(4 + 12 + 4);
+                    if (currentNameStatus instanceof Drawable) {
+                        nameWidth += dp(4) + ((Drawable) currentNameStatus).getIntrinsicWidth();
+                    } else {
+                        nameWidth += dp(4 + 12 + 4);
+                    }
                 }
                 if (currentNameBotVerificationId != 0) {
                     nameWidth += dp(4 + 12 + 4);
@@ -21940,11 +21944,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentNameEmojiStatusDrawable.draw(canvas);
             }
             if (currentNameStatusDrawable != null) {
+                int statusWidth = (currentNameStatus instanceof Drawable) ? ((Drawable) currentNameStatus).getIntrinsicWidth() : dp(20);
+                int statusHeight = (currentNameStatus instanceof Drawable) ? ((Drawable) currentNameStatus).getIntrinsicHeight() : dp(20);
+                int statusLeft = (int) (Math.abs(nx) + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(2));
+                int statusTop = (int) (ny + nameLayout.getHeight() / 2 - statusHeight / 2);
                 currentNameStatusDrawable.setBounds(
-                    (int) (Math.abs(nx) + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(2)),
-                    (int) (ny + nameLayout.getHeight() / 2 - dp(10)),
-                    (int) (Math.abs(nx) + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(22)),
-                    (int) (ny + nameLayout.getHeight() / 2 + dp(10))
+                    statusLeft,
+                    statusTop,
+                    statusLeft + statusWidth,
+                    statusTop + statusHeight
                 );
                 currentNameStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 115));
                 currentNameStatusDrawable.draw(canvas);
@@ -22942,10 +22950,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     //star has smaller size than other emoji
                     float starVerticalOffset = isStarDrawable ? 1.5f : 0f;
                     float starHorizontalOffset = isStarDrawable ? -5 : 0;
+                    int selectorWidth = (currentNameStatus instanceof Drawable) ? (((Drawable) currentNameStatus).getIntrinsicWidth() + dp(4)) : (int) dp(4 + 12 + 4 + 4 + starHorizontalOffset);
                     nameStatusSelector.setBounds(
                         (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth)),
                         (int) (ny - dp(1.33f + 2 - starVerticalOffset)),
-                        (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(4 + 12 + 4 + 4 + starHorizontalOffset)),
+                        (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + selectorWidth),
                         (int) (ny + nameLayout.getHeight() + dp(1.33f + 2 - starVerticalOffset))
                     );
                     nameStatusSelector.setAlpha((int) (0xFF * nameAlpha));

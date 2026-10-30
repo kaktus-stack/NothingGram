@@ -435,7 +435,7 @@ public class NothingDeviceManager {
             } else if (BADGE_ARTIST.equalsIgnoreCase(badgeType)) {
                 resId = R.drawable.ic_status_badge_artist;
             } else if (BADGE_APP.equalsIgnoreCase(badgeType)) {
-                resId = R.drawable.ic_status_badge_app;
+                resId = R.mipmap.ic_launcher_nothing_round;
             }
             if (resId == 0 || ApplicationLoader.applicationContext == null) return null;
             Drawable d = ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
@@ -492,7 +492,7 @@ public class NothingDeviceManager {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            if (delegate != null) delegate.setColorFilter(colorFilter);
+            // Keep original badge brand colors: do not tint with author/sender name color filters
         }
 
         @Override
@@ -561,8 +561,7 @@ public class NothingDeviceManager {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            if (badge1 != null) badge1.setColorFilter(colorFilter);
-            if (badge2 != null) badge2.setColorFilter(colorFilter);
+            // Keep original badge brand colors: do not tint with author/sender name color filters
         }
 
         @Override

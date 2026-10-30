@@ -74,9 +74,14 @@ public class NothingDeviceBottomSheet {
         titleView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, fragment.getResourceProvider()));
         container.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
-        // Subtitle: "Подтверждено через NothingGram"
+        // Subtitle: "[Статус • ]Подтверждено через NothingGram"
         TextView subtitleView = new TextView(context);
-        subtitleView.setText(getString(R.string.NothingDeviceSheetSubtitle));
+        String statusTitle = (userId > 0) ? dm.getStatusBadgeTitleForUser(userId) : (isSelf ? dm.getStatusBadgeTitleForUser(myUserId) : null);
+        if (!TextUtils.isEmpty(statusTitle)) {
+            subtitleView.setText(statusTitle + " • " + getString(R.string.NothingDeviceSheetSubtitle));
+        } else {
+            subtitleView.setText(getString(R.string.NothingDeviceSheetSubtitle));
+        }
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         subtitleView.setGravity(Gravity.CENTER);
         subtitleView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, fragment.getResourceProvider()));
