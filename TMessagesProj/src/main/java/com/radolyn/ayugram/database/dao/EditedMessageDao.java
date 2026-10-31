@@ -44,4 +44,10 @@ public interface EditedMessageDao {
 
     @Insert
     void insert(EditedMessage revision);
+
+    @Query("DELETE FROM editedmessage WHERE entityCreateDate < :cutoff")
+    void deleteOlderThan(int cutoff);
+
+    @Query("SELECT mediaPath FROM editedmessage WHERE entityCreateDate < :cutoff AND mediaPath IS NOT NULL AND mediaPath != ''")
+    List<String> getMediaPathsOlderThan(int cutoff);
 }

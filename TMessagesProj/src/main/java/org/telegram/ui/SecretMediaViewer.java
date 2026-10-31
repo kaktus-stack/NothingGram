@@ -84,6 +84,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
@@ -91,12 +92,14 @@ import org.telegram.messenger.utils.WindowVisibilityManager;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextSelectionHelper;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.AnimationProperties;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PlayPauseDrawable;
@@ -872,11 +875,15 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitleRightMargin(dp(70));
         containerView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        ActionBarMenu menu = actionBar.createMenu();
+        menu.addItem(10, R.drawable.msg_download);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
                     closePhoto(true, false);
+                } else if (id == 10) {
+                    saveCurrentMediaToGallery();
                 }
             }
         });
@@ -1734,6 +1741,55 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
 
     public void setOnClose(Runnable onClose) {
         this.onClose = onClose;
+    }
+
+    private void saveCurrentMediaToGallery() {
+        if (currentMessageObject == null || parentActivity == null) return;
+        try {
+            File file = null;
+            int type = isVideo ? 1 : 0;
+            String mime = isVideo ? "video/mp4" : "image/jpeg";
+            if (isVideo) {
+                if (!TextUtils.isEmpty(currentMessageObject.messageOwner.attachPath)) {
+                    file = new File(currentMessageObject.messageOwner.attachPath);
+                }
+                if (file == null || !file.exists()) {
+                    File orig = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
+                    File enc = orig != null ? new File(orig.getAbsolutePath() + ".enc") : null;
+                    if (enc != null && enc.exists()) {
+                        file = AyuMessageUtils.decryptAndSaveMedia(orig.getName(), enc, currentMessageObject);
+                    } else {
+                        file = orig;
+                    }
+                }
+            } else {
+                TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(currentMessageObject.photoThumbs, AndroidUtilities.getPhotoSize());
+                File photoFile = FileLoader.getInstance(currentAccount).getPathToAttach(sizeFull, true);
+                File enc = new File(photoFile.getAbsolutePath() + ".enc");
+                if (enc.exists()) {
+                    file = AyuMessageUtils.decryptAndSaveMedia(photoFile.getName(), enc, currentMessageObject);
+                } else {
+                    file = photoFile;
+                }
+            }
+            if (file == null || !file.exists()) {
+                String path = MessageHelper.getPathToMessage(currentMessageObject);
+                if (!TextUtils.isEmpty(path)) {
+                    file = new File(path);
+                }
+            }
+            if (file != null && file.exists()) {
+                MediaController.saveFile(file.getAbsolutePath(), parentActivity, type, file.getName(), mime);
+                BulletinFactory.of(containerView, null).createSimpleBulletin(
+                    R.drawable.msg_download,
+                    LocaleController.getString(isVideo ? "VideoSavedHint" : "PhotoSavedHint", isVideo ? R.string.VideoSavedHint : R.string.PhotoSavedHint)
+                ).show();
+            } else {
+                BulletinFactory.of(containerView, null).createSimpleBulletin(R.drawable.msg_block, "Медиа не найдено на диске").show();
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     public void destroyPhotoViewer() {

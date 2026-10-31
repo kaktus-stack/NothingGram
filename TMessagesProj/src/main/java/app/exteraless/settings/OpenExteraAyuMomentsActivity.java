@@ -38,6 +38,7 @@ import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -46,6 +47,7 @@ import app.exteraless.drawer.MainMenuItem;
 import app.exteraless.drawer.MainMenuLayout;
 import app.exteraless.pillstack.PillStackConfig;
 import app.exteraless.pillstack.PillType;
+import org.telegram.nothing.security.NothingSecurityConfig;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.config.ConfigItem;
 import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
@@ -80,9 +82,16 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
     private int headerRow;
     private int ghostRow;
     private int askStoryRow;
+    private int allowScreenshotsRow;
+    private int saveDisappearingRow;
     private int ghostDividerRow;
     private int savingHeaderRow;
     private int savingDividerRow;
+    private int storageHeaderRow;
+    private int retentionRow;
+    private int storageLimitRow;
+    private int cleanStorageNowRow;
+    private int storageDividerRow;
     private int deletedHeaderRow;
     private int deletedDividerRow;
     private int otherHeaderRow;
@@ -137,6 +146,8 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
         headerRow = addRow("ayuHeader");
         ghostRow = addRow("ayuGhost");
         askStoryRow = addRow(NaConfig.INSTANCE.getAskBeforeOpeningStory().getKey());
+        allowScreenshotsRow = addRow("allowScreenshots");
+        saveDisappearingRow = addRow("saveDisappearing");
         ghostDividerRow = addRow();
 
         boolean saveDeleted = NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool();
@@ -192,6 +203,12 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
             deletedDividerRow = addRow();
         }
 
+        storageHeaderRow = addRow("ayuStorageHeader");
+        retentionRow = addRow("storageRetention");
+        storageLimitRow = addRow("storageLimit");
+        cleanStorageNowRow = addRow("cleanStorageNow");
+        storageDividerRow = addRow();
+
         otherHeaderRow = addRow("ayuOtherHeader");
         regexRow = addRow(NaConfig.INSTANCE.getRegexFiltersEnabled().getKey());
         forwardProtectedRow = addRow(NaConfig.INSTANCE.getForwardProtectedAsCopy().getKey());
@@ -241,6 +258,18 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
             presentFragment(new GhostModeActivity());
         } else if (position == askStoryRow) {
             toggleAyuConfig(view, NaConfig.INSTANCE.getAskBeforeOpeningStory(), false);
+        } else if (position == allowScreenshotsRow) {
+            boolean newVal = !NothingSecurityConfig.isAllowScreenshotsEverywhere();
+            NothingSecurityConfig.setAllowScreenshotsEverywhere(newVal);
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(newVal);
+            }
+        } else if (position == saveDisappearingRow) {
+            boolean newVal = !NothingSecurityConfig.isSaveDisappearingMedia();
+            NothingSecurityConfig.setSaveDisappearingMedia(newVal);
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(newVal);
+            }
         } else if (position == regexRow) {
             // Как в эталоне: тап по тексту ведёт в список фильтров, тап по переключателю — включает.
             boolean onSwitch = LocaleController.isRTL
@@ -298,6 +327,26 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
             showDeletedMarkDialog();
         } else if (position == deletedMarkColorRow) {
             showDeletedMarkColorPicker();
+        } else if (position == retentionRow) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Срок хранения сообщений");
+            builder.setItems(NothingSecurityConfig.RETENTION_TITLES, (dialog, which) -> {
+                NothingSecurityConfig.setRetentionDays(NothingSecurityConfig.RETENTION_DAYS_VALUES[which]);
+                listAdapter.notifyItemChanged(retentionRow, PARTIAL);
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        } else if (position == storageLimitRow) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle("Лимит кэша сохраненных медиа");
+            builder.setItems(NothingSecurityConfig.STORAGE_LIMIT_TITLES, (dialog, which) -> {
+                NothingSecurityConfig.setStorageLimitMb(NothingSecurityConfig.STORAGE_LIMIT_VALUES[which]);
+                listAdapter.notifyItemChanged(storageLimitRow, PARTIAL);
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            showDialog(builder.create());
+        } else if (position == cleanStorageNowRow) {
+            showCleanAttachmentsDialog();
         } else if (position == forwardProtectedRow) {
             toggleAyuConfig(view, NaConfig.INSTANCE.getForwardProtectedAsCopy(), false);
         } else if (position == exportDbRow) {
@@ -573,6 +622,32 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                 : String.format(Locale.US, "#%08X", color);
     }
 
+    private void showCleanAttachmentsDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Очистка кэша медиа")
+                .setMessage("Удалить все сохраненные медиафайлы (" + (AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 Б") + ")? Сама история сообщений останется.")
+                .setPositiveButton("Очистить", (dialog, which) -> {
+                    Utilities.globalQueue.postRunnable(() -> {
+                        File dir = AyuMessagesController.attachmentsPath;
+                        if (dir.exists()) {
+                            File[] files = dir.listFiles();
+                            if (files != null) {
+                                for (File f : files) {
+                                    if (!f.getName().equals(".nomedia")) f.delete();
+                                }
+                            }
+                        }
+                        AyuData.loadSizes(this::refreshAyuDataSize);
+                    });
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, "Кэш медиа очищен").show();
+                })
+                .setNegativeButton(getString(R.string.Cancel), (d, w) -> d.dismiss())
+                .makeRed(AlertDialog.BUTTON_POSITIVE)
+                .show();
+    }
+
     private void showClearAyuDatabaseDialog() {
         Context context = getParentActivity();
         if (context == null) {
@@ -697,6 +772,8 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                         cell.setText(getString(R.string.OEAyuDeletedHeader));
                     } else if (position == otherHeaderRow) {
                         cell.setText(getString(R.string.OEAyuOtherHeader));
+                    } else if (position == storageHeaderRow) {
+                        cell.setText("ХРАНИЛИЩЕ И ОЧИСТКА");
                     } else if (position == dangerHeaderRow) {
                         cell.setText(getString(R.string.OEAyuDangerHeader));
                     }
@@ -711,6 +788,10 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                                 getString(R.string.AskBeforeOpeningStory),
                                 getString(R.string.AskBeforeOpeningStoryInfo),
                                 NaConfig.INSTANCE.getAskBeforeOpeningStory().Bool(), true, false);
+                    } else if (position == allowScreenshotsRow) {
+                        cell.setTextAndCheck("Разрешить скриншоты везде", NothingSecurityConfig.isAllowScreenshotsEverywhere(), true);
+                    } else if (position == saveDisappearingRow) {
+                        cell.setTextAndCheck("Сохранять исчезающие фото и видео", NothingSecurityConfig.isSaveDisappearingMedia(), false);
                     } else if (position == regexRow) {
                         cell.setTextAndValueAndCheck(
                                 getString(NaConfig.INSTANCE.getRegexFiltersEnabled().getKey()),
@@ -792,6 +873,31 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                         cell.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
                         cell.setTextAndValue(getString(NaConfig.INSTANCE.getDeletedMarkColor().getKey()),
                                 getDeletedMarkColorValue(), false);
+                    } else if (position == retentionRow) {
+                        int curDays = NothingSecurityConfig.getRetentionDays();
+                        String title = "Бессрочно";
+                        for (int i = 0; i < NothingSecurityConfig.RETENTION_DAYS_VALUES.length; i++) {
+                            if (NothingSecurityConfig.RETENTION_DAYS_VALUES[i] == curDays) {
+                                title = NothingSecurityConfig.RETENTION_TITLES[i];
+                                break;
+                            }
+                        }
+                        cell.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+                        cell.setTextAndValue("Срок хранения сообщений", title, true);
+                    } else if (position == storageLimitRow) {
+                        int curMb = NothingSecurityConfig.getStorageLimitMb();
+                        String title = "Без ограничений";
+                        for (int i = 0; i < NothingSecurityConfig.STORAGE_LIMIT_VALUES.length; i++) {
+                            if (NothingSecurityConfig.STORAGE_LIMIT_VALUES[i] == curMb) {
+                                title = NothingSecurityConfig.STORAGE_LIMIT_TITLES[i];
+                                break;
+                            }
+                        }
+                        cell.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+                        cell.setTextAndValue("Лимит кэша медиа", title, true);
+                    } else if (position == cleanStorageNowRow) {
+                        cell.setTextColor(getThemedColor(Theme.key_text_RedRegular));
+                        cell.setTextAndValue("Очистить кэш медиа", AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 Б", false);
                     } else if (position == clearDbRow) {
                         cell.setTextColor(getThemedColor(Theme.key_text_RedRegular));
                         cell.setTextAndValue(getString(R.string.ClearMessageDatabase),
@@ -814,10 +920,10 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
         @Override
         public int getItemViewType(int position) {
             if (position == headerRow || position == savingHeaderRow || position == deletedHeaderRow
-                    || position == otherHeaderRow || position == dangerHeaderRow) {
+                    || position == storageHeaderRow || position == otherHeaderRow || position == dangerHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == ghostDividerRow || position == savingDividerRow
-                    || position == deletedDividerRow || position == otherDividerRow) {
+                    || position == deletedDividerRow || position == storageDividerRow || position == otherDividerRow) {
                 return TYPE_SHADOW;
             } else if (position == dividerRow) {
                 return TYPE_INFO_PRIVACY;
@@ -825,7 +931,8 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                     || position == exportDbRow || position == importDbRow) {
                 return TYPE_TEXT;
             } else if (position == deletedExceptionsModeRow || position == editedExceptionsModeRow
-                    || position == deletedMarkRow || position == deletedMarkColorRow || position == clearDbRow) {
+                    || position == deletedMarkRow || position == deletedMarkColorRow || position == clearDbRow
+                    || position == retentionRow || position == storageLimitRow || position == cleanStorageNowRow) {
                 return TYPE_SETTINGS;
             } else if (position == saveMediaRow) {
                 return TYPE_EXPANDABLE_SWITCH;

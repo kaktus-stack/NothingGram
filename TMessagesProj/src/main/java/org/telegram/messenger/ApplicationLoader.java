@@ -369,6 +369,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             org.telegram.nothing.convenience.NothingAutoResponderController.getInstance().init();
             app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
             org.telegram.nothing.device.NothingDeviceManager.getInstance().registerSelf();
+            org.telegram.nothing.updates.NothingUpdateController.startPeriodicCheck();
 
             // Asynchronously initialize NothingGram plugins & Chaquopy runtime in background
             Utilities.globalQueue.postRunnable(() -> {

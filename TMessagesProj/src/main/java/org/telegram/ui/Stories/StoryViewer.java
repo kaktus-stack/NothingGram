@@ -2942,6 +2942,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void allowScreenshots(boolean allowScreenshots) {
+        if (org.telegram.nothing.security.NothingSecurityConfig.isAllowScreenshotsEverywhere()) {
+            allowScreenshots = true;
+        }
         /*if (BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }

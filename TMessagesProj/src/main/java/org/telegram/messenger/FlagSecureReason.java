@@ -73,6 +73,12 @@ public class FlagSecureReason {
             return;
         }
 
+        if (org.telegram.nothing.security.NothingSecurityConfig.isAllowScreenshotsEverywhere()) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            AndroidUtilities.logFlagSecure();
+            return;
+        }
+
         if (isSecuredNow(window)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             AndroidUtilities.logFlagSecure();

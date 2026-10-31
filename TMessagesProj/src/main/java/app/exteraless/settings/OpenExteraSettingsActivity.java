@@ -40,6 +40,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int visualsRow;
     private int technicalRow;
     private int convenienceRow;
+    private int ghostRow;
     private int aiRow;
     private int pluginsRow;
     private int generalRow = -1;
@@ -64,6 +65,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         visualsRow = addRow("visuals");
         technicalRow = addRow("technical");
         convenienceRow = addRow("convenience");
+        ghostRow = addRow("ghost");
         aiRow = addRow("ai");
         pluginsRow = addRow("plugins");
         if (SHOW_LEGACY_EXTERALESS_SETTINGS) {
@@ -195,6 +197,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new org.telegram.nothing.technical.NothingTechnicalActivity());
         } else if (position == convenienceRow) {
             presentFragment(new org.telegram.nothing.convenience.NothingConvenienceActivity());
+        } else if (position == ghostRow) {
+            presentFragment(new OpenExteraAyuMomentsActivity());
         } else if (position == aiRow) {
             presentFragment(new org.telegram.nothing.ai.NothingAiSettingsActivity());
         } else if (position == pluginsRow) {
@@ -224,7 +228,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             if (viewType == TYPE_ABOUT) {
                 AboutHeaderCell view = new AboutHeaderCell(mContext);
-                view.setOnLogoClickListener(v -> org.telegram.ui.Components.BulletinFactory.of(OpenExteraSettingsActivity.this).createSimpleBulletin(R.drawable.msg_settings_old, getString(R.string.YourVersionIsLatestNax)).show());
+                view.setOnLogoClickListener(v -> org.telegram.nothing.updates.NothingUpdateController.checkVersion(getParentActivity(), true));
                 // У экстеры шапка лежит на фоне окна, а не в карточке-секции.
                 view.setTag(RecyclerListView.TAG_NOT_SECTION);
                 view.setLayoutParams(new RecyclerView.LayoutParams(
@@ -264,6 +268,9 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                     } else if (position == convenienceRow) {
                         String autoResp = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Вкл." : "Выкл.";
                         cell.setTextAndValueAndIcon("Удобство", autoResp, R.drawable.deproko_baseline_send_24, true);
+                    } else if (position == ghostRow) {
+                        String ghostStatus = tw.nekomimi.nekogram.NekoConfig.isGhostModeActive() ? "Вкл." : "Выкл.";
+                        cell.setTextAndValueAndIcon("Призрак и сохранение", ghostStatus, R.drawable.ayu_ghost, true);
                     } else if (position == aiRow) {
                         int preset = xyz.nextalone.nagram.NaConfig.INSTANCE.getLlmProviderPreset().Int();
                         cell.setTextAndValueAndIcon(getString(R.string.NothingAiFeatures),

@@ -406,9 +406,15 @@ public class IconPackManager {
             String resName = getResourceName(resources, originalResId);
             boolean isCheck = resName != null && (resName.contains("check") || resName.contains("halfcheck"));
             if (isCheck) {
-                // Keep Nothing dot-matrix checkmarks 1:1 pixel-crisp without bilinear blur or artificial padding
-                decoded.setDensity(targetDensity);
-                return decoded;
+                // User requested: scale checkmarks by 1.4x
+                int targetW = Math.round(decoded.getWidth() * 1.4f);
+                int targetH = Math.round(decoded.getHeight() * 1.4f);
+                Bitmap scaled = Bitmap.createScaledBitmap(decoded, targetW, targetH, true);
+                if (scaled != decoded) {
+                    decoded.recycle();
+                }
+                scaled.setDensity(targetDensity);
+                return scaled;
             }
 
             if (decoded.getWidth() == width && decoded.getHeight() == height) {

@@ -1,0 +1,160 @@
+package org.telegram.nothing.security;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.radolyn.ayugram.database.AyuData;
+import com.radolyn.ayugram.messages.AyuMessagesController;
+
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.Utilities;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class NothingSecurityConfig {
+
+    private static final String PREFS_NAME = "nothing_security_prefs";
+    private static final String KEY_ALLOW_SCREENSHOTS = "allow_screenshots_everywhere";
+    private static final String KEY_SAVE_DISAPPEARING = "save_disappearing_media";
+    private static final String KEY_RETENTION_DAYS = "retention_days";
+    private static final String KEY_STORAGE_LIMIT_MB = "storage_limit_mb";
+
+    public static final String[] RETENTION_TITLES = new String[]{
+            "Бессрочно",
+            "3 дня",
+            "7 дней",
+            "1 месяц",
+            "3 месяца"
+    };
+
+    public static final int[] RETENTION_DAYS_VALUES = new int[]{
+            0,
+            3,
+            7,
+            30,
+            90
+    };
+
+    public static final String[] STORAGE_LIMIT_TITLES = new String[]{
+            "Без ограничений",
+            "500 МБ",
+            "1 ГБ",
+            "2 ГБ",
+            "5 ГБ"
+    };
+
+    public static final int[] STORAGE_LIMIT_VALUES = new int[]{
+            0,
+            500,
+            1024,
+            2048,
+            5120
+    };
+
+    private static SharedPreferences getPrefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static boolean isAllowScreenshotsEverywhere() {
+        return getPrefs().getBoolean(KEY_ALLOW_SCREENSHOTS, true);
+    }
+
+    public static void setAllowScreenshotsEverywhere(boolean allow) {
+        getPrefs().edit().putBoolean(KEY_ALLOW_SCREENSHOTS, allow).apply();
+    }
+
+    public static boolean isSaveDisappearingMedia() {
+        return getPrefs().getBoolean(KEY_SAVE_DISAPPEARING, true);
+    }
+
+    public static void setSaveDisappearingMedia(boolean save) {
+        getPrefs().edit().putBoolean(KEY_SAVE_DISAPPEARING, save).apply();
+    }
+
+    public static int getRetentionDays() {
+        return getPrefs().getInt(KEY_RETENTION_DAYS, 0); // 0 = unlimited / forever
+    }
+
+    public static void setRetentionDays(int days) {
+        getPrefs().edit().putInt(KEY_RETENTION_DAYS, days).apply();
+        enforceRetentionAndStorageLimits();
+    }
+
+    public static int getStorageLimitMb() {
+        return getPrefs().getInt(KEY_STORAGE_LIMIT_MB, 0); // 0 = unlimited
+    }
+
+    public static void setStorageLimitMb(int mb) {
+        getPrefs().edit().putInt(KEY_STORAGE_LIMIT_MB, mb).apply();
+        enforceRetentionAndStorageLimits();
+    }
+
+    public static void enforceRetentionAndStorageLimits() {
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                int retentionDays = getRetentionDays();
+                if (retentionDays > 0) {
+                    int cutoff = (int) (System.currentTimeMillis() / 1000) - retentionDays * 86400;
+                    if (AyuData.getDeletedMessageDao() != null) {
+                        List<String> oldMedia = AyuData.getDeletedMessageDao().getMediaPathsOlderThan(cutoff);
+                        if (oldMedia != null) {
+                            for (String path : oldMedia) {
+                                if (path != null && !path.isEmpty()) {
+                                    File f = new File(path);
+                                    if (f.exists()) f.delete();
+                                }
+                            }
+                        }
+                        AyuData.getDeletedMessageDao().deleteOlderThan(cutoff);
+                    }
+                    if (AyuData.getEditedMessageDao() != null) {
+                        List<String> oldMedia = AyuData.getEditedMessageDao().getMediaPathsOlderThan(cutoff);
+                        if (oldMedia != null) {
+                            for (String path : oldMedia) {
+                                if (path != null && !path.isEmpty()) {
+                                    File f = new File(path);
+                                    if (f.exists()) f.delete();
+                                }
+                            }
+                        }
+                        AyuData.getEditedMessageDao().deleteOlderThan(cutoff);
+                    }
+                }
+
+                int storageLimitMb = getStorageLimitMb();
+                if (storageLimitMb > 0) {
+                    long maxBytes = storageLimitMb * 1024L * 1024L;
+                    File dir = AyuMessagesController.attachmentsPath;
+                    if (dir.exists() && dir.isDirectory()) {
+                        File[] files = dir.listFiles();
+                        if (files != null && files.length > 0) {
+                            long totalSize = 0;
+                            for (File f : files) {
+                                totalSize += f.length();
+                            }
+                            if (totalSize > maxBytes) {
+                                Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+                                for (File f : files) {
+                                    if (f.getName().equals(".nomedia")) continue;
+                                    long fLen = f.length();
+                                    if (f.delete()) {
+                                        totalSize -= fLen;
+                                        if (totalSize <= maxBytes) {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                FileLog.e("Failed to enforce retention/storage limits", t);
+            }
+        });
+    }
+}

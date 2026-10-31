@@ -2398,10 +2398,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameWidth -= Theme.dialogs_halfCheckDrawable.getIntrinsicWidth() - dp(8);
                 if (!LocaleController.isRTL) {
                     halfCheckDrawLeft = timeLeft - timeLeftOffset - w;
-                    checkDrawLeft = halfCheckDrawLeft - dp(2.3f);
+                    checkDrawLeft = halfCheckDrawLeft - dp(3.2f);
                 } else {
                     checkDrawLeft = timeLeft + timeWidth + dp(5);
-                    halfCheckDrawLeft = checkDrawLeft + dp(2.3f);
+                    halfCheckDrawLeft = checkDrawLeft + dp(3.2f);
                     nameLeft += w + Theme.dialogs_halfCheckDrawable.getIntrinsicWidth() - dp(8);
                 }
             } else {
@@ -3204,7 +3204,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (moveCheck) {
                     canvas.restore();
                     canvas.save();
-                    canvas.translate(dp(2.3f) * (1f - alpha), 0);
+                    canvas.translate(dp(3.2f) * (1f - alpha), 0);
                 }
                 setDrawableBounds(Theme.dialogs_checkReadDrawable, checkDrawLeft, checkDrawTop);
                 Theme.dialogs_checkReadDrawable.draw(canvas);

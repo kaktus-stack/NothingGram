@@ -91,4 +91,10 @@ public interface DeletedMessageDao {
 
     @Query("UPDATE deletedmessage SET mediaPath = :newPath WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId AND (mediaPath IS NULL OR mediaPath = '')")
     void updateMediaPathIfEmpty(long userId, long dialogId, int messageId, String newPath);
+
+    @Query("DELETE FROM deletedmessage WHERE entityCreateDate < :cutoff")
+    void deleteOlderThan(int cutoff);
+
+    @Query("SELECT mediaPath FROM deletedmessage WHERE entityCreateDate < :cutoff AND mediaPath IS NOT NULL AND mediaPath != ''")
+    List<String> getMediaPathsOlderThan(int cutoff);
 }
