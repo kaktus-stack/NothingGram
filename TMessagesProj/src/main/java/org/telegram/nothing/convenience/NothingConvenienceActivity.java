@@ -101,13 +101,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Toggle
         autoResponderToggle = new TextCheckCell(context);
         autoResponderToggle.setBackgroundColor(0x00000000);
-        autoResponderToggle.setTextAndValueAndCheck(
-                "Включить автоответчик",
-                "Автоматические ответы на входящие сообщения",
-                NothingConvenienceConfig.isAutoResponderEnabled(),
-                true,
-                true
-        );
+        autoResponderToggle.setTextAndCheck("Включить автоответчик", NothingConvenienceConfig.isAutoResponderEnabled(), true);
         autoResponderToggle.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isAutoResponderEnabled();
             NothingConvenienceConfig.setAutoResponderEnabled(newVal);
@@ -144,21 +138,23 @@ public class NothingConvenienceActivity extends BaseFragment {
         triggerCard.setOrientation(LinearLayout.VERTICAL);
         triggerCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
 
+        int currentTrigger = NothingConvenienceConfig.getTriggerCondition();
         TextView pillHeader = new TextView(context);
-        pillHeader.setText("Когда отправлять ответ");
-        pillHeader.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        pillHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        pillHeader.setText("КОГДА ОТПРАВЛЯТЬ: " + NothingConvenienceConfig.TRIGGER_TITLES[currentTrigger].toUpperCase(java.util.Locale.ROOT));
+        pillHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        pillHeader.setTypeface(NothingTheme.getNdotFont());
+        pillHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         pillHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
         triggerCard.addView(pillHeader);
 
         // Segmented pill selector: Не в сети, Всегда, Собеседник оффлайн
-        int currentTrigger = NothingConvenienceConfig.getTriggerCondition();
         View pillSelector = createSegmentedPillSelector(
                 context,
                 NothingConvenienceConfig.TRIGGER_TITLES,
                 currentTrigger,
                 index -> {
                     NothingConvenienceConfig.setTriggerCondition(index);
+                    pillHeader.setText("КОГДА ОТПРАВЛЯТЬ: " + NothingConvenienceConfig.TRIGGER_TITLES[index].toUpperCase(java.util.Locale.ROOT));
                     if (triggerDescView != null) {
                         triggerDescView.setText(NothingConvenienceConfig.TRIGGER_DESCRIPTIONS[index]);
                     }
@@ -176,13 +172,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Reply as quote toggle
         replyAsQuoteCell = new TextCheckCell(context);
         replyAsQuoteCell.setBackgroundColor(0x00000000);
-        replyAsQuoteCell.setTextAndValueAndCheck(
-                "Отвечать цитатой",
-                "Цитировать входящее сообщение в ответе",
-                NothingConvenienceConfig.isReplyAsQuote(),
-                false,
-                true
-        );
+        replyAsQuoteCell.setTextAndCheck("Отвечать цитатой", NothingConvenienceConfig.isReplyAsQuote(), false);
         replyAsQuoteCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isReplyAsQuote();
             NothingConvenienceConfig.setReplyAsQuote(newVal);
@@ -236,13 +226,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Only private chats
         onlyPrivateCell = new TextCheckCell(context);
         onlyPrivateCell.setBackgroundColor(0x00000000);
-        onlyPrivateCell.setTextAndValueAndCheck(
-                "Только личные сообщения",
-                "Игнорировать группы и каналы",
-                NothingConvenienceConfig.isOnlyPrivateChats(),
-                true,
-                true
-        );
+        onlyPrivateCell.setTextAndCheck("Только личные сообщения", NothingConvenienceConfig.isOnlyPrivateChats(), true);
         onlyPrivateCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isOnlyPrivateChats();
             NothingConvenienceConfig.setOnlyPrivateChats(newVal);
@@ -253,13 +237,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Ignore bots
         ignoreBotsCell = new TextCheckCell(context);
         ignoreBotsCell.setBackgroundColor(0x00000000);
-        ignoreBotsCell.setTextAndValueAndCheck(
-                "Игнорировать ботов",
-                "Не отвечать ботам и сервисным чатам",
-                NothingConvenienceConfig.isIgnoreBots(),
-                true,
-                true
-        );
+        ignoreBotsCell.setTextAndCheck("Игнорировать ботов", NothingConvenienceConfig.isIgnoreBots(), true);
         ignoreBotsCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isIgnoreBots();
             NothingConvenienceConfig.setIgnoreBots(newVal);
@@ -270,13 +248,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Ignore muted
         ignoreMutedCell = new TextCheckCell(context);
         ignoreMutedCell.setBackgroundColor(0x00000000);
-        ignoreMutedCell.setTextAndValueAndCheck(
-                "Игнорировать чаты без звука",
-                "Не отправлять ответ в заглушенные диалоги",
-                NothingConvenienceConfig.isIgnoreMuted(),
-                false,
-                true
-        );
+        ignoreMutedCell.setTextAndCheck("Игнорировать чаты без звука", NothingConvenienceConfig.isIgnoreMuted(), false);
         ignoreMutedCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isIgnoreMuted();
             NothingConvenienceConfig.setIgnoreMuted(newVal);
@@ -321,13 +293,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Whitelist only toggle
         whitelistOnlyCell = new TextCheckCell(context);
         whitelistOnlyCell.setBackgroundColor(0x00000000);
-        whitelistOnlyCell.setTextAndValueAndCheck(
-                "Отвечать ТОЛЬКО белому списку",
-                "Игнорировать всех, кого нет в списке",
-                NothingConvenienceConfig.isWhitelistOnly(),
-                true,
-                true
-        );
+        whitelistOnlyCell.setTextAndCheck("Отвечать только белому списку", NothingConvenienceConfig.isWhitelistOnly(), true);
         whitelistOnlyCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isWhitelistOnly();
             NothingConvenienceConfig.setWhitelistOnly(newVal);

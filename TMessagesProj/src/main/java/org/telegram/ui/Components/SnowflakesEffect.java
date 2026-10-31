@@ -142,23 +142,9 @@ public class SnowflakesEffect {
         if (forcedColor != 0) {
             targetColor = forcedColor;
         } else {
-            switch (particleStyle) {
-                case 0: // Dots
-                    targetColor = 0xFFFFFFFF;
-                    break;
-                case 1: // Sparks
-                    targetColor = 0xFFFFAB40;
-                    break;
-                case 3: // Sakura
-                    targetColor = 0xFFFFB7C5;
-                    break;
-                case 4: // Stars
-                    targetColor = 0xFFE0F2FE;
-                    break;
-                case 2: // Snow
-                default:
-                    targetColor = Theme.getColor(colorKey) & 0xffe6e6e6;
-                    break;
+            targetColor = Theme.getColor(colorKey) & 0xffe6e6e6;
+            if (targetColor == 0) {
+                targetColor = 0xFFFFFFFF;
             }
         }
         if (this.color != targetColor) {
@@ -303,76 +289,30 @@ public class SnowflakesEffect {
         final float x = dp(TEXTURE_SIZE_DP / 2f);
         final float y = dp(TEXTURE_SIZE_DP / 2f);
 
-        switch (particleStyle) {
-            case 0: { // DOTS (Матрица / Точки Nothing)
-                bitmapCanvas.drawCircle(x, y, dp(1.8f), fillPaint);
-                strokePaint.setStrokeWidth(dp(0.6f));
-                bitmapCanvas.drawCircle(x, y, dp(3.8f), strokePaint);
-                break;
-            }
-            case 1: { // SPARKS (Искры / Огоньки)
-                android.graphics.Path spark = new android.graphics.Path();
-                float r = dp(4.2f);
-                spark.moveTo(x, y - r);
-                spark.quadTo(x + dp(0.6f), y - dp(0.6f), x + r, y);
-                spark.quadTo(x + dp(0.6f), y + dp(0.6f), x, y + r);
-                spark.quadTo(x - dp(0.6f), y + dp(0.6f), x - r, y);
-                spark.quadTo(x - dp(0.6f), y - dp(0.6f), x, y - r);
-                spark.close();
-                bitmapCanvas.drawPath(spark, fillPaint);
-                bitmapCanvas.drawCircle(x, y, dp(1.2f), fillPaint);
-                break;
-            }
-            case 3: { // SAKURA (Лепестки сакуры)
-                android.graphics.Path petal = new android.graphics.Path();
-                petal.moveTo(x, y - dp(4.0f));
-                petal.cubicTo(x + dp(3.2f), y - dp(2.5f), x + dp(2.8f), y + dp(2.2f), x, y + dp(4.0f));
-                petal.cubicTo(x - dp(2.8f), y + dp(2.2f), x - dp(3.2f), y - dp(2.5f), x, y - dp(4.0f));
-                petal.close();
-                bitmapCanvas.drawPath(petal, fillPaint);
-                break;
-            }
-            case 4: { // STARS (Звёзды)
-                android.graphics.Path star = new android.graphics.Path();
-                float sr = dp(4.4f);
-                star.moveTo(x, y - sr);
-                star.quadTo(x, y, x + sr, y);
-                star.quadTo(x, y, x, y + sr);
-                star.quadTo(x, y, x - sr, y);
-                star.quadTo(x, y, x - sr, y);
-                star.close();
-                bitmapCanvas.drawPath(star, fillPaint);
-                bitmapCanvas.drawCircle(x, y, dp(1.0f), fillPaint);
-                break;
-            }
-            case 2: // SNOW (Снежинки)
-            default: {
-                final float px = dpf2(2.0f) * 2;
-                final float px1 = -dpf2(0.57f) * 2;
-                final float py1 = dpf2(1.55f) * 2;
-                final float angleDiff = (float) (Math.PI / 180 * 60);
+        // Snowflakes (Снежинки) - clean, crisp, beautiful
+        final float px = dpf2(2.0f) * 2;
+        final float px1 = -dpf2(0.57f) * 2;
+        final float py1 = dpf2(1.55f) * 2;
+        final float angleDiff = (float) (Math.PI / 180 * 60);
 
-                float angle = (float) -Math.PI / 2;
-                for (int a = 0; a < 6; a++) {
-                    float x1 = (float) Math.cos(angle) * px;
-                    float y1 = (float) Math.sin(angle) * px;
-                    float cx = x1 * 0.66f;
-                    float cy = y1 * 0.66f;
-                    bitmapCanvas.drawLine(x, y, x + x1, y + y1, strokePaint);
+        float angle = (float) -Math.PI / 2;
+        for (int a = 0; a < 6; a++) {
+            float x1 = (float) Math.cos(angle) * px;
+            float y1 = (float) Math.sin(angle) * px;
+            float cx = x1 * 0.66f;
+            float cy = y1 * 0.66f;
+            bitmapCanvas.drawLine(x, y, x + x1, y + y1, strokePaint);
 
-                    float angle2 = (float) (angle - Math.PI / 2);
-                    x1 = (float) (Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
-                    y1 = (float) (Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
-                    bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
+            float angle2 = (float) (angle - Math.PI / 2);
+            x1 = (float) (Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
+            y1 = (float) (Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
+            bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
 
-                    x1 = (float) (-Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
-                    y1 = (float) (-Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
-                    bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
+            x1 = (float) (-Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
+            y1 = (float) (-Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
+            bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
 
-                    angle += angleDiff;
-                }
-                break;
-            }
+            angle += angleDiff;
         }
 
         if (useFull) {

@@ -255,12 +255,14 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                 ),
                                 R.drawable.deproko_baseline_lamp_filled_24, true);
                     } else if (position == visualsRow) {
-                        String snowInfo = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled() ? "Снег вкл." : "Снег выкл.";
+                        String snowInfo = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled() ? "Снегопад вкл." : "Выкл.";
                         cell.setTextAndValueAndIcon("Визуалы", snowInfo, R.drawable.msg_theme, true);
                     } else if (position == technicalRow) {
-                        cell.setTextAndValueAndIcon("Технические", "Сеть, секунды, навигация", R.drawable.msg_settings_old, true);
+                        int dl = app.exteraless.general.GeneralConfig.INSTANCE.downloadSpeedBoost();
+                        String dlStr = dl == 2 ? "Ультра" : (dl == 1 ? "Быстро" : "Стандарт");
+                        cell.setTextAndValueAndIcon("Технические", dlStr, R.drawable.msg_settings_old, true);
                     } else if (position == convenienceRow) {
-                        String autoResp = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Автоответчик вкл." : "Автоответчик выкл.";
+                        String autoResp = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Вкл." : "Выкл.";
                         cell.setTextAndValueAndIcon("Удобство", autoResp, R.drawable.deproko_baseline_send_24, true);
                     } else if (position == aiRow) {
                         int preset = xyz.nextalone.nagram.NaConfig.INSTANCE.getLlmProviderPreset().Int();

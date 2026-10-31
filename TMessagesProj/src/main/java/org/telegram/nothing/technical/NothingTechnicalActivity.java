@@ -26,6 +26,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.MainTabsLayout;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import xyz.nextalone.nagram.NaConfig;
@@ -147,7 +148,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Disable Number Rounding
         numberRoundingCell = new TextCheckCell(context);
         numberRoundingCell.setBackgroundColor(0x00000000);
-        numberRoundingCell.setTextAndValueAndCheck("Не округлять числа", "1,23 тыс. → 1 234", NekoConfig.disableNumberRounding.Bool(), true, true);
+        numberRoundingCell.setTextAndCheck("Не округлять числа", NekoConfig.disableNumberRounding.Bool(), true);
         numberRoundingCell.setOnClickListener(v -> {
             boolean newVal = !NekoConfig.disableNumberRounding.Bool();
             NekoConfig.disableNumberRounding.setConfigBool(newVal);
@@ -186,7 +187,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Show Seconds
         secondsCell = new TextCheckCell(context);
         secondsCell.setBackgroundColor(0x00000000);
-        secondsCell.setTextAndValueAndCheck("Время с секундами", "12:34 → 12:34:56", NekoConfig.showSeconds.Bool(), false, false);
+        secondsCell.setTextAndCheck("Время с секундами", NekoConfig.showSeconds.Bool(), false);
         secondsCell.setOnClickListener(v -> {
             boolean newVal = !NekoConfig.showSeconds.Bool();
             NekoConfig.showSeconds.setConfigBool(newVal);
@@ -212,20 +213,23 @@ public class NothingTechnicalActivity extends BaseFragment {
         navCard.setOrientation(LinearLayout.VERTICAL);
         navCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
 
+        int currentSwipeMode = Math.max(0, Math.min(2, NothingTechnicalConfig.getSwipeBackMode()));
         TextView swipeHeader = new TextView(context);
-        swipeHeader.setText("СВАЙП «НАЗАД» (СЛЕВА НАПРАВО)");
+        swipeHeader.setText("СВАЙП «НАЗАД»: " + SWIPE_BACK_MODES[currentSwipeMode].toUpperCase(java.util.Locale.ROOT));
         swipeHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         swipeHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         swipeHeader.setTypeface(NothingTheme.getNdotFont());
         swipeHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
         navCard.addView(swipeHeader);
 
-        int currentSwipeMode = Math.max(0, Math.min(2, NothingTechnicalConfig.getSwipeBackMode()));
         navCard.addView(createSegmentedPillSelector(
                 context,
                 SWIPE_BACK_MODES,
                 currentSwipeMode,
-                index -> NothingTechnicalConfig.setSwipeBackMode(index)
+                index -> {
+                    NothingTechnicalConfig.setSwipeBackMode(index);
+                    swipeHeader.setText("СВАЙП «НАЗАД»: " + SWIPE_BACK_MODES[index].toUpperCase(java.util.Locale.ROOT));
+                }
         ));
 
         View divider = new View(context);
@@ -234,7 +238,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         navigationCell = new TextCell(context);
         navigationCell.setBackgroundColor(0x00000000);
-        navigationCell.setTextAndValueAndIcon("Навигация в приложении", "Нижняя панель, боковое меню", R.drawable.msg_newphone, true);
+        updateNavigationCell();
         navigationCell.setOnClickListener(v -> presentFragment(new OpenExteraAppNavigationActivity()));
         navCard.addView(navigationCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -273,7 +277,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         logViewerCell = new TextCell(context);
         logViewerCell.setBackgroundColor(0x00000000);
-        logViewerCell.setTextAndValueAndIcon("Журнал логов и крашей", "Просмотр, экспорт, сбои", R.drawable.msg_stats, false);
+        logViewerCell.setTextAndIcon("Журнал логов и крашей", R.drawable.msg_stats, false);
         logViewerCell.setOnClickListener(v -> presentFragment(new NothingLogsActivity()));
         logCard.addView(logViewerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -358,6 +362,26 @@ public class NothingTechnicalActivity extends BaseFragment {
             pill.setBackground(Theme.createRoundRectDrawable(r, 0xFF222222));
             tv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateNavigationCell();
+    }
+
+    private void updateNavigationCell() {
+        if (navigationCell == null) return;
+        int navMode = MainTabsLayout.getBottomNavigationMode();
+        String navText;
+        if (navMode == MainTabsLayout.BOTTOM_NAVIGATION_MODE_SHOW) {
+            navText = LocaleController.getString(R.string.OEBottomNavigationModeShow);
+        } else if (navMode == MainTabsLayout.BOTTOM_NAVIGATION_MODE_FLOATING) {
+            navText = LocaleController.getString(R.string.OEBottomNavigationModeFloating);
+        } else {
+            navText = LocaleController.getString(R.string.OEBottomNavigationModeHide);
+        }
+        navigationCell.setTextAndValueAndIcon("Навигация в приложении", navText, R.drawable.msg_newphone, true);
     }
 
     private TextView createSectionHeader(Context context, String text) {

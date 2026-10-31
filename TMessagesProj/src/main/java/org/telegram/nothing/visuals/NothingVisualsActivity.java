@@ -47,14 +47,6 @@ public class NothingVisualsActivity extends BaseFragment {
     private Runnable typingRunnable;
     private boolean typingActive = true;
 
-    private static final String[] CHAT_PARTICLE_STYLES = new String[]{
-            "⚫ Точки",
-            "✨ Искры",
-            "❄️ Снежинки",
-            "🌸 Сакура",
-            "⭐️ Звёзды"
-    };
-
     private static final String[] TEXT_PARTICLE_STYLES = new String[]{
             "⚫ Точки",
             "✨ Искры",
@@ -99,9 +91,9 @@ public class NothingVisualsActivity extends BaseFragment {
         int currentRadius = NothingVisualsConfig.getCornerRadius();
 
         // ==========================================
-        // 1. ЧАСТИЦЫ В ЧАТАХ (Falling Particles)
+        // 1. СНЕГОПАД В ЧАТАХ (Falling Snowflakes)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "ЧАСТИЦЫ В ЧАТАХ"));
+        contentLayout.addView(createSectionHeader(context, "СНЕГОПАД В ЧАТАХ"));
 
         snowCard = new LinearLayout(context);
         snowCard.setOrientation(LinearLayout.VERTICAL);
@@ -109,33 +101,17 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell snowMasterCell = new TextCheckCell(context);
         snowMasterCell.setBackgroundColor(0x00000000);
-        snowMasterCell.setTextAndValueAndCheck(
-                "Частицы на фоне чатов",
-                "Падение эффектов поверх темного фона",
-                NothingVisualsConfig.isSnowflakesEnabled(),
-                true,
-                true
-        );
+        snowMasterCell.setTextAndCheck("Снегопад в чатах", NothingVisualsConfig.isSnowflakesEnabled(), true);
         snowCard.addView(snowMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout snowOptionsContainer = new LinearLayout(context);
         snowOptionsContainer.setOrientation(LinearLayout.VERTICAL);
         snowOptionsContainer.setVisibility(NothingVisualsConfig.isSnowflakesEnabled() ? View.VISIBLE : View.GONE);
 
-        snowOptionsContainer.addView(createCardSubheader(context, "СТИЛЬ ПАДАЮЩИХ ЧАСТИЦ"));
-        snowOptionsContainer.addView(createSegmentedPillSelector(
-                context,
-                CHAT_PARTICLE_STYLES,
-                Math.max(0, Math.min(CHAT_PARTICLE_STYLES.length - 1, NothingVisualsConfig.getChatParticleStyle())),
-                index -> NothingVisualsConfig.setChatParticleStyle(index)
-        ));
-
-        snowOptionsContainer.addView(createCardDivider(context));
-
         // Particle count slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Количество частиц",
+                "Количество снежинок",
                 30, 300,
                 NothingVisualsConfig.getChatParticleCount(),
                 "шт",
@@ -146,7 +122,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle falling speed slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Скорость падения",
+                "Скорость снегопада",
                 0.5f, 2.5f,
                 NothingVisualsConfig.getChatParticleSpeed(),
                 "x",
@@ -157,7 +133,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle size slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Размер частиц",
+                "Размер снежинок",
                 0.5f, 2.0f,
                 NothingVisualsConfig.getChatParticleSize(),
                 "x",
@@ -176,7 +152,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(snowCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView snowDesc = new TextView(context);
-        snowDesc.setText("Выбирайте снежинки, огоньки, искры или матричные точки с аппаратным 120 FPS рендерингом.");
+        snowDesc.setText("Плавный монохромный снегопад с аппаратным 120 FPS рендерингом на фоне чатов.");
         snowDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         snowDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         snowDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -195,13 +171,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell textAnimMainCell = new TextCheckCell(context);
         textAnimMainCell.setBackgroundColor(0x00000000);
-        textAnimMainCell.setTextAndValueAndCheck(
-                "Анимация ввода текста",
-                "Кинетический вылет букв, блюр, частицы и курсор",
-                animCtrl.isEnabled(),
-                true,
-                true
-        );
+        textAnimMainCell.setTextAndCheck("Анимация ввода текста", animCtrl.isEnabled(), true);
         textAnimCard.addView(textAnimMainCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout animOptionsContainer = new LinearLayout(context);
@@ -384,12 +354,17 @@ public class NothingVisualsActivity extends BaseFragment {
         particleDetails.setOrientation(LinearLayout.VERTICAL);
         particleDetails.setVisibility(animCtrl.isParticlesEnabled() ? View.VISIBLE : View.GONE);
 
-        particleDetails.addView(createCardSubheader(context, "СТИЛЬ ЧАСТИЦ ВВОДА"));
+        final int curParticleStyle = Math.max(0, Math.min(TEXT_PARTICLE_STYLES.length - 1, animCtrl.getParticleStyle()));
+        final TextView particleSub = (TextView) createCardSubheader(context, "СТИЛЬ ЧАСТИЦ: " + TEXT_PARTICLE_STYLES[curParticleStyle]);
+        particleDetails.addView(particleSub);
         particleDetails.addView(createSegmentedPillSelector(
                 context,
                 TEXT_PARTICLE_STYLES,
-                Math.max(0, Math.min(TEXT_PARTICLE_STYLES.length - 1, animCtrl.getParticleStyle())),
-                index -> animCtrl.setParticleStyle(index)
+                curParticleStyle,
+                index -> {
+                    animCtrl.setParticleStyle(index);
+                    particleSub.setText("СТИЛЬ ЧАСТИЦ: " + TEXT_PARTICLE_STYLES[index]);
+                }
         ));
 
         particleDetails.addView(createSliderRow(
@@ -520,14 +495,16 @@ public class NothingVisualsActivity extends BaseFragment {
         fontCard.setOrientation(LinearLayout.VERTICAL);
         fontCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
 
-        fontCard.addView(createCardSubheader(context, "ОСНОВНОЙ ШРИФТ ИНТЕРФЕЙСА"));
-
         final String[] FONT_CHOICES = new String[]{
                 "NType 82 (Nothing OS)",
                 "Onest (Геометрический)",
                 "Geist (Vercel)",
                 "Системный"
         };
+
+        final int curFont = Math.max(0, Math.min(FONT_CHOICES.length - 1, NothingVisualsConfig.getFontChoice()));
+        final TextView fontSubheader = (TextView) createCardSubheader(context, "ВЫБРАН ШРИФТ: " + FONT_CHOICES[curFont]);
+        fontCard.addView(fontSubheader);
 
         final TextView fontPreviewText = new TextView(context);
         fontPreviewText.setText("NothingGram — 120 FPS\nЧистый минимализм, эстетика Nothing OS.");
@@ -539,9 +516,10 @@ public class NothingVisualsActivity extends BaseFragment {
         fontCard.addView(createSegmentedPillSelector(
                 context,
                 FONT_CHOICES,
-                Math.max(0, Math.min(FONT_CHOICES.length - 1, NothingVisualsConfig.getFontChoice())),
+                curFont,
                 index -> {
                     NothingVisualsConfig.setFontChoice(index);
+                    fontSubheader.setText("ВЫБРАН ШРИФТ: " + FONT_CHOICES[index]);
                     fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
                 }
         ));
