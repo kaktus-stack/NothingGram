@@ -19,6 +19,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.telegram.nothing.NothingLocale;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.tgnet.TLRPC;
@@ -63,7 +64,7 @@ public class NothingConvenienceActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle("[ NOTHING ] УДОБСТВО");
+        actionBar.setTitle(NothingLocale.tr("[ NOTHING ] CONVENIENCE", "[ NOTHING ] УДОБСТВО"));
         actionBar.setAllowOverlayTitle(true);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -92,7 +93,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // ==========================================
         // 1. АВТООТВЕТЧИК
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "АВТООТВЕТЧИК"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("AUTO-RESPONDER", "АВТООТВЕТЧИК")));
 
         LinearLayout mainCard = new LinearLayout(context);
         mainCard.setOrientation(LinearLayout.VERTICAL);
@@ -101,14 +102,14 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Toggle
         autoResponderToggle = new TextCheckCell(context);
         autoResponderToggle.setBackgroundColor(0x00000000);
-        autoResponderToggle.setTextAndCheck("Включить автоответчик", NothingConvenienceConfig.isAutoResponderEnabled(), true);
+        autoResponderToggle.setTextAndCheck(NothingLocale.tr("Enable auto-responder", "Включить автоответчик"), NothingConvenienceConfig.isAutoResponderEnabled(), true);
         autoResponderToggle.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isAutoResponderEnabled();
             NothingConvenienceConfig.setAutoResponderEnabled(newVal);
             autoResponderToggle.setChecked(newVal);
             BulletinFactory.of(this).createSimpleBulletin(
                     R.drawable.deproko_baseline_send_24,
-                    newVal ? "Автоответчик включен" : "Автоответчик выключен"
+                    NothingLocale.tr(newVal ? "Auto-responder enabled" : "Auto-responder disabled", newVal ? "Автоответчик включен" : "Автоответчик выключен")
             ).show();
         });
         mainCard.addView(autoResponderToggle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -123,7 +124,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         contentLayout.addView(mainCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView textDesc = new TextView(context);
-        textDesc.setText("В тексте ответа доступны переменные: {name} — имя собеседника, {time} — текущее время (19:30), {date} — текущая дата.");
+        textDesc.setText(NothingLocale.tr("Supported variables: {name} — sender name, {time} — current time (19:30), {date} — current date.", "В тексте ответа доступны переменные: {name} — имя собеседника, {time} — текущее время (19:30), {date} — текущая дата."));
         textDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         textDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         textDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -132,38 +133,40 @@ public class NothingConvenienceActivity extends BaseFragment {
         // ==========================================
         // 2. УСЛОВИЯ ОТВЕТА
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "УСЛОВИЯ ОТВЕТА"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("RESPONSE CONDITIONS", "УСЛОВИЯ ОТВЕТА")));
 
         LinearLayout triggerCard = new LinearLayout(context);
         triggerCard.setOrientation(LinearLayout.VERTICAL);
         triggerCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
 
         int currentTrigger = NothingConvenienceConfig.getTriggerCondition();
+        String[] triggerTitles = NothingConvenienceConfig.getTriggerTitles();
+        String[] triggerDescriptions = NothingConvenienceConfig.getTriggerDescriptions();
         TextView pillHeader = new TextView(context);
-        pillHeader.setText("КОГДА ОТПРАВЛЯТЬ: " + NothingConvenienceConfig.TRIGGER_TITLES[currentTrigger].toUpperCase(java.util.Locale.ROOT));
+        pillHeader.setText(NothingLocale.tr("WHEN TO SEND: ", "КОГДА ОТПРАВЛЯТЬ: ") + triggerTitles[currentTrigger].toUpperCase(java.util.Locale.ROOT));
         pillHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         pillHeader.setTypeface(NothingTheme.getNdotFont());
         pillHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         pillHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
         triggerCard.addView(pillHeader);
 
-        // Segmented pill selector: Не в сети, Всегда, Собеседник оффлайн
+        // Segmented pill selector
         View pillSelector = createSegmentedPillSelector(
                 context,
-                NothingConvenienceConfig.TRIGGER_TITLES,
+                triggerTitles,
                 currentTrigger,
                 index -> {
                     NothingConvenienceConfig.setTriggerCondition(index);
-                    pillHeader.setText("КОГДА ОТПРАВЛЯТЬ: " + NothingConvenienceConfig.TRIGGER_TITLES[index].toUpperCase(java.util.Locale.ROOT));
+                    pillHeader.setText(NothingLocale.tr("WHEN TO SEND: ", "КОГДА ОТПРАВЛЯТЬ: ") + triggerTitles[index].toUpperCase(java.util.Locale.ROOT));
                     if (triggerDescView != null) {
-                        triggerDescView.setText(NothingConvenienceConfig.TRIGGER_DESCRIPTIONS[index]);
+                        triggerDescView.setText(triggerDescriptions[index]);
                     }
                 }
         );
         triggerCard.addView(pillSelector);
 
         triggerDescView = new TextView(context);
-        triggerDescView.setText(NothingConvenienceConfig.TRIGGER_DESCRIPTIONS[currentTrigger]);
+        triggerDescView.setText(triggerDescriptions[currentTrigger]);
         triggerDescView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         triggerDescView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         triggerDescView.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), AndroidUtilities.dp(12));
@@ -172,7 +175,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Reply as quote toggle
         replyAsQuoteCell = new TextCheckCell(context);
         replyAsQuoteCell.setBackgroundColor(0x00000000);
-        replyAsQuoteCell.setTextAndCheck("Отвечать цитатой", NothingConvenienceConfig.isReplyAsQuote(), false);
+        replyAsQuoteCell.setTextAndCheck(NothingLocale.tr("Reply as quote", "Отвечать цитатой"), NothingConvenienceConfig.isReplyAsQuote(), false);
         replyAsQuoteCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isReplyAsQuote();
             NothingConvenienceConfig.setReplyAsQuote(newVal);
@@ -186,8 +189,8 @@ public class NothingConvenienceActivity extends BaseFragment {
         updateDelayCell();
         delayCell.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Задержка перед ответом");
-            builder.setItems(NothingConvenienceConfig.DELAY_TITLES, (dialog, which) -> {
+            builder.setTitle(NothingLocale.tr("Delay before reply", "Задержка перед ответом"));
+            builder.setItems(NothingConvenienceConfig.getDelayTitles(), (dialog, which) -> {
                 NothingConvenienceConfig.setDelaySeconds(NothingConvenienceConfig.DELAY_VALUES[which]);
                 updateDelayCell();
             });
@@ -201,7 +204,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // ==========================================
         // 3. КОМУ ОТВЕЧАТЬ
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "КОМУ ОТВЕЧАТЬ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("TARGET CHATS", "КОМУ ОТВЕЧАТЬ")));
 
         LinearLayout targetCard = new LinearLayout(context);
         targetCard.setOrientation(LinearLayout.VERTICAL);
@@ -213,8 +216,8 @@ public class NothingConvenienceActivity extends BaseFragment {
         updateTargetFilterCell();
         targetFilterCell.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Фильтр собеседников");
-            builder.setItems(NothingConvenienceConfig.TARGET_TITLES, (dialog, which) -> {
+            builder.setTitle(NothingLocale.tr("Target chats filter", "Фильтр собеседников"));
+            builder.setItems(NothingConvenienceConfig.getTargetTitles(), (dialog, which) -> {
                 NothingConvenienceConfig.setTargetFilter(which);
                 updateTargetFilterCell();
             });
@@ -226,7 +229,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Only private chats
         onlyPrivateCell = new TextCheckCell(context);
         onlyPrivateCell.setBackgroundColor(0x00000000);
-        onlyPrivateCell.setTextAndCheck("Только личные сообщения", NothingConvenienceConfig.isOnlyPrivateChats(), true);
+        onlyPrivateCell.setTextAndCheck(NothingLocale.tr("Only private chats", "Только личные сообщения"), NothingConvenienceConfig.isOnlyPrivateChats(), true);
         onlyPrivateCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isOnlyPrivateChats();
             NothingConvenienceConfig.setOnlyPrivateChats(newVal);
@@ -237,7 +240,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Ignore bots
         ignoreBotsCell = new TextCheckCell(context);
         ignoreBotsCell.setBackgroundColor(0x00000000);
-        ignoreBotsCell.setTextAndCheck("Игнорировать ботов", NothingConvenienceConfig.isIgnoreBots(), true);
+        ignoreBotsCell.setTextAndCheck(NothingLocale.tr("Ignore bots", "Игнорировать ботов"), NothingConvenienceConfig.isIgnoreBots(), true);
         ignoreBotsCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isIgnoreBots();
             NothingConvenienceConfig.setIgnoreBots(newVal);
@@ -248,7 +251,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Ignore muted
         ignoreMutedCell = new TextCheckCell(context);
         ignoreMutedCell.setBackgroundColor(0x00000000);
-        ignoreMutedCell.setTextAndCheck("Игнорировать чаты без звука", NothingConvenienceConfig.isIgnoreMuted(), false);
+        ignoreMutedCell.setTextAndCheck(NothingLocale.tr("Ignore muted chats", "Игнорировать чаты без звука"), NothingConvenienceConfig.isIgnoreMuted(), false);
         ignoreMutedCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isIgnoreMuted();
             NothingConvenienceConfig.setIgnoreMuted(newVal);
@@ -261,7 +264,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // ==========================================
         // 4. СПИСКИ И ЧАСТОТА
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "СПИСКИ И ЧАСТОТА"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("LISTS & FREQUENCY", "СПИСКИ И ЧАСТОТА")));
 
         LinearLayout listsCard = new LinearLayout(context);
         listsCard.setOrientation(LinearLayout.VERTICAL);
@@ -273,8 +276,8 @@ public class NothingConvenienceActivity extends BaseFragment {
         updateCooldownCell();
         cooldownCell.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Частота ответа (кулдаун)");
-            builder.setItems(NothingConvenienceConfig.COOLDOWN_TITLES, (dialog, which) -> {
+            builder.setTitle(NothingLocale.tr("Reply frequency (cooldown)", "Частота ответа (кулдаун)"));
+            builder.setItems(NothingConvenienceConfig.getCooldownTitles(), (dialog, which) -> {
                 NothingConvenienceConfig.setCooldownMode(which);
                 updateCooldownCell();
             });
@@ -293,7 +296,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         // Whitelist only toggle
         whitelistOnlyCell = new TextCheckCell(context);
         whitelistOnlyCell.setBackgroundColor(0x00000000);
-        whitelistOnlyCell.setTextAndCheck("Отвечать только белому списку", NothingConvenienceConfig.isWhitelistOnly(), true);
+        whitelistOnlyCell.setTextAndCheck(NothingLocale.tr("Reply only to whitelist", "Отвечать только белому списку"), NothingConvenienceConfig.isWhitelistOnly(), true);
         whitelistOnlyCell.setOnClickListener(v -> {
             boolean newVal = !NothingConvenienceConfig.isWhitelistOnly();
             NothingConvenienceConfig.setWhitelistOnly(newVal);
@@ -320,38 +323,38 @@ public class NothingConvenienceActivity extends BaseFragment {
         if (text.length() > 30) {
             text = text.substring(0, 30) + "...";
         }
-        replyTextCell.setTextAndValueAndIcon("Текст ответа", text, R.drawable.deproko_baseline_send_24, true);
+        replyTextCell.setTextAndValueAndIcon(NothingLocale.tr("Reply text", "Текст ответа"), text, R.drawable.deproko_baseline_send_24, true);
     }
 
     private void updateDelayCell() {
         int delay = NothingConvenienceConfig.getDelaySeconds();
-        String title = delay == 0 ? "Без задержки" : delay + " сек";
-        delayCell.setTextAndValue("Задержка перед ответом", title, true);
+        String title = delay == 0 ? NothingLocale.tr("No delay", "Без задержки") : delay + (NothingLocale.isRussian() ? " сек" : " sec");
+        delayCell.setTextAndValue(NothingLocale.tr("Delay before reply", "Задержка перед ответом"), title, true);
     }
 
     private void updateTargetFilterCell() {
         int filter = NothingConvenienceConfig.getTargetFilter();
-        targetFilterCell.setTextAndValue("Собеседники", NothingConvenienceConfig.TARGET_TITLES[filter], true);
+        targetFilterCell.setTextAndValue(NothingLocale.tr("Target chats", "Собеседники"), NothingConvenienceConfig.getTargetTitles()[filter], true);
     }
 
     private void updateCooldownCell() {
         int mode = NothingConvenienceConfig.getCooldownMode();
-        cooldownCell.setTextAndValue("Частота ответа", NothingConvenienceConfig.COOLDOWN_TITLES[mode], true);
+        cooldownCell.setTextAndValue(NothingLocale.tr("Reply frequency", "Частота ответа"), NothingConvenienceConfig.getCooldownTitles()[mode], true);
     }
 
     private void updateWhitelistCell() {
         int count = NothingConvenienceConfig.getWhitelist().size();
-        whitelistCell.setTextAndValue("Белый список", count == 0 ? "Пусто" : count + " польз.", true);
+        whitelistCell.setTextAndValue(NothingLocale.tr("Whitelist", "Белый список"), count == 0 ? NothingLocale.tr("Empty", "Пусто") : count + (NothingLocale.isRussian() ? " польз." : " users"), true);
     }
 
     private void updateBlacklistCell() {
         int count = NothingConvenienceConfig.getBlacklist().size();
-        blacklistCell.setTextAndValue("Черный список", count == 0 ? "Пусто" : count + " польз.", true);
+        blacklistCell.setTextAndValue(NothingLocale.tr("Blacklist", "Черный список"), count == 0 ? NothingLocale.tr("Empty", "Пусто") : count + (NothingLocale.isRussian() ? " польз." : " users"), true);
     }
 
     private void showTextEditDialog(Context context) {
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-        builder.setTitle("Текст автоответа");
+        builder.setTitle(NothingLocale.tr("Auto-reply text", "Текст автоответа"));
 
         LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -370,18 +373,18 @@ public class NothingConvenienceActivity extends BaseFragment {
         container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         TextView hint = new TextView(context);
-        hint.setText("Переменные: {name} — имя, {time} — время, {date} — дата.");
+        hint.setText(NothingLocale.tr("Variables: {name} — name, {time} — time, {date} — date.", "Переменные: {name} — имя, {time} — время, {date} — дата."));
         hint.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         container.addView(hint);
 
         builder.setView(container);
-        builder.setPositiveButton("Сохранить", (dialog, which) -> {
+        builder.setPositiveButton(NothingLocale.tr("Save", "Сохранить"), (dialog, which) -> {
             String newText = editText.getText().toString();
             if (!TextUtils.isEmpty(newText.trim())) {
                 NothingConvenienceConfig.setAutoReplyText(newText);
                 updateReplyTextCell();
-                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_check, "Текст ответа обновлен").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_check, NothingLocale.tr("Reply text updated", "Текст ответа обновлен")).show();
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
@@ -390,12 +393,12 @@ public class NothingConvenienceActivity extends BaseFragment {
 
     private void showListManagerDialog(Context context, boolean isWhite) {
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-        String listTitle = isWhite ? "Белый список" : "Черный список";
+        String listTitle = isWhite ? NothingLocale.tr("Whitelist", "Белый список") : NothingLocale.tr("Blacklist", "Черный список");
         builder.setTitle(listTitle);
 
         Set<String> list = isWhite ? NothingConvenienceConfig.getWhitelist() : NothingConvenienceConfig.getBlacklist();
         ArrayList<String> items = new ArrayList<>();
-        items.add("+ Добавить пользователя (ID)");
+        items.add(NothingLocale.tr("+ Add user by ID", "+ Добавить пользователя (ID)"));
 
         for (String idStr : list) {
             String name = idStr;
@@ -407,11 +410,11 @@ public class NothingConvenienceActivity extends BaseFragment {
                 }
             } catch (Throwable ignored) {
             }
-            items.add("Удалить: " + name);
+            items.add(NothingLocale.tr("Remove: ", "Удалить: ") + name);
         }
 
         if (!list.isEmpty()) {
-            items.add("Очистить весь список");
+            items.add(NothingLocale.tr("Clear entire list", "Очистить весь список"));
         }
 
         builder.setItems(items.toArray(new String[0]), (dialog, which) -> {

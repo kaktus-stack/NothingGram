@@ -173,7 +173,10 @@ public class NothingPluginsActivity extends BaseFragment {
         layout.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
 
         TextView desc = new TextView(context);
-        desc.setText("Нажмите «+» в правом верхнем углу для установки\nили поместите .nplug в /NothingGram/plugins/");
+        desc.setText(org.telegram.nothing.NothingLocale.tr(
+                "Tap '+' in the top right to install\nor place .nplug in /NothingGram/plugins/",
+                "Нажмите «+» в правом верхнем углу для установки\nили поместите .nplug в /NothingGram/plugins/"
+        ));
         desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         desc.setGravity(Gravity.CENTER);

@@ -17,6 +17,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
+import org.telegram.nothing.NothingLocale;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.LaunchActivity;
@@ -71,7 +72,7 @@ public class NothingUpdateController {
                 JSONObject json = fetchUpdateJson();
                 if (json == null || !json.optBoolean("ok", false)) {
                     if (manual) {
-                        AndroidUtilities.runOnUIThread(() -> showBulletin(context, "Не удалось проверить обновления"));
+                        AndroidUtilities.runOnUIThread(() -> showBulletin(context, NothingLocale.tr("Failed to check for updates", "Не удалось проверить обновления")));
                     }
                     return;
                 }
@@ -99,12 +100,12 @@ public class NothingUpdateController {
 
                     AndroidUtilities.runOnUIThread(() -> showUpdateDialog(context, remoteName, remoteCode, downloadUrl, changelog));
                 } else if (manual) {
-                    AndroidUtilities.runOnUIThread(() -> showBulletin(context, "У вас установлена последняя версия (" + remoteName + ")"));
+                    AndroidUtilities.runOnUIThread(() -> showBulletin(context, NothingLocale.tr("You have the latest version (" + remoteName + ")", "У вас установлена последняя версия (" + remoteName + ")")));
                 }
             } catch (Throwable t) {
                 FileLog.e("NothingUpdateController error", t);
                 if (manual) {
-                    AndroidUtilities.runOnUIThread(() -> showBulletin(context, "Ошибка проверки обновлений"));
+                    AndroidUtilities.runOnUIThread(() -> showBulletin(context, NothingLocale.tr("Update check error", "Ошибка проверки обновлений")));
                 }
             }
         });
@@ -162,17 +163,17 @@ public class NothingUpdateController {
         SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(act);
-        builder.setTitle("[ NOTHING ] ОБНОВЛЕНИЕ");
+        builder.setTitle(NothingLocale.tr("[ NOTHING ] UPDATE", "[ NOTHING ] ОБНОВЛЕНИЕ"));
         StringBuilder msg = new StringBuilder();
-        msg.append("Доступна новая версия NothingGram v").append(versionName).append("!\n\n");
+        msg.append(NothingLocale.tr("A new version of NothingGram v", "Доступна новая версия NothingGram v")).append(versionName).append("!\n\n");
         if (changelog != null && !changelog.isEmpty()) {
-            msg.append("Что нового:\n").append(changelog).append("\n\n");
+            msg.append(NothingLocale.tr("What's new:\n", "Что нового:\n")).append(changelog).append("\n\n");
         }
-        msg.append("Хотите обновить приложение сейчас?");
+        msg.append(NothingLocale.tr("Do you want to update now?", "Хотите обновить приложение сейчас?"));
         builder.setMessage(msg.toString());
 
         final Activity currentActivity = act;
-        builder.setPositiveButton("ОБНОВИТЬ", (dialog, which) -> {
+        builder.setPositiveButton(NothingLocale.tr("UPDATE", "ОБНОВИТЬ"), (dialog, which) -> {
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -182,11 +183,11 @@ public class NothingUpdateController {
             }
         });
 
-        builder.setNegativeButton("ПОЗЖЕ", (dialog, which) -> {
+        builder.setNegativeButton(NothingLocale.tr("LATER", "ПОЗЖЕ"), (dialog, which) -> {
             prefs.edit().putLong(KEY_LAST_PROMPT, System.currentTimeMillis()).apply();
         });
 
-        builder.setNeutralButton("БОЛЬШЕ НЕ ПОКАЗЫВАТЬ", (dialog, which) -> {
+        builder.setNeutralButton(NothingLocale.tr("DON'T SHOW AGAIN", "БОЛЬШЕ НЕ ПОКАЗЫВАТЬ"), (dialog, which) -> {
             prefs.edit().putInt(KEY_IGNORED_CODE, versionCode).apply();
         });
 

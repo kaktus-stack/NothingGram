@@ -259,18 +259,21 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                 ),
                                 R.drawable.deproko_baseline_lamp_filled_24, true);
                     } else if (position == visualsRow) {
-                        String snowInfo = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled() ? "Снегопад вкл." : "Выкл.";
-                        cell.setTextAndValueAndIcon("Визуалы", snowInfo, R.drawable.msg_theme, true);
+                        boolean snowOn = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled();
+                        String snowInfo = org.telegram.nothing.NothingLocale.tr(snowOn ? "Snow on" : "Off", snowOn ? "Снегопад вкл." : "Выкл.");
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Visuals", "Визуалы"), snowInfo, R.drawable.msg_theme, true);
                     } else if (position == technicalRow) {
                         int dl = app.exteraless.general.GeneralConfig.INSTANCE.downloadSpeedBoost();
-                        String dlStr = dl == 2 ? "Ультра" : (dl == 1 ? "Быстро" : "Стандарт");
-                        cell.setTextAndValueAndIcon("Технические", dlStr, R.drawable.msg_settings_old, true);
+                        String dlStr = dl == 2 ? org.telegram.nothing.NothingLocale.tr("Ultra", "Ультра") : (dl == 1 ? org.telegram.nothing.NothingLocale.tr("Fast", "Быстро") : org.telegram.nothing.NothingLocale.tr("Standard", "Стандарт"));
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Technical", "Технические"), dlStr, R.drawable.msg_settings_old, true);
                     } else if (position == convenienceRow) {
-                        String autoResp = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Вкл." : "Выкл.";
-                        cell.setTextAndValueAndIcon("Удобство", autoResp, R.drawable.deproko_baseline_send_24, true);
+                        boolean autoOn = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled();
+                        String autoResp = org.telegram.nothing.NothingLocale.tr(autoOn ? "On" : "Off", autoOn ? "Вкл." : "Выкл.");
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Convenience", "Удобство"), autoResp, R.drawable.deproko_baseline_send_24, true);
                     } else if (position == ghostRow) {
-                        String ghostStatus = tw.nekomimi.nekogram.NekoConfig.isGhostModeActive() ? "Вкл." : "Выкл.";
-                        cell.setTextAndValueAndIcon("Призрак и сохранение", ghostStatus, R.drawable.ayu_ghost, true);
+                        boolean ghostOn = tw.nekomimi.nekogram.NekoConfig.isGhostModeActive();
+                        String ghostStatus = org.telegram.nothing.NothingLocale.tr(ghostOn ? "On" : "Off", ghostOn ? "Вкл." : "Выкл.");
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Ghost & Preservation", "Призрак и сохранение"), ghostStatus, R.drawable.ayu_ghost, true);
                     } else if (position == aiRow) {
                         int preset = xyz.nextalone.nagram.NaConfig.INSTANCE.getLlmProviderPreset().Int();
                         cell.setTextAndValueAndIcon(getString(R.string.NothingAiFeatures),

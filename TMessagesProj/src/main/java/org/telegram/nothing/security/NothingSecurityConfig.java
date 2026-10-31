@@ -23,14 +23,6 @@ public class NothingSecurityConfig {
     private static final String KEY_RETENTION_DAYS = "retention_days";
     private static final String KEY_STORAGE_LIMIT_MB = "storage_limit_mb";
 
-    public static final String[] RETENTION_TITLES = new String[]{
-            "Бессрочно",
-            "3 дня",
-            "7 дней",
-            "1 месяц",
-            "3 месяца"
-    };
-
     public static final int[] RETENTION_DAYS_VALUES = new int[]{
             0,
             3,
@@ -39,13 +31,21 @@ public class NothingSecurityConfig {
             90
     };
 
-    public static final String[] STORAGE_LIMIT_TITLES = new String[]{
-            "Без ограничений",
-            "500 МБ",
-            "1 ГБ",
-            "2 ГБ",
-            "5 ГБ"
-    };
+    public static String[] getRetentionTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{"Бессрочно", "3 дня", "7 дней", "1 месяц", "3 месяца"};
+        } else {
+            return new String[]{"Forever", "3 days", "7 days", "1 month", "3 months"};
+        }
+    }
+
+    public static String[] getStorageLimitTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{"Без ограничений", "500 МБ", "1 ГБ", "2 ГБ", "5 ГБ"};
+        } else {
+            return new String[]{"No limit", "500 MB", "1 GB", "2 GB", "5 GB"};
+        }
+    }
 
     public static final int[] STORAGE_LIMIT_VALUES = new int[]{
             0,

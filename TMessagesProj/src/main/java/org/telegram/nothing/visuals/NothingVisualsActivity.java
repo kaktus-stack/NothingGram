@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
+import org.telegram.nothing.NothingLocale;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.textanim.NothingTextAnimationController;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -47,13 +48,13 @@ public class NothingVisualsActivity extends BaseFragment {
     private Runnable typingRunnable;
     private boolean typingActive = true;
 
-    private static final String[] TEXT_PARTICLE_STYLES = new String[]{
-            "⚫ Точки",
-            "✨ Искры",
-            "❄️ Снежинки",
-            "🌸 Сакура",
-            "🔤 Символы"
-    };
+    private static String[] getTextParticleStyles() {
+        if (NothingLocale.isRussian()) {
+            return new String[]{"⚫ Точки", "✨ Искры", "❄️ Снежинки", "🌸 Сакура", "🔤 Символы"};
+        } else {
+            return new String[]{"⚫ Dots", "✨ Sparks", "❄️ Snowflakes", "🌸 Sakura", "🔤 Symbols"};
+        }
+    }
 
     private static final int MIN_RADIUS = 0;
     private static final int MAX_RADIUS = 28;
@@ -64,7 +65,7 @@ public class NothingVisualsActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle("[ NOTHING ] ВИЗУАЛЫ");
+        actionBar.setTitle(NothingLocale.tr("[ NOTHING ] VISUALS", "[ NOTHING ] ВИЗУАЛЫ"));
         actionBar.setAllowOverlayTitle(true);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -93,7 +94,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 1. СНЕГОПАД В ЧАТАХ (Falling Snowflakes)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "СНЕГОПАД В ЧАТАХ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("FALLING SNOW IN CHATS", "СНЕГОПАД В ЧАТАХ")));
 
         snowCard = new LinearLayout(context);
         snowCard.setOrientation(LinearLayout.VERTICAL);
@@ -101,7 +102,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell snowMasterCell = new TextCheckCell(context);
         snowMasterCell.setBackgroundColor(0x00000000);
-        snowMasterCell.setTextAndCheck("Снегопад в чатах", NothingVisualsConfig.isSnowflakesEnabled(), true);
+        snowMasterCell.setTextAndCheck(NothingLocale.tr("Snowfall in chats", "Снегопад в чатах"), NothingVisualsConfig.isSnowflakesEnabled(), true);
         snowCard.addView(snowMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout snowOptionsContainer = new LinearLayout(context);
@@ -111,10 +112,10 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle count slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Количество снежинок",
+                NothingLocale.tr("Snowflake count", "Количество снежинок"),
                 30, 300,
                 NothingVisualsConfig.getChatParticleCount(),
-                "шт",
+                NothingLocale.tr("pcs", "шт"),
                 true,
                 val -> NothingVisualsConfig.setChatParticleCount(Math.round(val))
         ));
@@ -122,7 +123,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle falling speed slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Скорость снегопада",
+                NothingLocale.tr("Snowfall speed", "Скорость снегопада"),
                 0.5f, 2.5f,
                 NothingVisualsConfig.getChatParticleSpeed(),
                 "x",
@@ -133,7 +134,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle size slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                "Размер снежинок",
+                NothingLocale.tr("Snowflake size", "Размер снежинок"),
                 0.5f, 2.0f,
                 NothingVisualsConfig.getChatParticleSize(),
                 "x",
@@ -152,7 +153,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(snowCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView snowDesc = new TextView(context);
-        snowDesc.setText("Плавный монохромный снегопад с аппаратным 120 FPS рендерингом на фоне чатов.");
+        snowDesc.setText(NothingLocale.tr("Smooth monochrome snowfall with hardware 120 FPS rendering behind chats.", "Плавный монохромный снегопад с аппаратным 120 FPS рендерингом на фоне чатов."));
         snowDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         snowDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         snowDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -161,7 +162,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 2. ВВОД ТЕКСТА (Text Animation Engine)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "ВВОД ТЕКСТА"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("TEXT INPUT", "ВВОД ТЕКСТА")));
 
         textAnimCard = new LinearLayout(context);
         textAnimCard.setOrientation(LinearLayout.VERTICAL);
@@ -171,7 +172,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell textAnimMainCell = new TextCheckCell(context);
         textAnimMainCell.setBackgroundColor(0x00000000);
-        textAnimMainCell.setTextAndCheck("Анимация ввода текста", animCtrl.isEnabled(), true);
+        textAnimMainCell.setTextAndCheck(NothingLocale.tr("Text input animation", "Анимация ввода текста"), animCtrl.isEnabled(), true);
         textAnimCard.addView(textAnimMainCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout animOptionsContainer = new LinearLayout(context);
@@ -185,14 +186,14 @@ public class NothingVisualsActivity extends BaseFragment {
         previewCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         TextView previewTitle = new TextView(context);
-        previewTitle.setText("[ ЖИВОЙ ПРЕДПРОСМОТР ВВОДА ]");
+        previewTitle.setText(NothingLocale.tr("[ LIVE INPUT PREVIEW ]", "[ ЖИВОЙ ПРЕДПРОСМОТР ВВОДА ]"));
         previewTitle.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         previewTitle.setTypeface(NothingTheme.getNdotFont());
         previewTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         previewCard.addView(previewTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         EditTextBoldCursor previewInput = new EditTextBoldCursor(context);
-        previewInput.setHint("Нажмите для ввода или смотрите демо...");
+        previewInput.setHint(NothingLocale.tr("Tap to type or watch demo...", "Нажмите для ввода или смотрите демо..."));
         previewInput.setHintTextColor(0x66FFFFFF);
         previewInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         previewInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
@@ -205,7 +206,7 @@ public class NothingVisualsActivity extends BaseFragment {
         previewCard.addView(previewInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         TextView previewSub = new TextView(context);
-        previewSub.setText("Символы анимируются в реальном времени при изменении ползунков.");
+        previewSub.setText(NothingLocale.tr("Characters animate in real-time as you tweak sliders.", "Символы анимируются в реальном времени при изменении ползунков."));
         previewSub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         previewSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         previewSub.setPadding(0, AndroidUtilities.dp(6), 0, 0);
@@ -217,15 +218,15 @@ public class NothingVisualsActivity extends BaseFragment {
         startTypingDemo(previewInput);
 
         // --- SUB-HEADER: ПАРАМЕТРЫ СИМВОЛОВ ---
-        animOptionsContainer.addView(createCardSubheader(context, "ПАРАМЕТРЫ ПОЯВЛЕНИЯ БУКВ"));
+        animOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("CHARACTER APPEARANCE SETTINGS", "ПАРАМЕТРЫ ПОЯВЛЕНИЯ БУКВ")));
 
         // Duration slider
         animOptionsContainer.addView(createSliderRow(
                 context,
-                "Длительность появления",
+                NothingLocale.tr("Appearance duration", "Длительность появления"),
                 100, 800,
                 animCtrl.getDuration(),
-                "мс",
+                NothingLocale.tr("ms", "мс"),
                 true,
                 val -> animCtrl.setDuration(Math.round(val))
         ));
@@ -233,12 +234,12 @@ public class NothingVisualsActivity extends BaseFragment {
         // Blur switch & slider
         TextCheckCell textBlurCell = new TextCheckCell(context);
         textBlurCell.setBackgroundColor(0x00000000);
-        textBlurCell.setTextAndCheck("Кинетическое размытие (Blur)", animCtrl.isBlurEnabled(), true);
+        textBlurCell.setTextAndCheck(NothingLocale.tr("Kinetic blur", "Кинетическое размытие (Blur)"), animCtrl.isBlurEnabled(), true);
         animOptionsContainer.addView(textBlurCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View blurSlider = createSliderRow(
                 context,
-                "Радиус размытия",
+                NothingLocale.tr("Blur radius", "Радиус размытия"),
                 2, 30,
                 animCtrl.getBlurRadius(),
                 "px",
@@ -258,12 +259,12 @@ public class NothingVisualsActivity extends BaseFragment {
         // Slide switch & slider
         TextCheckCell slideCell = new TextCheckCell(context);
         slideCell.setBackgroundColor(0x00000000);
-        slideCell.setTextAndCheck("Смещение при появлении (Slide)", animCtrl.isSlideEnabled(), true);
+        slideCell.setTextAndCheck(NothingLocale.tr("Slide on appearance", "Смещение при появлении (Slide)"), animCtrl.isSlideEnabled(), true);
         animOptionsContainer.addView(slideCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View slideSlider = createSliderRow(
                 context,
-                "Дистанция вылета",
+                NothingLocale.tr("Slide distance", "Дистанция вылета"),
                 5, 50,
                 animCtrl.getSlideDist(),
                 "dp",
@@ -283,12 +284,12 @@ public class NothingVisualsActivity extends BaseFragment {
         // Scale switch & slider
         TextCheckCell scaleCell = new TextCheckCell(context);
         scaleCell.setBackgroundColor(0x00000000);
-        scaleCell.setTextAndCheck("Масштабирование символов (Scale)", animCtrl.isScaleEnabled(), true);
+        scaleCell.setTextAndCheck(NothingLocale.tr("Character scaling", "Масштабирование символов (Scale)"), animCtrl.isScaleEnabled(), true);
         animOptionsContainer.addView(scaleCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View scaleSlider = createSliderRow(
                 context,
-                "Начальный масштаб",
+                NothingLocale.tr("Start scale", "Начальный масштаб"),
                 0, 150,
                 animCtrl.getScaleStart() * 100f,
                 "%",
@@ -308,12 +309,12 @@ public class NothingVisualsActivity extends BaseFragment {
         // Rotate switch & slider
         TextCheckCell rotateCell = new TextCheckCell(context);
         rotateCell.setBackgroundColor(0x00000000);
-        rotateCell.setTextAndCheck("Вращение символов (Rotate)", animCtrl.isRotateEnabled(), true);
+        rotateCell.setTextAndCheck(NothingLocale.tr("Character rotation", "Вращение символов (Rotate)"), animCtrl.isRotateEnabled(), true);
         animOptionsContainer.addView(rotateCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View rotateSlider = createSliderRow(
                 context,
-                "Угол поворота",
+                NothingLocale.tr("Rotation angle", "Угол поворота"),
                 -45, 45,
                 animCtrl.getRotateAngle(),
                 "°",
@@ -333,11 +334,11 @@ public class NothingVisualsActivity extends BaseFragment {
         animOptionsContainer.addView(createCardDivider(context));
 
         // --- SUB-HEADER: ЧАСТИЦЫ ПРИ ВВОДЕ И УДАЛЕНИИ ---
-        animOptionsContainer.addView(createCardSubheader(context, "ЧАСТИЦЫ ПРИ ВВОДЕ И УДАЛЕНИИ"));
+        animOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("TYPING & DELETION PARTICLES", "ЧАСТИЦЫ ПРИ ВВОДЕ И УДАЛЕНИИ")));
 
         TextCheckCell deleteCell = new TextCheckCell(context);
         deleteCell.setBackgroundColor(0x00000000);
-        deleteCell.setTextAndCheck("Анимация удаления (Backspace pulse)", animCtrl.isDeleteAnimEnabled(), true);
+        deleteCell.setTextAndCheck(NothingLocale.tr("Backspace pulse animation", "Анимация удаления (Backspace pulse)"), animCtrl.isDeleteAnimEnabled(), true);
         deleteCell.setOnClickListener(v -> {
             boolean newVal = !animCtrl.isDeleteAnimEnabled();
             animCtrl.setDeleteAnimEnabled(newVal);
@@ -347,39 +348,40 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell particlesCell = new TextCheckCell(context);
         particlesCell.setBackgroundColor(0x00000000);
-        particlesCell.setTextAndCheck("Всплеск частиц при вводе и удалении", animCtrl.isParticlesEnabled(), true);
+        particlesCell.setTextAndCheck(NothingLocale.tr("Particle splash on typing & deleting", "Всплеск частиц при вводе и удалении"), animCtrl.isParticlesEnabled(), true);
         animOptionsContainer.addView(particlesCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout particleDetails = new LinearLayout(context);
         particleDetails.setOrientation(LinearLayout.VERTICAL);
         particleDetails.setVisibility(animCtrl.isParticlesEnabled() ? View.VISIBLE : View.GONE);
 
-        final int curParticleStyle = Math.max(0, Math.min(TEXT_PARTICLE_STYLES.length - 1, animCtrl.getParticleStyle()));
-        final TextView particleSub = (TextView) createCardSubheader(context, "СТИЛЬ ЧАСТИЦ: " + TEXT_PARTICLE_STYLES[curParticleStyle]);
+        final String[] styles = getTextParticleStyles();
+        final int curParticleStyle = Math.max(0, Math.min(styles.length - 1, animCtrl.getParticleStyle()));
+        final TextView particleSub = (TextView) createCardSubheader(context, NothingLocale.tr("PARTICLE STYLE: ", "СТИЛЬ ЧАСТИЦ: ") + styles[curParticleStyle]);
         particleDetails.addView(particleSub);
         particleDetails.addView(createSegmentedPillSelector(
                 context,
-                TEXT_PARTICLE_STYLES,
+                styles,
                 curParticleStyle,
                 index -> {
                     animCtrl.setParticleStyle(index);
-                    particleSub.setText("СТИЛЬ ЧАСТИЦ: " + TEXT_PARTICLE_STYLES[index]);
+                    particleSub.setText(NothingLocale.tr("PARTICLE STYLE: ", "СТИЛЬ ЧАСТИЦ: ") + styles[index]);
                 }
         ));
 
         particleDetails.addView(createSliderRow(
                 context,
-                "Количество частиц",
+                NothingLocale.tr("Particle count", "Количество частиц"),
                 1, 20,
                 animCtrl.getParticleCount(),
-                "шт",
+                NothingLocale.tr("pcs", "шт"),
                 true,
                 val -> animCtrl.setParticleCount(Math.round(val))
         ));
 
         particleDetails.addView(createSliderRow(
                 context,
-                "Скорость разлёта",
+                NothingLocale.tr("Spread speed", "Скорость разлёта"),
                 10, 100,
                 animCtrl.getParticleSpeed(),
                 "%",
@@ -389,7 +391,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         particleDetails.addView(createSliderRow(
                 context,
-                "Размер частиц",
+                NothingLocale.tr("Particle size", "Размер частиц"),
                 10, 100,
                 animCtrl.getParticleSize(),
                 "%",
@@ -399,7 +401,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         particleDetails.addView(createSliderRow(
                 context,
-                "Радиус разлёта (Spread)",
+                NothingLocale.tr("Spread radius", "Радиус разлёта (Spread)"),
                 10, 100,
                 animCtrl.getParticleSpread(),
                 "%",
@@ -419,11 +421,11 @@ public class NothingVisualsActivity extends BaseFragment {
         animOptionsContainer.addView(createCardDivider(context));
 
         // --- SUB-HEADER: КУРСОР И КАРЕТКА ---
-        animOptionsContainer.addView(createCardSubheader(context, "КУРСОР И КАРЕТКА"));
+        animOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("CURSOR & CARET", "КУРСОР И КАРЕТКА")));
 
         TextCheckCell cursorCell = new TextCheckCell(context);
         cursorCell.setBackgroundColor(0x00000000);
-        cursorCell.setTextAndCheck("Плавный курсор (Smooth cursor)", animCtrl.isCursorEnabled(), true);
+        cursorCell.setTextAndCheck(NothingLocale.tr("Smooth cursor", "Плавный курсор (Smooth cursor)"), animCtrl.isCursorEnabled(), true);
         animOptionsContainer.addView(cursorCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout cursorDetails = new LinearLayout(context);
@@ -432,7 +434,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         cursorDetails.addView(createSliderRow(
                 context,
-                "Скорость курсора",
+                NothingLocale.tr("Cursor speed", "Скорость курсора"),
                 10, 50,
                 animCtrl.getCursorSpeed(),
                 "",
@@ -442,7 +444,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         cursorDetails.addView(createSliderRow(
                 context,
-                "Толщина курсора",
+                NothingLocale.tr("Cursor thickness", "Толщина курсора"),
                 1, 10,
                 animCtrl.getCursorWidth(),
                 "dp",
@@ -452,7 +454,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell liquidCursorCell = new TextCheckCell(context);
         liquidCursorCell.setBackgroundColor(0x00000000);
-        liquidCursorCell.setTextAndCheck("Жидкий курсор (Liquid elastic)", animCtrl.isLiquidCursorEnabled(), true);
+        liquidCursorCell.setTextAndCheck(NothingLocale.tr("Liquid elastic cursor", "Жидкий курсор (Liquid elastic)"), animCtrl.isLiquidCursorEnabled(), true);
         liquidCursorCell.setOnClickListener(v -> {
             boolean newVal = !animCtrl.isLiquidCursorEnabled();
             animCtrl.setLiquidCursorEnabled(newVal);
@@ -480,7 +482,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(textAnimCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView animDesc = new TextView(context);
-        animDesc.setText("Встроенный нативный 120 FPS рендер анимации текста и курсора во всех полях ввода без плагинов.");
+        animDesc.setText(NothingLocale.tr("Built-in native 120 FPS text & cursor animation across all input fields without plugins.", "Встроенный нативный 120 FPS рендер анимации текста и курсора во всех полях ввода без плагинов."));
         animDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         animDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         animDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -489,7 +491,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 3. ТИПОГРАФИКА И ШРИФТЫ
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "ТИПОГРАФИКА"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("TYPOGRAPHY", "ТИПОГРАФИКА")));
 
         fontCard = new LinearLayout(context);
         fontCard.setOrientation(LinearLayout.VERTICAL);
@@ -497,17 +499,17 @@ public class NothingVisualsActivity extends BaseFragment {
 
         final String[] FONT_CHOICES = new String[]{
                 "NType 82 (Nothing OS)",
-                "Onest (Геометрический)",
+                "Onest (" + NothingLocale.tr("Geometric", "Геометрический") + ")",
                 "Geist (Vercel)",
-                "Системный"
+                NothingLocale.tr("System", "Системный")
         };
 
         final int curFont = Math.max(0, Math.min(FONT_CHOICES.length - 1, NothingVisualsConfig.getFontChoice()));
-        final TextView fontSubheader = (TextView) createCardSubheader(context, "ВЫБРАН ШРИФТ: " + FONT_CHOICES[curFont]);
+        final TextView fontSubheader = (TextView) createCardSubheader(context, NothingLocale.tr("SELECTED FONT: ", "ВЫБРАН ШРИФТ: ") + FONT_CHOICES[curFont]);
         fontCard.addView(fontSubheader);
 
         final TextView fontPreviewText = new TextView(context);
-        fontPreviewText.setText("NothingGram — 120 FPS\nЧистый минимализм, эстетика Nothing OS.");
+        fontPreviewText.setText(NothingLocale.tr("NothingGram — 120 FPS\nPure minimalism, Nothing OS aesthetic.", "NothingGram — 120 FPS\nЧистый минимализм, эстетика Nothing OS."));
         fontPreviewText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         fontPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
@@ -519,7 +521,7 @@ public class NothingVisualsActivity extends BaseFragment {
                 curFont,
                 index -> {
                     NothingVisualsConfig.setFontChoice(index);
-                    fontSubheader.setText("ВЫБРАН ШРИФТ: " + FONT_CHOICES[index]);
+                    fontSubheader.setText(NothingLocale.tr("SELECTED FONT: ", "ВЫБРАН ШРИФТ: ") + FONT_CHOICES[index]);
                     fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
                 }
         ));
@@ -529,7 +531,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(fontCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView fontDesc = new TextView(context);
-        fontDesc.setText("NType 82 — оригинальный шрифт Nothing для латиницы с кириллическим расширением Onest. Точечный NDot 55 используется для заголовков и акцентов.");
+        fontDesc.setText(NothingLocale.tr("NType 82 — original Nothing font with Onest Cyrillic extension. Dot-matrix NDot 55 is used for headers and accents.", "NType 82 — оригинальный шрифт Nothing для латиницы с кириллическим расширением Onest. Точечный NDot 55 используется для заголовков и акцентов."));
         fontDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         fontDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         fontDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -538,7 +540,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 4. СКРУГЛЕНИЯ (Corner Radii)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "СКРУГЛЕНИЯ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("CORNER RADIUS", "СКРУГЛЕНИЯ")));
 
         radiusCard = new LinearLayout(context);
         radiusCard.setOrientation(LinearLayout.VERTICAL);
@@ -568,7 +570,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         radiusCard.addView(createSliderRow(
                 context,
-                "Радиус углов интерфейса",
+                NothingLocale.tr("Interface corner radius", "Радиус углов интерфейса"),
                 MIN_RADIUS, MAX_RADIUS,
                 currentRadius,
                 "dp",
@@ -586,7 +588,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(radiusCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView radiusDesc = new TextView(context);
-        radiusDesc.setText("0 dp — строгие острые углы Nothing OS. 16-24 dp — плавные органические скругления баблов и карточек.");
+        radiusDesc.setText(NothingLocale.tr("0 dp — sharp strict Nothing OS corners. 16-24 dp — smooth organic bubble & card rounding.", "0 dp — строгие острые углы Nothing OS. 16-24 dp — плавные органические скругления баблов и карточек."));
         radiusDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         radiusDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         radiusDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -595,7 +597,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 4. СТИКЕРЫ (Stickers scale)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "РАЗМЕР СТИКЕРОВ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("STICKER SIZE", "РАЗМЕР СТИКЕРОВ")));
 
         stickerCard = new LinearLayout(context);
         stickerCard.setOrientation(LinearLayout.VERTICAL);
@@ -604,7 +606,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         stickerCard.addView(createSliderRow(
                 context,
-                "Масштаб стикеров в чате",
+                NothingLocale.tr("Sticker scale in chat", "Масштаб стикеров в чате"),
                 MIN_STICKER, MAX_STICKER,
                 NothingVisualsConfig.getStickerSize(),
                 "pt",
@@ -615,7 +617,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(stickerCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView stickerDesc = new TextView(context);
-        stickerDesc.setText("Регулирует визуальный масштаб отображаемых анимированных и статичных стикеров в сообщениях.");
+        stickerDesc.setText(NothingLocale.tr("Adjusts visual scale of animated and static stickers in chat messages.", "Регулирует визуальный масштаб отображаемых анимированных и статичных стикеров в сообщениях."));
         stickerDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         stickerDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         stickerDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -624,7 +626,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // ==========================================
         // 5. МИНИМАЛИЗМ NOTHING
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, "МИНИМАЛИЗМ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("NOTHING MINIMALISM", "МИНИМАЛИЗМ")));
 
         minCard = new LinearLayout(context);
         minCard.setOrientation(LinearLayout.VERTICAL);
@@ -632,7 +634,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell storiesCell = new TextCheckCell(context);
         storiesCell.setBackgroundColor(0x00000000);
-        storiesCell.setTextAndCheck("Скрыть Истории (Stories)", NaConfig.INSTANCE.getHideStoriesFromHeader().Bool(), true);
+        storiesCell.setTextAndCheck(NothingLocale.tr("Hide Stories", "Скрыть Истории (Stories)"), NaConfig.INSTANCE.getHideStoriesFromHeader().Bool(), true);
         storiesCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getHideStoriesFromHeader().Bool();
             NaConfig.INSTANCE.getHideStoriesFromHeader().setConfigBool(newVal);
@@ -642,7 +644,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell reactionsCell = new TextCheckCell(context);
         reactionsCell.setBackgroundColor(0x00000000);
-        reactionsCell.setTextAndCheck("Скрыть реакции под сообщениями", NaConfig.INSTANCE.getHideReactions().Bool(), true);
+        reactionsCell.setTextAndCheck(NothingLocale.tr("Hide message reactions", "Скрыть реакции под сообщениями"), NaConfig.INSTANCE.getHideReactions().Bool(), true);
         reactionsCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getHideReactions().Bool();
             NaConfig.INSTANCE.getHideReactions().setConfigBool(newVal);
@@ -652,7 +654,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell fabCell = new TextCheckCell(context);
         fabCell.setBackgroundColor(0x00000000);
-        fabCell.setTextAndCheck("Скрыть кнопку создания чата (FAB)", NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool(), true);
+        fabCell.setTextAndCheck(NothingLocale.tr("Hide compose button (FAB)", "Скрыть кнопку создания чата (FAB)"), NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool(), true);
         fabCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool();
             NaConfig.INSTANCE.getDisableDialogsFloatingButton().setConfigBool(newVal);
@@ -662,7 +664,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell blurCell = new TextCheckCell(context);
         blurCell.setBackgroundColor(0x00000000);
-        blurCell.setTextAndCheck("Отключить размытие аватарок", NaConfig.INSTANCE.getDisableAvatarBlur().Bool(), true);
+        blurCell.setTextAndCheck(NothingLocale.tr("Disable avatar blur", "Отключить размытие аватарок"), NaConfig.INSTANCE.getDisableAvatarBlur().Bool(), true);
         blurCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getDisableAvatarBlur().Bool();
             NaConfig.INSTANCE.getDisableAvatarBlur().setConfigBool(newVal);
@@ -672,7 +674,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell dividersCell = new TextCheckCell(context);
         dividersCell.setBackgroundColor(0x00000000);
-        dividersCell.setTextAndCheck("Скрыть разделители списков", NaConfig.INSTANCE.getHideDividers().Bool(), false);
+        dividersCell.setTextAndCheck(NothingLocale.tr("Hide list dividers", "Скрыть разделители списков"), NaConfig.INSTANCE.getHideDividers().Bool(), false);
         dividersCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getHideDividers().Bool();
             NaConfig.INSTANCE.getHideDividers().setConfigBool(newVal);
@@ -683,7 +685,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(minCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView minDesc = new TextView(context);
-        minDesc.setText("Очистка интерфейса от лишнего визуального шума для бескомпромиссного минимализма Nothing.");
+        minDesc.setText(NothingLocale.tr("Clean interface from visual clutter for uncompromising Nothing minimalism.", "Очистка интерфейса от лишнего визуального шума для бескомпромиссного минимализма Nothing."));
         minDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         minDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         minDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));

@@ -329,8 +329,8 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
             showDeletedMarkColorPicker();
         } else if (position == retentionRow) {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Срок хранения сообщений");
-            builder.setItems(NothingSecurityConfig.RETENTION_TITLES, (dialog, which) -> {
+            builder.setTitle(org.telegram.nothing.NothingLocale.tr("Message retention period", "Срок хранения сообщений"));
+            builder.setItems(NothingSecurityConfig.getRetentionTitles(), (dialog, which) -> {
                 NothingSecurityConfig.setRetentionDays(NothingSecurityConfig.RETENTION_DAYS_VALUES[which]);
                 listAdapter.notifyItemChanged(retentionRow, PARTIAL);
             });
@@ -338,8 +338,8 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
             showDialog(builder.create());
         } else if (position == storageLimitRow) {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Лимит кэша сохраненных медиа");
-            builder.setItems(NothingSecurityConfig.STORAGE_LIMIT_TITLES, (dialog, which) -> {
+            builder.setTitle(org.telegram.nothing.NothingLocale.tr("Saved media cache limit", "Лимит кэша сохраненных медиа"));
+            builder.setItems(NothingSecurityConfig.getStorageLimitTitles(), (dialog, which) -> {
                 NothingSecurityConfig.setStorageLimitMb(NothingSecurityConfig.STORAGE_LIMIT_VALUES[which]);
                 listAdapter.notifyItemChanged(storageLimitRow, PARTIAL);
             });
@@ -626,9 +626,12 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
         Context context = getParentActivity();
         if (context == null) return;
         new AlertDialog.Builder(context, getResourceProvider())
-                .setTitle("Очистка кэша медиа")
-                .setMessage("Удалить все сохраненные медиафайлы (" + (AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 Б") + ")? Сама история сообщений останется.")
-                .setPositiveButton("Очистить", (dialog, which) -> {
+                .setTitle(org.telegram.nothing.NothingLocale.tr("Clear media cache", "Очистка кэша медиа"))
+                .setMessage(org.telegram.nothing.NothingLocale.tr(
+                        "Delete all saved media files (" + (AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 B") + ")? Message history will be kept.",
+                        "Удалить все сохраненные медиафайлы (" + (AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 Б") + ")? Сама история сообщений останется."
+                ))
+                .setPositiveButton(org.telegram.nothing.NothingLocale.tr("Clear", "Очистить"), (dialog, which) -> {
                     Utilities.globalQueue.postRunnable(() -> {
                         File dir = AyuMessagesController.attachmentsPath;
                         if (dir.exists()) {
@@ -641,7 +644,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                         }
                         AyuData.loadSizes(this::refreshAyuDataSize);
                     });
-                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, "Кэш медиа очищен").show();
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, org.telegram.nothing.NothingLocale.tr("Media cache cleared", "Кэш медиа очищен")).show();
                 })
                 .setNegativeButton(getString(R.string.Cancel), (d, w) -> d.dismiss())
                 .makeRed(AlertDialog.BUTTON_POSITIVE)
@@ -773,7 +776,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                     } else if (position == otherHeaderRow) {
                         cell.setText(getString(R.string.OEAyuOtherHeader));
                     } else if (position == storageHeaderRow) {
-                        cell.setText("ХРАНИЛИЩЕ И ОЧИСТКА");
+                        cell.setText(org.telegram.nothing.NothingLocale.tr("STORAGE & CLEANUP", "ХРАНИЛИЩЕ И ОЧИСТКА"));
                     } else if (position == dangerHeaderRow) {
                         cell.setText(getString(R.string.OEAyuDangerHeader));
                     }
@@ -789,9 +792,9 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                                 getString(R.string.AskBeforeOpeningStoryInfo),
                                 NaConfig.INSTANCE.getAskBeforeOpeningStory().Bool(), true, false);
                     } else if (position == allowScreenshotsRow) {
-                        cell.setTextAndCheck("Разрешить скриншоты везде", NothingSecurityConfig.isAllowScreenshotsEverywhere(), true);
+                        cell.setTextAndCheck(org.telegram.nothing.NothingLocale.tr("Allow screenshots everywhere", "Разрешить скриншоты везде"), NothingSecurityConfig.isAllowScreenshotsEverywhere(), true);
                     } else if (position == saveDisappearingRow) {
-                        cell.setTextAndCheck("Сохранять исчезающие фото и видео", NothingSecurityConfig.isSaveDisappearingMedia(), false);
+                        cell.setTextAndCheck(org.telegram.nothing.NothingLocale.tr("Save disappearing photos & videos", "Сохранять исчезающие фото и видео"), NothingSecurityConfig.isSaveDisappearingMedia(), false);
                     } else if (position == regexRow) {
                         cell.setTextAndValueAndCheck(
                                 getString(NaConfig.INSTANCE.getRegexFiltersEnabled().getKey()),
@@ -875,29 +878,31 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
                                 getDeletedMarkColorValue(), false);
                     } else if (position == retentionRow) {
                         int curDays = NothingSecurityConfig.getRetentionDays();
-                        String title = "Бессрочно";
+                        String[] titles = NothingSecurityConfig.getRetentionTitles();
+                        String title = titles[0];
                         for (int i = 0; i < NothingSecurityConfig.RETENTION_DAYS_VALUES.length; i++) {
                             if (NothingSecurityConfig.RETENTION_DAYS_VALUES[i] == curDays) {
-                                title = NothingSecurityConfig.RETENTION_TITLES[i];
+                                title = titles[i];
                                 break;
                             }
                         }
                         cell.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-                        cell.setTextAndValue("Срок хранения сообщений", title, true);
+                        cell.setTextAndValue(org.telegram.nothing.NothingLocale.tr("Message retention", "Срок хранения сообщений"), title, true);
                     } else if (position == storageLimitRow) {
                         int curMb = NothingSecurityConfig.getStorageLimitMb();
-                        String title = "Без ограничений";
+                        String[] titles = NothingSecurityConfig.getStorageLimitTitles();
+                        String title = titles[0];
                         for (int i = 0; i < NothingSecurityConfig.STORAGE_LIMIT_VALUES.length; i++) {
                             if (NothingSecurityConfig.STORAGE_LIMIT_VALUES[i] == curMb) {
-                                title = NothingSecurityConfig.STORAGE_LIMIT_TITLES[i];
+                                title = titles[i];
                                 break;
                             }
                         }
                         cell.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-                        cell.setTextAndValue("Лимит кэша медиа", title, true);
+                        cell.setTextAndValue(org.telegram.nothing.NothingLocale.tr("Media cache limit", "Лимит кэша медиа"), title, true);
                     } else if (position == cleanStorageNowRow) {
                         cell.setTextColor(getThemedColor(Theme.key_text_RedRegular));
-                        cell.setTextAndValue("Очистить кэш медиа", AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : "0 Б", false);
+                        cell.setTextAndValue(org.telegram.nothing.NothingLocale.tr("Clear media cache", "Очистить кэш медиа"), AyuData.attachmentsSize > 0 ? AndroidUtilities.formatFileSize(AyuData.attachmentsSize) : (org.telegram.nothing.NothingLocale.isRussian() ? "0 Б" : "0 B"), false);
                     } else if (position == clearDbRow) {
                         cell.setTextColor(getThemedColor(Theme.key_text_RedRegular));
                         cell.setTextAndValue(getString(R.string.ClearMessageDatabase),

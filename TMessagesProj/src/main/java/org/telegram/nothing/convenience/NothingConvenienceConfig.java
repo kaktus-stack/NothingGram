@@ -27,6 +27,80 @@ public class NothingConvenienceConfig {
     public static final int COOLDOWN_24_HOURS = 4;
     public static final int COOLDOWN_EVERY_MESSAGE = 5;
 
+    public static String[] getTriggerTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{"Не в сети", "Всегда", "Собеседник оффлайн"};
+        } else {
+            return new String[]{"When away", "Always", "Peer offline"};
+        }
+    }
+
+    public static String[] getTriggerDescriptions() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{
+                    "Отвечает, только когда экран заблокирован или приложение свернуто (вы не в чате).",
+                    "Отвечает на любые входящие сообщения в подходящих диалогах.",
+                    "Отвечает, только если собеседник сам находится не в сети."
+            };
+        } else {
+            return new String[]{
+                    "Replies only when screen is locked or app is in background (you are away).",
+                    "Replies to any incoming message in eligible chats.",
+                    "Replies only if the sender is currently offline."
+            };
+        }
+    }
+
+    public static String[] getTargetTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{"Все личные чаты", "Только контакты", "Только не-контакты"};
+        } else {
+            return new String[]{"All direct chats", "Contacts only", "Non-contacts only"};
+        }
+    }
+
+    public static String[] getCooldownTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{
+                    "1 раз за беседу (до вашего ответа)",
+                    "Каждые 5 минут",
+                    "Каждые 15 минут",
+                    "Каждый час",
+                    "Каждые 24 часа",
+                    "Каждое входящее сообщение"
+            };
+        } else {
+            return new String[]{
+                    "Once per conversation (until you reply)",
+                    "Every 5 minutes",
+                    "Every 15 minutes",
+                    "Every hour",
+                    "Every 24 hours",
+                    "Every incoming message"
+            };
+        }
+    }
+
+    public static String[] getDelayTitles() {
+        if (org.telegram.nothing.NothingLocale.isRussian()) {
+            return new String[]{
+                    "Без задержки (0 сек)",
+                    "1 секунда",
+                    "2 секунды (рекомендуется)",
+                    "5 секунд",
+                    "10 секунд"
+            };
+        } else {
+            return new String[]{
+                    "No delay (0s)",
+                    "1 second",
+                    "2 seconds (recommended)",
+                    "5 seconds",
+                    "10 seconds"
+            };
+        }
+    }
+
     public static final String[] TRIGGER_TITLES = new String[]{
             "Не в сети",
             "Всегда",
@@ -77,7 +151,7 @@ public class NothingConvenienceConfig {
     }
 
     public static String getAutoReplyText() {
-        return getPrefs().getString("auto_reply_text", "Привет! Сейчас я не на связи, отвечу позже.");
+        return getPrefs().getString("auto_reply_text", org.telegram.nothing.NothingLocale.tr("Hi! I'm away right now, will reply later.", "Привет! Сейчас я не на связи, отвечу позже."));
     }
 
     public static void setAutoReplyText(String text) {

@@ -585,9 +585,9 @@ public class NothingAiSettingsActivity extends BaseFragment {
                     header.setTextColor(NothingTheme.COLOR_PURE_WHITE);
                     header.getTextView().setTypeface(NothingTheme.getNdotFont());
                     if (position == providerHeaderRow) {
-                        header.setText("НЕЙРОСЕТЬ & API");
+                        header.setText(org.telegram.nothing.NothingLocale.tr("LLM & API PROVIDER", "НЕЙРОСЕТЬ & API"));
                     } else if (position == translateHeaderRow) {
-                        header.setText("ИИ ПЕРЕВОД СООБЩЕНИЙ");
+                        header.setText(org.telegram.nothing.NothingLocale.tr("AI MESSAGE TRANSLATION", "ИИ ПЕРЕВОД СООБЩЕНИЙ"));
                     }
                     break;
                 }

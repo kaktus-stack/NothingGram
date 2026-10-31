@@ -17,6 +17,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.nothing.NothingLocale;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -53,22 +54,42 @@ public class NothingTechnicalActivity extends BaseFragment {
     private TextCheckCell loggingCell;
     private TextCell logViewerCell;
 
-    private static final String[] DOWNLOAD_BOOST_MODES = new String[]{
-            "Стандартно (128 КБ, 4 потока)",
-            "Быстро (512 КБ, 8 потоков)",
-            "Ультра (1024 КБ, 12 потоков)"
-    };
+    private static String[] getDownloadBoostModes() {
+        if (NothingLocale.isRussian()) {
+            return new String[]{
+                    "Стандартно (128 КБ, 4 потока)",
+                    "Быстро (512 КБ, 8 потоков)",
+                    "Ультра (1024 КБ, 12 потоков)"
+            };
+        } else {
+            return new String[]{
+                    "Standard (128 KB, 4 threads)",
+                    "Fast (512 KB, 8 threads)",
+                    "Ultra (1024 KB, 12 threads)"
+            };
+        }
+    }
 
-    private static final String[] SWIPE_BACK_MODES = new String[]{
-            "Отключен",
-            "От края (36 dp)",
-            "По всему экрану"
-    };
+    private static String[] getSwipeBackModes() {
+        if (NothingLocale.isRussian()) {
+            return new String[]{
+                    "Отключен",
+                    "От края (36 dp)",
+                    "По всему экрану"
+            };
+        } else {
+            return new String[]{
+                    "Disabled",
+                    "From edge (36 dp)",
+                    "Full screen"
+            };
+        }
+    }
 
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle("[ NOTHING ] ТЕХНИЧЕСКИЕ");
+        actionBar.setTitle(NothingLocale.tr("[ NOTHING ] TECHNICAL", "[ NOTHING ] ТЕХНИЧЕСКИЕ"));
         actionBar.setAllowOverlayTitle(true);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -95,7 +116,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         int cornerRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
 
         // 1. СЕТЬ И ЗАГРУЗКИ
-        contentLayout.addView(createSectionHeader(context, "СЕТЬ И СКОРОСТЬ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("NETWORK & SPEED", "СЕТЬ И СКОРОСТЬ")));
 
         LinearLayout networkCard = new LinearLayout(context);
         networkCard.setOrientation(LinearLayout.VERTICAL);
@@ -105,13 +126,14 @@ public class NothingTechnicalActivity extends BaseFragment {
         downloadBoostCell = new TextCell(context);
         downloadBoostCell.setBackgroundColor(0x00000000);
         int currentDlBoost = Math.max(0, Math.min(2, GeneralConfig.INSTANCE.downloadSpeedBoost()));
-        downloadBoostCell.setTextAndValueAndIcon("Ускорение скачивания", DOWNLOAD_BOOST_MODES[currentDlBoost], R.drawable.msg_download, true);
+        String[] dlModes = getDownloadBoostModes();
+        downloadBoostCell.setTextAndValueAndIcon(NothingLocale.tr("Download speed boost", "Ускорение скачивания"), dlModes[currentDlBoost], R.drawable.msg_download, true);
         downloadBoostCell.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle("Ускорение скачивания");
-            builder.setItems(DOWNLOAD_BOOST_MODES, (dialog, which) -> {
+            builder.setTitle(NothingLocale.tr("Download speed boost", "Ускорение скачивания"));
+            builder.setItems(dlModes, (dialog, which) -> {
                 GeneralConfig.downloadSpeedBoost.setConfigInt(which);
-                downloadBoostCell.setTextAndValueAndIcon("Ускорение скачивания", DOWNLOAD_BOOST_MODES[which], R.drawable.msg_download, true);
+                downloadBoostCell.setTextAndValueAndIcon(NothingLocale.tr("Download speed boost", "Ускорение скачивания"), dlModes[which], R.drawable.msg_download, true);
             });
             builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
             showDialog(builder.create());
@@ -121,7 +143,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Upload Boost
         uploadBoostCell = new TextCheckCell(context);
         uploadBoostCell.setBackgroundColor(0x00000000);
-        uploadBoostCell.setTextAndCheck("Ускорение отправки", NekoConfig.uploadBoost.Bool(), false);
+        uploadBoostCell.setTextAndCheck(NothingLocale.tr("Upload speed boost", "Ускорение отправки"), NekoConfig.uploadBoost.Bool(), false);
         uploadBoostCell.setOnClickListener(v -> {
             boolean newVal = !NekoConfig.uploadBoost.Bool();
             NekoConfig.uploadBoost.setConfigBool(newVal);
@@ -132,14 +154,11 @@ public class NothingTechnicalActivity extends BaseFragment {
         contentLayout.addView(networkCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView networkDesc = new TextView(context);
-        networkDesc.setText("Многопоточный конвейер MTProto (до 12 параллельных чанков по 1 МБ на скачивание и 512 КБ на отправку) максимально использует пропускную способность сети.");
+        networkDesc.setText(NothingLocale.tr("Multi-threaded MTProto pipeline (up to 12 parallel chunks of 1 MB for download and 512 KB for upload) maximizes network bandwidth.", "Многопоточный конвейер MTProto (до 12 параллельных чанков по 1 МБ на скачивание и 512 КБ на отправку) максимально использует пропускную способность сети."));
         networkDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         networkDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        networkDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
-        contentLayout.addView(networkDesc);
-
         // 2. ДАННЫЕ И ТЕКСТ
-        contentLayout.addView(createSectionHeader(context, "ДАННЫЕ И ТЕКСТ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("DATA & TEXT", "ДАННЫЕ И ТЕКСТ")));
 
         LinearLayout dataCard = new LinearLayout(context);
         dataCard.setOrientation(LinearLayout.VERTICAL);
@@ -148,7 +167,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Disable Number Rounding
         numberRoundingCell = new TextCheckCell(context);
         numberRoundingCell.setBackgroundColor(0x00000000);
-        numberRoundingCell.setTextAndCheck("Не округлять числа", NekoConfig.disableNumberRounding.Bool(), true);
+        numberRoundingCell.setTextAndCheck(NothingLocale.tr("Exact numbers (no rounding)", "Не округлять числа"), NekoConfig.disableNumberRounding.Bool(), true);
         numberRoundingCell.setOnClickListener(v -> {
             boolean newVal = !NekoConfig.disableNumberRounding.Bool();
             NekoConfig.disableNumberRounding.setConfigBool(newVal);
@@ -160,7 +179,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Zalgo Filter
         zalgoCell = new TextCheckCell(context);
         zalgoCell.setBackgroundColor(0x00000000);
-        zalgoCell.setTextAndCheck("Фильтр Zalgo", NaConfig.INSTANCE.getZalgoFilter().Bool(), false);
+        zalgoCell.setTextAndCheck(NothingLocale.tr("Zalgo filter", "Фильтр Zalgo"), NaConfig.INSTANCE.getZalgoFilter().Bool(), false);
         zalgoCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getZalgoFilter().Bool();
             NaConfig.INSTANCE.getZalgoFilter().setConfigBool(newVal);
@@ -171,14 +190,14 @@ public class NothingTechnicalActivity extends BaseFragment {
         contentLayout.addView(dataCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView dataDesc = new TextView(context);
-        dataDesc.setText("Показ точных чисел в профилях и каналах. Фильтр Zalgo срезает вредоносные нагромождения диакритических знаков, предотвращая фризы скролла.");
+        dataDesc.setText(NothingLocale.tr("Shows exact numbers in profiles and channels. Zalgo filter strips malicious diacritics to prevent scroll lag.", "Показ точных чисел в профилях и каналах. Фильтр Zalgo срезает вредоносные нагромождения диакритических знаков, предотвращая фризы скролла."));
         dataDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         dataDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         dataDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(dataDesc);
 
         // 3. ВРЕМЯ
-        contentLayout.addView(createSectionHeader(context, "ВРЕМЯ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("TIME", "ВРЕМЯ")));
 
         LinearLayout timeCard = new LinearLayout(context);
         timeCard.setOrientation(LinearLayout.VERTICAL);
@@ -187,7 +206,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         // Show Seconds
         secondsCell = new TextCheckCell(context);
         secondsCell.setBackgroundColor(0x00000000);
-        secondsCell.setTextAndCheck("Время с секундами", NekoConfig.showSeconds.Bool(), false);
+        secondsCell.setTextAndCheck(NothingLocale.tr("Show seconds in timestamps", "Время с секундами"), NekoConfig.showSeconds.Bool(), false);
         secondsCell.setOnClickListener(v -> {
             boolean newVal = !NekoConfig.showSeconds.Bool();
             NekoConfig.showSeconds.setConfigBool(newVal);
@@ -200,22 +219,23 @@ public class NothingTechnicalActivity extends BaseFragment {
         contentLayout.addView(timeCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView timeDesc = new TextView(context);
-        timeDesc.setText("Секунды отображаются в метках времени сообщений, заголовках чатов и деталях отправки.");
+        timeDesc.setText(NothingLocale.tr("Seconds are displayed in message timestamps, chat headers, and sent details.", "Секунды отображаются в метках времени сообщений, заголовках чатов и деталях отправки."));
         timeDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         timeDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         timeDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(timeDesc);
 
         // 4. НАВИГАЦИЯ И ЖЕСТЫ
-        contentLayout.addView(createSectionHeader(context, "НАВИГАЦИЯ И ЖЕСТЫ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("NAVIGATION & GESTURES", "НАВИГАЦИЯ И ЖЕСТЫ")));
 
         LinearLayout navCard = new LinearLayout(context);
         navCard.setOrientation(LinearLayout.VERTICAL);
         navCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
 
         int currentSwipeMode = Math.max(0, Math.min(2, NothingTechnicalConfig.getSwipeBackMode()));
+        String[] swipeModes = getSwipeBackModes();
         TextView swipeHeader = new TextView(context);
-        swipeHeader.setText("СВАЙП «НАЗАД»: " + SWIPE_BACK_MODES[currentSwipeMode].toUpperCase(java.util.Locale.ROOT));
+        swipeHeader.setText(NothingLocale.tr("SWIPE TO GO BACK: ", "СВАЙП «НАЗАД»: ") + swipeModes[currentSwipeMode].toUpperCase(java.util.Locale.ROOT));
         swipeHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         swipeHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         swipeHeader.setTypeface(NothingTheme.getNdotFont());
@@ -224,11 +244,11 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         navCard.addView(createSegmentedPillSelector(
                 context,
-                SWIPE_BACK_MODES,
+                swipeModes,
                 currentSwipeMode,
                 index -> {
                     NothingTechnicalConfig.setSwipeBackMode(index);
-                    swipeHeader.setText("СВАЙП «НАЗАД»: " + SWIPE_BACK_MODES[index].toUpperCase(java.util.Locale.ROOT));
+                    swipeHeader.setText(NothingLocale.tr("SWIPE TO GO BACK: ", "СВАЙП «НАЗАД»: ") + swipeModes[index].toUpperCase(java.util.Locale.ROOT));
                 }
         ));
 
@@ -244,22 +264,23 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         TextCell convenienceCell = new TextCell(context);
         convenienceCell.setBackgroundColor(0x00000000);
-        String crStatus = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled() ? "Автоответчик вкл." : "Автоответчик выкл.";
-        convenienceCell.setTextAndValueAndIcon("Удобство и автоответчик", crStatus, R.drawable.deproko_baseline_send_24, false);
+        boolean crOn = org.telegram.nothing.convenience.NothingConvenienceConfig.isAutoResponderEnabled();
+        String crStatus = NothingLocale.tr(crOn ? "Auto-responder on" : "Auto-responder off", crOn ? "Автоответчик вкл." : "Автоответчик выкл.");
+        convenienceCell.setTextAndValueAndIcon(NothingLocale.tr("Convenience & Auto-responder", "Удобство и автоответчик"), crStatus, R.drawable.deproko_baseline_send_24, false);
         convenienceCell.setOnClickListener(v -> presentFragment(new org.telegram.nothing.convenience.NothingConvenienceActivity()));
         navCard.addView(convenienceCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(navCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView navDesc = new TextView(context);
-        navDesc.setText("Режимы свайпа «Назад»: «От края» или «Отключен» полностью предотвращают случайное закрытие экранов при вертикальной прокрутке списков.");
+        navDesc.setText(NothingLocale.tr("Swipe back modes: 'From edge' or 'Disabled' prevent accidental screen dismissals during vertical scrolling.", "Режимы свайпа «Назад»: «От края» или «Отключен» полностью предотвращают случайное закрытие экранов при вертикальной прокрутке списков."));
         navDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         navDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         navDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(navDesc);
 
         // 5. ДИАГНОСТИКА И ЛОГИ
-        contentLayout.addView(createSectionHeader(context, "ДИАГНОСТИКА И ЛОГИ"));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("DIAGNOSTICS & LOGS", "ДИАГНОСТИКА И ЛОГИ")));
 
         LinearLayout logCard = new LinearLayout(context);
         logCard.setOrientation(LinearLayout.VERTICAL);
@@ -267,7 +288,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         loggingCell = new TextCheckCell(context);
         loggingCell.setBackgroundColor(0x00000000);
-        loggingCell.setTextAndCheck("Добровольный сбор логов", NothingTechnicalConfig.isVoluntaryLoggingEnabled(), true);
+        loggingCell.setTextAndCheck(NothingLocale.tr("Voluntary crash logging", "Добровольный сбор логов"), NothingTechnicalConfig.isVoluntaryLoggingEnabled(), true);
         loggingCell.setOnClickListener(v -> {
             boolean newVal = !NothingTechnicalConfig.isVoluntaryLoggingEnabled();
             NothingTechnicalConfig.setVoluntaryLoggingEnabled(newVal);
@@ -277,14 +298,14 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         logViewerCell = new TextCell(context);
         logViewerCell.setBackgroundColor(0x00000000);
-        logViewerCell.setTextAndIcon("Журнал логов и крашей", R.drawable.msg_stats, false);
+        logViewerCell.setTextAndIcon(NothingLocale.tr("Log & crash viewer", "Журнал логов и крашей"), R.drawable.msg_stats, false);
         logViewerCell.setOnClickListener(v -> presentFragment(new NothingLogsActivity()));
         logCard.addView(logViewerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(logCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView logDesc = new TextView(context);
-        logDesc.setText("Локальный журнал событий и отчетов об ошибках для отладки. Помогает понять, почему приложение крашится или работает некорректно.");
+        logDesc.setText(NothingLocale.tr("Local event and error report log for debugging. Helps identify why the app crashes or behaves incorrectly.", "Локальный журнал событий и отчетов об ошибках для отладки. Помогает понять, почему приложение крашится или работает некорректно."));
         logDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         logDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         logDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -381,7 +402,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         } else {
             navText = LocaleController.getString(R.string.OEBottomNavigationModeHide);
         }
-        navigationCell.setTextAndValueAndIcon("Навигация в приложении", navText, R.drawable.msg_newphone, true);
+        navigationCell.setTextAndValueAndIcon(NothingLocale.tr("In-app navigation", "Навигация в приложении"), navText, R.drawable.msg_newphone, true);
     }
 
     private TextView createSectionHeader(Context context, String text) {

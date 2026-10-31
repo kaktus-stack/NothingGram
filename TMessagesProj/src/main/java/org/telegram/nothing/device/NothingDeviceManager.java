@@ -574,9 +574,9 @@ public class NothingDeviceManager {
         StatusBadge badge = getStatusBadgeForUser(userId);
         if (badge == null) return null;
         if (BADGE_PLUGIN.equalsIgnoreCase(badge.type)) {
-            return "Создатель плагинов NothingGram";
+            return org.telegram.nothing.NothingLocale.tr("NothingGram Plugin Creator", "Создатель плагинов NothingGram");
         } else if (BADGE_ARTIST.equalsIgnoreCase(badge.type)) {
-            return "Дизайнер NothingGram";
+            return org.telegram.nothing.NothingLocale.tr("NothingGram Designer", "Дизайнер NothingGram");
         } else if (BADGE_APP.equalsIgnoreCase(badge.type)) {
             return !TextUtils.isEmpty(badge.caption) ? badge.caption : "NothingGram";
         }
