@@ -47862,10 +47862,8 @@ public class ChatActivity extends BaseFragment implements
         if (themeDelegate.backgroundDrawable != null && contentView.getBackgroundImage() != null) {
             return;
         }
-        if (contentView.getBackgroundImage() == null || AndroidUtilities.isTablet()) {
-            final Drawable drawable = Theme.getCachedWallpaper();
-            contentView.setBackgroundImage(drawable, Theme.isWallpaperMotion());
-        }
+        final Drawable drawable = Theme.getCachedWallpaper();
+        contentView.setBackgroundImage(drawable, Theme.isWallpaperMotion());
     }
 
     private void updateBotHelpCellClick(BotHelpCell cell) {
