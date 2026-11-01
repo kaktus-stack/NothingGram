@@ -179,37 +179,54 @@ public class VideoCapturerDevice {
                 CameraEnumerator enumerator = Camera2Enumerator.isSupported(ApplicationLoader.applicationContext) ? new Camera2Enumerator(ApplicationLoader.applicationContext) : new Camera1Enumerator();
                 int index = -1;
                 String[] names = enumerator.getDeviceNames();
-                for (int a = 0; a < names.length; a++) {
-                    boolean isFrontFace = enumerator.isFrontFacing(names[a]);
-                    if (isFrontFace == "front".equals(deviceName)) {
-                        index = a;
-                        break;
+                if (names != null) {
+                    for (int a = 0; a < names.length; a++) {
+                        boolean isFrontFace = enumerator.isFrontFacing(names[a]);
+                        if (isFrontFace == "front".equals(deviceName)) {
+                            index = a;
+                            break;
+                        }
                     }
                 }
-                if (index == -1) {
+                if (index == -1 && enumerator instanceof Camera2Enumerator) {
+                    FileLog.d("VideoCapturerDevice: Camera2Enumerator did not find " + deviceName + ", falling back to Camera1");
+                    enumerator = new Camera1Enumerator();
+                    names = enumerator.getDeviceNames();
+                    if (names != null) {
+                        for (int a = 0; a < names.length; a++) {
+                            boolean isFrontFace = enumerator.isFrontFacing(names[a]);
+                            if (isFrontFace == "front".equals(deviceName)) {
+                                index = a;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (index == -1 || names == null || index >= names.length) {
+                    FileLog.e("VideoCapturerDevice: No camera found for " + deviceName);
                     return;
                 }
                 String cameraName = names[index];
                 if (videoCapturer == null) {
-                    videoCapturer = enumerator.createCapturer(cameraName, new CameraVideoCapturer.CameraEventsHandler() {
+                    CameraVideoCapturer.CameraEventsHandler eventsHandler = new CameraVideoCapturer.CameraEventsHandler() {
                         @Override
                         public void onCameraError(String errorDescription) {
-
+                            FileLog.e("VideoCapturerDevice onCameraError: " + errorDescription);
                         }
 
                         @Override
                         public void onCameraDisconnected() {
-
+                            FileLog.e("VideoCapturerDevice onCameraDisconnected");
                         }
 
                         @Override
                         public void onCameraFreezed(String errorDescription) {
-
+                            FileLog.e("VideoCapturerDevice onCameraFreezed: " + errorDescription);
                         }
 
                         @Override
                         public void onCameraOpening(String cameraName) {
-
+                            FileLog.d("VideoCapturerDevice onCameraOpening: " + cameraName);
                         }
 
                         @Override
@@ -223,36 +240,81 @@ public class VideoCapturerDevice {
 
                         @Override
                         public void onCameraClosed() {
-
+                            FileLog.d("VideoCapturerDevice onCameraClosed");
                         }
-                    });
+                    };
+
+                    try {
+                        videoCapturer = enumerator.createCapturer(cameraName, eventsHandler);
+                    } catch (Throwable t) {
+                        FileLog.e("Failed to create capturer with " + enumerator.getClass().getSimpleName(), t);
+                        if (enumerator instanceof Camera2Enumerator) {
+                            try {
+                                Camera1Enumerator cam1 = new Camera1Enumerator();
+                                String[] cam1Names = cam1.getDeviceNames();
+                                int cam1Index = -1;
+                                if (cam1Names != null) {
+                                    for (int a = 0; a < cam1Names.length; a++) {
+                                        if (cam1.isFrontFacing(cam1Names[a]) == "front".equals(deviceName)) {
+                                            cam1Index = a;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (cam1Index != -1) {
+                                    videoCapturer = cam1.createCapturer(cam1Names[cam1Index], eventsHandler);
+                                }
+                            } catch (Throwable t2) {
+                                FileLog.e("Failed fallback Camera1Capturer", t2);
+                            }
+                        }
+                    }
+                    if (videoCapturer == null) {
+                        FileLog.e("VideoCapturerDevice: could not create videoCapturer");
+                        return;
+                    }
+
                     videoCapturerSurfaceTextureHelper = SurfaceTextureHelper.create("VideoCapturerThread", eglBase.getEglBaseContext());
                     handler.post(() -> {
-                        if (videoCapturerSurfaceTextureHelper == null) {
+                        if (videoCapturerSurfaceTextureHelper == null || videoCapturer == null) {
                             return;
                         }
-                        nativeCapturerObserver = nativeGetJavaVideoCapturerObserver(nativePtr);
-                        videoCapturer.initialize(videoCapturerSurfaceTextureHelper, ApplicationLoader.applicationContext, nativeCapturerObserver);
-                        FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.startCapture CAMERA");
-                        videoCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS);
+                        try {
+                            nativeCapturerObserver = nativeGetJavaVideoCapturerObserver(nativePtr);
+                            videoCapturer.initialize(videoCapturerSurfaceTextureHelper, ApplicationLoader.applicationContext, nativeCapturerObserver);
+                            FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.startCapture CAMERA");
+                            videoCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS);
+                        } catch (Throwable t) {
+                            FileLog.e("VideoCapturerDevice startCapture error", t);
+                        }
                     });
                 } else {
                     FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.switchCamera CAMERA");
-                    handler.post(() -> ((CameraVideoCapturer) videoCapturer).switchCamera(new CameraVideoCapturer.CameraSwitchHandler() {
-                        @Override
-                        public void onCameraSwitchDone(boolean isFrontCamera) {
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (VoIPService.getSharedInstance() != null) {
-                                    VoIPService.getSharedInstance().setSwitchingCamera(false, isFrontCamera);
-                                }
-                            });
+                    handler.post(() -> {
+                        if (!(videoCapturer instanceof CameraVideoCapturer)) {
+                            return;
                         }
+                        ((CameraVideoCapturer) videoCapturer).switchCamera(new CameraVideoCapturer.CameraSwitchHandler() {
+                            @Override
+                            public void onCameraSwitchDone(boolean isFrontCamera) {
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (VoIPService.getSharedInstance() != null) {
+                                        VoIPService.getSharedInstance().setSwitchingCamera(false, isFrontCamera);
+                                    }
+                                });
+                            }
 
-                        @Override
-                        public void onCameraSwitchError(String errorDescription) {
-
-                        }
-                    }, cameraName));
+                            @Override
+                            public void onCameraSwitchError(String errorDescription) {
+                                FileLog.e("VideoCapturerDevice onCameraSwitchError: " + errorDescription);
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (VoIPService.getSharedInstance() != null) {
+                                        VoIPService.getSharedInstance().setSwitchingCamera(false, VoIPService.getSharedInstance().isFrontFaceCamera());
+                                    }
+                                });
+                            }
+                        }, cameraName);
+                    });
                 }
             }
         });
@@ -346,10 +408,14 @@ public class VideoCapturerDevice {
                     FileLog.d("VideoCapturerDevice onDestroy: videoCapturer.stopCapture");
                     try {
                         videoCapturer.stopCapture();
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
+                    } catch (Throwable e) {
+                        FileLog.e(e);
                     }
-                    videoCapturer.dispose();
+                    try {
+                        videoCapturer.dispose();
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
                     videoCapturer = null;
                 }
                 if (videoCapturerSurfaceTextureHelper != null) {

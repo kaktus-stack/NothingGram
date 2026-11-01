@@ -158,76 +158,91 @@ public class CameraController implements MediaRecorder.OnInfoListener {
 
                         int bufferSize = 4;
                         for (int cameraId = 0; cameraId < count; cameraId++) {
-                            Camera.getCameraInfo(cameraId, info);
-                            CameraInfo cameraInfo = new CameraInfo(cameraId, info.facing);
-
                             if (ApplicationLoader.mainInterfacePaused && ApplicationLoader.externalInterfacePaused) {
                                 throw new RuntimeException("APP_PAUSED");
                             }
-                            Camera camera = Camera.open(cameraInfo.getCameraId());
-                            Camera.Parameters params = camera.getParameters();
+                            Camera camera = null;
+                            try {
+                                Camera.getCameraInfo(cameraId, info);
+                                CameraInfo cameraInfo = new CameraInfo(cameraId, info.facing);
 
-                            List<Camera.Size> list = params.getSupportedPreviewSizes();
-                            for (int a = 0; a < list.size(); a++) {
-                                Camera.Size size = list.get(a);
-//                                if (size.width == 1280 && size.height != 720) {
-//                                    continue;
-//                                }
-                                if (size.height < 2160 && size.width < 2160) {
-                                    cameraInfo.previewSizes.add(new Size(size.width, size.height));
-                                    if (BuildVars.LOGS_ENABLED) {
-                                        FileLog.d("preview size = " + size.width + " " + size.height);
+                                camera = Camera.open(cameraInfo.getCameraId());
+                                Camera.Parameters params = camera.getParameters();
+
+                                List<Camera.Size> list = params.getSupportedPreviewSizes();
+                                if (list != null) {
+                                    for (int a = 0; a < list.size(); a++) {
+                                        Camera.Size size = list.get(a);
+                                        if (size.height < 2160 && size.width < 2160) {
+                                            cameraInfo.previewSizes.add(new Size(size.width, size.height));
+                                            if (BuildVars.LOGS_ENABLED) {
+                                                FileLog.d("preview size = " + size.width + " " + size.height);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                list = params.getSupportedPictureSizes();
+                                if (list != null) {
+                                    for (int a = 0; a < list.size(); a++) {
+                                        Camera.Size size = list.get(a);
+                                        if (!"samsung".equals(Build.MANUFACTURER) || !"jflteuc".equals(Build.PRODUCT) || size.width < 2048) {
+                                            cameraInfo.pictureSizes.add(new Size(size.width, size.height));
+                                            if (BuildVars.LOGS_ENABLED) {
+                                                FileLog.d("picture size = " + size.width + " " + size.height);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                camera.release();
+                                camera = null;
+
+                                Collections.sort(cameraInfo.previewSizes, comparator);
+                                Collections.sort(cameraInfo.pictureSizes, comparator);
+
+                                result.add(cameraInfo);
+                                bufferSize += 4 + 4 + 8 * (cameraInfo.previewSizes.size() + cameraInfo.pictureSizes.size());
+                            } catch (Throwable t) {
+                                if ("APP_PAUSED".equals(t.getMessage())) {
+                                    throw (RuntimeException) t;
+                                }
+                                FileLog.e(t);
+                                if (camera != null) {
+                                    try {
+                                        camera.release();
+                                    } catch (Throwable ignore) {
                                     }
                                 }
                             }
+                        }
 
-                            list = params.getSupportedPictureSizes();
-                            for (int a = 0; a < list.size(); a++) {
-                                Camera.Size size = list.get(a);
-//                                if (size.width == 1280 && size.height != 720) {
-//                                    continue;
-//                                }
-                                if (!"samsung".equals(Build.MANUFACTURER) || !"jflteuc".equals(Build.PRODUCT) || size.width < 2048) {
-                                    cameraInfo.pictureSizes.add(new Size(size.width, size.height));
-                                    if (BuildVars.LOGS_ENABLED) {
-                                        FileLog.d("picture size = " + size.width + " " + size.height);
-                                    }
+                        if (!result.isEmpty()) {
+                            SerializedData serializedData = new SerializedData(bufferSize);
+                            serializedData.writeInt32(result.size());
+                            for (int a = 0; a < result.size(); a++) {
+                                CameraInfo cameraInfo = result.get(a);
+                                serializedData.writeInt32(cameraInfo.cameraId);
+                                serializedData.writeInt32(cameraInfo.frontCamera);
+
+                                int pCount = cameraInfo.previewSizes.size();
+                                serializedData.writeInt32(pCount);
+                                for (int b = 0; b < pCount; b++) {
+                                    Size size = cameraInfo.previewSizes.get(b);
+                                    serializedData.writeInt32(size.mWidth);
+                                    serializedData.writeInt32(size.mHeight);
+                                }
+                                pCount = cameraInfo.pictureSizes.size();
+                                serializedData.writeInt32(pCount);
+                                for (int b = 0; b < pCount; b++) {
+                                    Size size = cameraInfo.pictureSizes.get(b);
+                                    serializedData.writeInt32(size.mWidth);
+                                    serializedData.writeInt32(size.mHeight);
                                 }
                             }
-
-                            camera.release();
-                            result.add(cameraInfo);
-
-                            Collections.sort(cameraInfo.previewSizes, comparator);
-                            Collections.sort(cameraInfo.pictureSizes, comparator);
-
-                            bufferSize += 4 + 4 + 8 * (cameraInfo.previewSizes.size() + cameraInfo.pictureSizes.size());
+                            preferences.edit().putString("cameraCache", Base64.encodeToString(serializedData.toByteArray(), Base64.DEFAULT)).commit();
+                            serializedData.cleanup();
                         }
-
-                        SerializedData serializedData = new SerializedData(bufferSize);
-                        serializedData.writeInt32(result.size());
-                        for (int a = 0; a < count; a++) {
-                            CameraInfo cameraInfo = result.get(a);
-                            serializedData.writeInt32(cameraInfo.cameraId);
-                            serializedData.writeInt32(cameraInfo.frontCamera);
-
-                            int pCount = cameraInfo.previewSizes.size();
-                            serializedData.writeInt32(pCount);
-                            for (int b = 0; b < pCount; b++) {
-                                Size size = cameraInfo.previewSizes.get(b);
-                                serializedData.writeInt32(size.mWidth);
-                                serializedData.writeInt32(size.mHeight);
-                            }
-                            pCount = cameraInfo.pictureSizes.size();
-                            serializedData.writeInt32(pCount);
-                            for (int b = 0; b < pCount; b++) {
-                                Size size = cameraInfo.pictureSizes.get(b);
-                                serializedData.writeInt32(size.mWidth);
-                                serializedData.writeInt32(size.mHeight);
-                            }
-                        }
-                        preferences.edit().putString("cameraCache", Base64.encodeToString(serializedData.toByteArray(), Base64.DEFAULT)).commit();
-                        serializedData.cleanup();
                     }
                     cameraInfos = result;
                 }

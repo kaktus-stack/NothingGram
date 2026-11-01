@@ -729,6 +729,9 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 break;
             }
         }
+        if (info[i] == null && !cameraInfos.isEmpty() && i == 0) {
+            info[i] = cameraInfos.get(0);
+        }
         if (info[i] == null) {
             return;
         }
@@ -783,6 +786,12 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
 
         previewSize[i] = CameraController.chooseOptimalSize(info[i].getPreviewSizes(), wantedWidth, wantedHeight, aspectRatio, isStory);
         pictureSize[i] = CameraController.chooseOptimalSize(info[i].getPictureSizes(), photoMaxWidth, photoMaxHeight, aspectRatio, false);
+        if (previewSize[i] == null) {
+            previewSize[i] = (info[i].getPreviewSizes() != null && !info[i].getPreviewSizes().isEmpty()) ? info[i].getPreviewSizes().get(0) : new Size(1280, 720);
+        }
+        if (pictureSize[i] == null) {
+            pictureSize[i] = (info[i].getPictureSizes() != null && !info[i].getPictureSizes().isEmpty()) ? info[i].getPictureSizes().get(0) : new Size(1280, 720);
+        }
 
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("camera preview " + previewSize[0]);
