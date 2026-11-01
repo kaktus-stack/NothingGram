@@ -43,6 +43,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int ghostRow;
     private int aiRow;
     private int pluginsRow;
+    private int sshRow;
     private int generalRow = -1;
     private int appearanceRow = -1;
     private int chatsRow = -1;
@@ -68,6 +69,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         ghostRow = addRow("ghost");
         aiRow = addRow("ai");
         pluginsRow = addRow("plugins");
+        sshRow = addRow("ssh");
         if (SHOW_LEGACY_EXTERALESS_SETTINGS) {
             generalRow = addRow("general");
             appearanceRow = addRow("appearance");
@@ -203,6 +205,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new org.telegram.nothing.ai.NothingAiSettingsActivity());
         } else if (position == pluginsRow) {
             presentFragment(new org.telegram.nothing.plugins.ui.NothingPluginsActivity());
+        } else if (position == sshRow) {
+            presentFragment(new org.telegram.nothing.ssh.NothingSshActivity());
         } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearanceRow) {
@@ -281,6 +285,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                 R.drawable.msg_bot, true);
                     } else if (position == pluginsRow) {
                         cell.setTextAndIcon(getString(R.string.NothingPlugins), R.drawable.msg_plugins, false);
+                    } else if (position == sshRow) {
+                        int count = org.telegram.nothing.ssh.NothingSshConfig.getProfilesCount();
+                        String sub = count > 0 ? (count + " " + org.telegram.nothing.NothingLocale.tr("hosts", "хостов")) : org.telegram.nothing.NothingLocale.tr("Local client", "Локальный");
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("SSH Terminal", "SSH Терминал"), sub, R.drawable.baseline_code_24, false);
                     } else if (position == generalRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == appearanceRow) {

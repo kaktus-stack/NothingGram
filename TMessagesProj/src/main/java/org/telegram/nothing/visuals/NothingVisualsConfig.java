@@ -22,6 +22,8 @@ public class NothingVisualsConfig {
     private static final String KEY_CHAT_PARTICLE_COUNT = "chat_particle_count";
     private static final String KEY_CHAT_PARTICLE_SPEED = "chat_particle_speed";
     private static final String KEY_CHAT_PARTICLE_SIZE = "chat_particle_size";
+    private static final String KEY_CHAT_PARTICLE_ROTATION_SPEED = "chat_particle_rotation_speed";
+    private static final String KEY_CHAT_PARTICLE_MATRIX_COLOR = "chat_particle_matrix_color";
     private static final String KEY_CORNER_RADIUS = "corner_radius";
     private static final String KEY_STICKER_SIZE = "sticker_size";
     private static final String KEY_FONT_CHOICE = "font_choice";
@@ -87,6 +89,24 @@ public class NothingVisualsConfig {
 
     public static void setChatParticleSize(float size) {
         getPrefs().edit().putFloat(KEY_CHAT_PARTICLE_SIZE, size).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static float getChatParticleRotationSpeed() {
+        return getPrefs().getFloat(KEY_CHAT_PARTICLE_ROTATION_SPEED, 1.0f);
+    }
+
+    public static void setChatParticleRotationSpeed(float speed) {
+        getPrefs().edit().putFloat(KEY_CHAT_PARTICLE_ROTATION_SPEED, speed).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static int getChatMatrixColor() {
+        return getPrefs().getInt(KEY_CHAT_PARTICLE_MATRIX_COLOR, 0); // 0=Green #00FF66, 1=Red #D71921, 2=White #FFFFFF
+    }
+
+    public static void setChatMatrixColor(int color) {
+        getPrefs().edit().putInt(KEY_CHAT_PARTICLE_MATRIX_COLOR, color).apply();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 

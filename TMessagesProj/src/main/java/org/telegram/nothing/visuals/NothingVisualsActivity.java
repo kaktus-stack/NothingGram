@@ -92,9 +92,9 @@ public class NothingVisualsActivity extends BaseFragment {
         int currentRadius = NothingVisualsConfig.getCornerRadius();
 
         // ==========================================
-        // 1. СНЕГОПАД В ЧАТАХ (Falling Snowflakes)
+        // 1. ФОНОВЫЕ ЧАСТИЦЫ В ЧАТАХ (Falling Chat Particles)
         // ==========================================
-        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("FALLING SNOW IN CHATS", "СНЕГОПАД В ЧАТАХ")));
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("FALLING CHAT PARTICLES", "ФОНОВЫЕ ЧАСТИЦЫ В ЧАТАХ")));
 
         snowCard = new LinearLayout(context);
         snowCard.setOrientation(LinearLayout.VERTICAL);
@@ -102,18 +102,58 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell snowMasterCell = new TextCheckCell(context);
         snowMasterCell.setBackgroundColor(0x00000000);
-        snowMasterCell.setTextAndCheck(NothingLocale.tr("Snowfall in chats", "Снегопад в чатах"), NothingVisualsConfig.isSnowflakesEnabled(), true);
+        snowMasterCell.setTextAndCheck(NothingLocale.tr("Particles behind chats", "Частицы на фоне чатов"), NothingVisualsConfig.isSnowflakesEnabled(), true);
         snowCard.addView(snowMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout snowOptionsContainer = new LinearLayout(context);
         snowOptionsContainer.setOrientation(LinearLayout.VERTICAL);
         snowOptionsContainer.setVisibility(NothingVisualsConfig.isSnowflakesEnabled() ? View.VISIBLE : View.GONE);
 
+        final String[] particleModes = NothingLocale.isRussian()
+                ? new String[]{"❄️ Снег", "🌸 Сакура", "🟢 Матрица", "🌧️ Дождь", "🍁 Листопад"}
+                : new String[]{"❄️ Snow", "🌸 Sakura", "🟢 Matrix", "🌧️ Rain", "🍁 Leaves"};
+        final int curParticleMode = Math.max(0, Math.min(particleModes.length - 1, NothingVisualsConfig.getChatParticleStyle()));
+        final TextView particleModeSub = (TextView) createCardSubheader(context, NothingLocale.tr("PARTICLE STYLE: ", "ВИД ЧАСТИЦ: ") + particleModes[curParticleMode]);
+        snowOptionsContainer.addView(particleModeSub);
+
+        final LinearLayout matrixColorContainer = new LinearLayout(context);
+        matrixColorContainer.setOrientation(LinearLayout.VERTICAL);
+        matrixColorContainer.setVisibility(curParticleMode == 2 ? View.VISIBLE : View.GONE);
+
+        snowOptionsContainer.addView(createSegmentedPillSelector(
+                context,
+                particleModes,
+                curParticleMode,
+                index -> {
+                    NothingVisualsConfig.setChatParticleStyle(index);
+                    particleModeSub.setText(NothingLocale.tr("PARTICLE STYLE: ", "ВИД ЧАСТИЦ: ") + particleModes[index]);
+                    matrixColorContainer.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+                }
+        ));
+
+        // Matrix color selector
+        final String[] matrixColors = NothingLocale.isRussian()
+                ? new String[]{"🟢 Зелёный", "🔴 Nothing Red", "⚪ Белый"}
+                : new String[]{"🟢 Green", "🔴 Nothing Red", "⚪ White"};
+        final int curMatrixColor = Math.max(0, Math.min(matrixColors.length - 1, NothingVisualsConfig.getChatMatrixColor()));
+        final TextView matrixColorSub = (TextView) createCardSubheader(context, NothingLocale.tr("MATRIX COLOR: ", "ЦВЕТ МАТРИЦЫ: ") + matrixColors[curMatrixColor]);
+        matrixColorContainer.addView(matrixColorSub);
+        matrixColorContainer.addView(createSegmentedPillSelector(
+                context,
+                matrixColors,
+                curMatrixColor,
+                index -> {
+                    NothingVisualsConfig.setChatMatrixColor(index);
+                    matrixColorSub.setText(NothingLocale.tr("MATRIX COLOR: ", "ЦВЕТ МАТРИЦЫ: ") + matrixColors[index]);
+                }
+        ));
+        snowOptionsContainer.addView(matrixColorContainer);
+
         // Particle count slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                NothingLocale.tr("Snowflake count", "Количество снежинок"),
-                30, 300,
+                NothingLocale.tr("Particle count", "Количество частиц"),
+                20, 300,
                 NothingVisualsConfig.getChatParticleCount(),
                 NothingLocale.tr("pcs", "шт"),
                 true,
@@ -123,8 +163,8 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle falling speed slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                NothingLocale.tr("Snowfall speed", "Скорость снегопада"),
-                0.5f, 2.5f,
+                NothingLocale.tr("Fall speed", "Скорость падения"),
+                0.2f, 3.0f,
                 NothingVisualsConfig.getChatParticleSpeed(),
                 "x",
                 false,
@@ -134,12 +174,23 @@ public class NothingVisualsActivity extends BaseFragment {
         // Particle size slider
         snowOptionsContainer.addView(createSliderRow(
                 context,
-                NothingLocale.tr("Snowflake size", "Размер снежинок"),
-                0.5f, 2.0f,
+                NothingLocale.tr("Particle size", "Размер частиц"),
+                0.5f, 2.5f,
                 NothingVisualsConfig.getChatParticleSize(),
                 "x",
                 false,
                 val -> NothingVisualsConfig.setChatParticleSize(val)
+        ));
+
+        // Particle rotation speed slider
+        snowOptionsContainer.addView(createSliderRow(
+                context,
+                NothingLocale.tr("Rotation speed", "Скорость вращения"),
+                0.2f, 3.0f,
+                NothingVisualsConfig.getChatParticleRotationSpeed(),
+                "x",
+                false,
+                val -> NothingVisualsConfig.setChatParticleRotationSpeed(val)
         ));
 
         snowMasterCell.setOnClickListener(v -> {
@@ -153,7 +204,7 @@ public class NothingVisualsActivity extends BaseFragment {
         contentLayout.addView(snowCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 
         TextView snowDesc = new TextView(context);
-        snowDesc.setText(NothingLocale.tr("Smooth monochrome snowfall with hardware 120 FPS rendering behind chats.", "Плавный монохромный снегопад с аппаратным 120 FPS рендерингом на фоне чатов."));
+        snowDesc.setText(NothingLocale.tr("Hardware-accelerated 120 FPS particle engine with 5 distinct effects: geometric snowflakes, falling sakura petals, dynamic matrix code, rain streaks, and autumn leaves.", "Аппаратный движок частиц 120 FPS с 5 эффектами: геометрия снежинок, лепестки сакуры, динамический код матрицы, дождь и осенний листопад."));
         snowDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         snowDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         snowDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));

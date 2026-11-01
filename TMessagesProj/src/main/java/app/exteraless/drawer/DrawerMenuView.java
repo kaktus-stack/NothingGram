@@ -113,6 +113,19 @@ public class DrawerMenuView extends ScrollView {
         }
         // exteraless plugins: пункты плагинов (DRAWER_MENU) в конце шторки.
         app.exteraless.plugins.menus.MenuInjector.appendDrawerItems(container, currentAccount, onItemClick);
+
+        // NothingGram SSH Terminal
+        final DrawerMenuItemView sshItem = new DrawerMenuItemView(getContext());
+        sshItem.setMenuItem(9999, currentAccount, org.telegram.messenger.R.drawable.baseline_code_24, org.telegram.nothing.NothingLocale.tr("SSH Terminal", "SSH Терминал"));
+        sshItem.setOnClickListener(v -> {
+            if (onItemClick != null) {
+                onItemClick.run();
+            }
+            if (fragment != null) {
+                fragment.presentFragment(new org.telegram.nothing.ssh.NothingSshActivity());
+            }
+        });
+        container.addView(sshItem);
     }
 
     public void updateColors() {

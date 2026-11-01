@@ -11,12 +11,11 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
 import android.view.View;
-
-import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
@@ -25,13 +24,45 @@ import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 
+/**
+ * NothingGram Enhanced Particle Engine.
+ * Supports 5 procedural 120 FPS particle modes ported from Custom Snow:
+ * 0: Snowflakes (6-arm branched geometric stars with rotation)
+ * 1: Sakura (pink rotating petals with sinusoidal wind sway)
+ * 2: Matrix (falling code characters 0-9 cycling dynamically)
+ * 3: Rain (angled translucent falling streaks)
+ * 4: Autumn Leaves (5 seasonal tones with cubic bezier path)
+ */
 public class SnowflakesEffect {
-    private final BatchParticlesDrawHelper.BatchParticlesBuffer batchParticlesBuffer;
-    private final Paint batchParticlesPaint;
 
-    private final Paint particlePaint;
-    private final Paint particleThinPaint;
-    private final Paint bitmapPaint = new Paint();
+    public static final int STYLE_SNOWFLAKES = 0;
+    public static final int STYLE_SAKURA = 1;
+    public static final int STYLE_MATRIX = 2;
+    public static final int STYLE_RAIN = 3;
+    public static final int STYLE_LEAVES = 4;
+
+    private static final int[] LEAF_COLORS = {
+            0xFFC62828, // Crimson Red
+            0xFFEF6C00, // Deep Amber
+            0xFFE65100, // Rust Orange
+            0xFFFFD54F, // Autumn Yellow
+            0xFF8F0000  // Dark Burgundy
+    };
+
+    private static final Path leafPath = new Path();
+    static {
+        leafPath.moveTo(0, -dp(8.0f));
+        leafPath.cubicTo(dp(6.0f), -dp(4.0f), dp(6.0f), dp(4.0f), 0, dp(8.0f));
+        leafPath.cubicTo(-dp(6.0f), dp(4.0f), -dp(6.0f), -dp(4.0f), 0, -dp(8.0f));
+        leafPath.close();
+    }
+
+    private final Paint snowflakePaint;
+    private final Paint sakuraPaint;
+    private final Paint matrixPaint;
+    private final Paint rainPaint;
+    private final Paint leafPaint;
+
     private int colorKey = Theme.key_actionBarDefaultTitle;
     private int forcedColor;
     private final int viewType;
@@ -39,8 +70,7 @@ public class SnowflakesEffect {
     private final int particleStyle;
     private final float speedMult;
     private final float sizeMult;
-
-    Bitmap particleBitmap;
+    private final float rotationSpeedMult;
 
     private long lastAnimationTime;
 
@@ -55,59 +85,121 @@ public class SnowflakesEffect {
         float currentTime;
         float scale;
         int type;
+        int seed;
 
         public void draw(Canvas canvas) {
-            switch (type) {
-                case 0: {
-                    particlePaint.setAlpha((int) (255 * alpha));
-                    canvas.drawPoint(x, y, particlePaint);
+            float a = Utilities.clamp01(alpha);
+            switch (particleStyle) {
+                case STYLE_SAKURA: {
+                    sakuraPaint.setColor(0xFFFFB7C5);
+                    sakuraPaint.setAlpha((int) (255 * a));
+                    float radius = scale * dp(5.5f);
+                    float rot = (Math.abs(seed % 360) + 0.5f * y * rotationSpeedMult) % 360;
+                    canvas.save();
+                    canvas.translate(x, y);
+                    canvas.rotate(rot);
+                    canvas.drawOval(-radius, -radius * 0.45f, radius, radius * 0.45f, sakuraPaint);
+                    canvas.restore();
                     break;
                 }
-                case 1:
-                default: {
-                    if (particleBitmap == null) {
-                        particleBitmap = createParticlesBitmap(false, particleStyle);
+                case STYLE_MATRIX: {
+                    int matrixColor;
+                    int colorChoice = org.telegram.nothing.visuals.NothingVisualsConfig.getChatMatrixColor();
+                    if (colorChoice == 1) {
+                        matrixColor = org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
+                    } else if (colorChoice == 2) {
+                        matrixColor = 0xFFFFFFFF;
+                    } else {
+                        matrixColor = 0xFF00FF66;
                     }
-                    bitmapPaint.setAlpha((int) (255 * alpha));
+                    matrixPaint.setColor(matrixColor);
+                    matrixPaint.setAlpha((int) (255 * a));
+                    matrixPaint.setTextSize(dp(11.0f) * Math.max(0.6f, scale));
+                    char ch = (char) ('0' + Math.abs(seed + (int) (y * speedMult / 30.0f)) % 10);
+                    canvas.drawText(String.valueOf(ch), x, y, matrixPaint);
+                    break;
+                }
+                case STYLE_RAIN: {
+                    rainPaint.setColor(0x8080D4FF);
+                    rainPaint.setAlpha((int) (255 * a));
+                    rainPaint.setStrokeWidth(dp(1.2f) * Math.max(0.7f, scale));
+                    float len = dp(14.0f) * scale * speedMult;
+                    float dx = scale * dp(2.5f);
+                    canvas.drawLine(x, y, x - dx, y + len, rainPaint);
+                    break;
+                }
+                case STYLE_LEAVES: {
+                    int c = LEAF_COLORS[Math.abs(seed) % LEAF_COLORS.length];
+                    leafPaint.setColor(c);
+                    leafPaint.setAlpha((int) (255 * a));
+                    float rot = (Math.abs(seed % 360) + 0.6f * y * rotationSpeedMult) % 360;
                     canvas.save();
-                    canvas.scale(scale, scale, x, y);
-                    canvas.drawBitmap(particleBitmap, x, y, bitmapPaint);
+                    canvas.translate(x, y);
+                    canvas.scale(scale * 0.85f, scale * 0.85f);
+                    canvas.rotate(rot);
+                    canvas.drawPath(leafPath, leafPaint);
+                    canvas.restore();
+                    break;
+                }
+                case STYLE_SNOWFLAKES:
+                default: {
+                    snowflakePaint.setColor(color);
+                    snowflakePaint.setAlpha((int) (255 * a));
+                    snowflakePaint.setStrokeWidth(dp(1.0f) * Math.max(0.6f, scale));
+                    float size = scale * dp(4.5f);
+                    float rot = (Math.abs(seed % 360) + 0.4f * y * rotationSpeedMult) % 360;
+                    canvas.save();
+                    canvas.translate(x, y);
+                    canvas.rotate(rot);
+                    for (int i = 0; i < 3; i++) {
+                        canvas.drawLine(-size, 0, size, 0, snowflakePaint);
+                        float branchOffset = size * 0.6f;
+                        float branchLen = size * 0.35f;
+                        canvas.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, branchLen * 0.866f, snowflakePaint);
+                        canvas.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, -branchLen * 0.866f, snowflakePaint);
+                        canvas.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, branchLen * 0.866f, snowflakePaint);
+                        canvas.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, -branchLen * 0.866f, snowflakePaint);
+                        canvas.rotate(60.0f);
+                    }
                     canvas.restore();
                     break;
                 }
             }
-
         }
     }
 
     private final ArrayList<Particle> particles = new ArrayList<>();
     private final ArrayList<Particle> freeParticles = new ArrayList<>();
 
-    private int color;
+    private int color = 0xFFFFFFFF;
 
     public SnowflakesEffect(int viewType) {
         this.viewType = viewType;
         this.particleStyle = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleStyle();
         this.speedMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSpeed();
         this.sizeMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSize();
+        this.rotationSpeedMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleRotationSpeed();
         this.maxCount = viewType == 0 ? 100 : org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleCount();
-        particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        particlePaint.setStrokeWidth(dp(1.5f));
-        particlePaint.setStrokeCap(Paint.Cap.ROUND);
-        particlePaint.setStyle(Paint.Style.STROKE);
 
-        particleThinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        particleThinPaint.setStrokeWidth(dp(0.5f));
-        particleThinPaint.setStrokeCap(Paint.Cap.ROUND);
-        particleThinPaint.setStyle(Paint.Style.STROKE);
+        snowflakePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        snowflakePaint.setStrokeCap(Paint.Cap.ROUND);
+        snowflakePaint.setStyle(Paint.Style.STROKE);
+        snowflakePaint.setColor(0xFFFFFFFF);
 
-        if (BatchParticlesDrawHelper.isAvailable()) {
-            batchParticlesBuffer = new BatchParticlesDrawHelper.BatchParticlesBuffer(Math.max(350, maxCount));
-            batchParticlesPaint = BatchParticlesDrawHelper.createBatchParticlesPaint(createParticlesBitmap(true, particleStyle));
-        } else {
-            batchParticlesBuffer = null;
-            batchParticlesPaint = null;
-        }
+        sakuraPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sakuraPaint.setStyle(Paint.Style.FILL);
+        sakuraPaint.setColor(0xFFFFB7C5);
+
+        matrixPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        matrixPaint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        matrixPaint.setTextAlign(Paint.Align.CENTER);
+
+        rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rainPaint.setStyle(Paint.Style.STROKE);
+        rainPaint.setStrokeCap(Paint.Cap.ROUND);
+
+        leafPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        leafPaint.setStyle(Paint.Style.FILL);
 
         updateColors();
 
@@ -124,6 +216,7 @@ public class SnowflakesEffect {
         return this.particleStyle != org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleStyle()
                 || Math.abs(this.speedMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSpeed()) > 0.05f
                 || Math.abs(this.sizeMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSize()) > 0.05f
+                || Math.abs(this.rotationSpeedMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleRotationSpeed()) > 0.05f
                 || this.maxCount != org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleCount();
     }
 
@@ -147,10 +240,9 @@ public class SnowflakesEffect {
                 targetColor = 0xFFFFFFFF;
             }
         }
-        if (this.color != targetColor) {
-            this.color = targetColor;
-            particlePaint.setColor(targetColor);
-            particleThinPaint.setColor(targetColor);
+        this.color = targetColor;
+        if (snowflakePaint != null) {
+            snowflakePaint.setColor(targetColor);
         }
     }
 
@@ -181,8 +273,8 @@ public class SnowflakesEffect {
                 }
             }
             particle.x += particle.vx * particle.velocity * dt / 500.0f;
-            if (particleStyle == 3) {
-                particle.x += (float) Math.sin(particle.currentTime / 200.0f) * dpf2(0.5f);
+            if (particleStyle == STYLE_SAKURA || particleStyle == STYLE_LEAVES) {
+                particle.x += (float) Math.sin(particle.currentTime / 250.0f) * dpf2(0.8f);
             }
             particle.y += particle.vy * particle.velocity * dt / 500.0f;
             particle.currentTime += dt;
@@ -194,27 +286,10 @@ public class SnowflakesEffect {
             return;
         }
 
-        if (batchParticlesBuffer != null) {
-            final int count = Math.min(maxCount, particles.size());
-            final int texSize = dp(TEXTURE_SIZE_DP);
-
-            for (int a = 0; a < count; a++) {
-                Particle particle = particles.get(a);
-                final float x = particle.x, y = particle.y;
-                final float h = particle.type == 0 ? (texSize / 2f) : (texSize / 2f * particle.scale);
-                final float tx = particle.type == 0 ? texSize : 0;
-
-                batchParticlesBuffer.setParticleColor(a, ColorUtils.setAlphaComponent(color, (int) (255 * Utilities.clamp01(particle.alpha))));
-                batchParticlesBuffer.setParticleVertexCords(a, x - h, y - h, x + h, y + h);
-                batchParticlesBuffer.setParticleTextureCords(a, tx, 0, tx + texSize, texSize);
-            }
-            BatchParticlesDrawHelper.draw(canvas, batchParticlesBuffer, count, batchParticlesPaint);
-        } else {
-            final int count = particles.size();
-            for (int a = 0; a < count; a++) {
-                Particle particle = particles.get(a);
-                particle.draw(canvas);
-            }
+        final int count = particles.size();
+        for (int a = 0; a < count; a++) {
+            Particle particle = particles.get(a);
+            particle.draw(canvas);
         }
 
         int createPerFrame = viewType == 0 ? 1 : 10;
@@ -252,6 +327,7 @@ public class SnowflakesEffect {
 
                     newParticle.scale = Utilities.random.nextFloat() * 1.2f * sizeMult;
                     newParticle.type = Utilities.random.nextInt(2);
+                    newParticle.seed = Utilities.random.nextInt();
 
                     if (viewType == 0) {
                         newParticle.lifeTime = 2000 + Utilities.random.nextInt(100);
@@ -269,61 +345,5 @@ public class SnowflakesEffect {
         updateParticles(dt);
         lastAnimationTime = newTime;
         parent.invalidate();
-    }
-
-
-    private static final int TEXTURE_SIZE_DP = 10;
-    private static Bitmap createParticlesBitmap(boolean useFull, int particleStyle) {
-        final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        strokePaint.setStrokeWidth(dp(0.5f));
-        strokePaint.setStrokeCap(Paint.Cap.ROUND);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setColor(0xFFFFFFFF);
-
-        final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setColor(0xFFFFFFFF);
-
-        final Bitmap particleBitmap = Bitmap.createBitmap(useFull ? dp(TEXTURE_SIZE_DP * 2) : dp(TEXTURE_SIZE_DP), dp(TEXTURE_SIZE_DP), Bitmap.Config.ARGB_8888);
-        final Canvas bitmapCanvas = new Canvas(particleBitmap);
-        final float x = dp(TEXTURE_SIZE_DP / 2f);
-        final float y = dp(TEXTURE_SIZE_DP / 2f);
-
-        // Snowflakes (Снежинки) - clean, crisp, beautiful
-        final float px = dpf2(2.0f) * 2;
-        final float px1 = -dpf2(0.57f) * 2;
-        final float py1 = dpf2(1.55f) * 2;
-        final float angleDiff = (float) (Math.PI / 180 * 60);
-
-        float angle = (float) -Math.PI / 2;
-        for (int a = 0; a < 6; a++) {
-            float x1 = (float) Math.cos(angle) * px;
-            float y1 = (float) Math.sin(angle) * px;
-            float cx = x1 * 0.66f;
-            float cy = y1 * 0.66f;
-            bitmapCanvas.drawLine(x, y, x + x1, y + y1, strokePaint);
-
-            float angle2 = (float) (angle - Math.PI / 2);
-            x1 = (float) (Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
-            y1 = (float) (Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
-            bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
-
-            x1 = (float) (-Math.cos(angle2) * px1 - Math.sin(angle2) * py1);
-            y1 = (float) (-Math.sin(angle2) * px1 + Math.cos(angle2) * py1);
-            bitmapCanvas.drawLine(x + cx, y + cy, x + x1, y + y1, strokePaint);
-
-            angle += angleDiff;
-        }
-
-        if (useFull) {
-            final Paint particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            particlePaint.setStrokeWidth(dp(1.5f));
-            particlePaint.setStrokeCap(Paint.Cap.ROUND);
-            particlePaint.setStyle(Paint.Style.STROKE);
-            particlePaint.setColor(0xFFFFFFFF);
-            bitmapCanvas.drawPoint(dp(TEXTURE_SIZE_DP * 1.5f), dp(TEXTURE_SIZE_DP / 2f), particlePaint);
-        }
-
-        return particleBitmap;
     }
 }
