@@ -12424,8 +12424,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         });
                         nameTextViewRightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(targetUid);
                     } else {
-                        nameTextView.setRightDrawable(null);
-                        nameTextViewRightDrawableContentDescription = null;
+                        Drawable margyBadge = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadgeDrawable(targetUid, 20);
+                        if (margyBadge != null) {
+                            nameTextView.setRightDrawable(margyBadge);
+                            nameTextView.setRightDrawableOnClick(v -> org.telegram.nothing.device.MargyBadgeManager.getInstance().showBadgeDialog(this, targetUid));
+                            org.telegram.nothing.device.MargyBadgeManager.MargyBadge mb = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadge(targetUid);
+                            nameTextViewRightDrawableContentDescription = mb != null ? mb.title : null;
+                        } else {
+                            nameTextView.setRightDrawable(null);
+                            nameTextViewRightDrawableContentDescription = null;
+                        }
                     }
                 }
                 if (leftIcon == null && currentEncryptedChat == null && user.bot_verification_icon != 0) {
@@ -12707,7 +12715,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         });
                     }
                 } else {
-                    nameTextView.setRightDrawable(null);
+                    long margyChatId = -chat.id;
+                    Drawable margyBadge = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadgeDrawable(margyChatId, 20);
+                    if (margyBadge != null) {
+                        nameTextView.setRightDrawable(margyBadge);
+                        nameTextView.setRightDrawableOnClick(v -> org.telegram.nothing.device.MargyBadgeManager.getInstance().showBadgeDialog(this, margyChatId));
+                    } else {
+                        nameTextView.setRightDrawable(null);
+                    }
                 }
                 if (chat.bot_verification_icon != 0) {
                     nameTextView.setLeftDrawableOutside(true);

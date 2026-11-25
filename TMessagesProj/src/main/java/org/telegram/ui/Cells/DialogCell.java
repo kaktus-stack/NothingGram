@@ -4769,10 +4769,17 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 (drawScam == 1 ? Theme.dialogs_scamDrawable : Theme.dialogs_fakeDrawable).draw(canvas);
             }
 
-            // Draw NothingGram Status Badge & Nothing Phone badge if available
-            if (currentDialogId > 0 && !drawVerified && drawScam == 0) {
-                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(currentDialogId);
-                Drawable phoneBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(currentDialogId);
+            // Draw NothingGram Status Badge, Nothing Phone badge, or MargyGram badge if available
+            if (currentDialogId != 0 && !drawVerified && drawScam == 0) {
+                Drawable statusBadge = currentDialogId > 0
+                        ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(currentDialogId)
+                        : null;
+                Drawable phoneBadge = currentDialogId > 0
+                        ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getBadgeDrawableForUser(currentDialogId)
+                        : null;
+                if (statusBadge == null && !drawPremium) {
+                    statusBadge = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadgeDrawable(currentDialogId, 16);
+                }
                 if (statusBadge != null || phoneBadge != null) {
                     int bx;
                     if (drawPremium && (dialogMuted || drawUnmute)) {

@@ -354,6 +354,13 @@ public class IconPackManager {
             Drawable original = null;
             if (resources != null) {
                 original = resources.getOriginalDrawableForDensity(originalResId, density, theme);
+            } else if (ApplicationLoader.applicationContext != null) {
+                Resources appRes = ApplicationLoader.applicationContext.getResources();
+                if (appRes instanceof IconsResources) {
+                    original = ((IconsResources) appRes).getOriginalDrawableForDensity(originalResId, density, theme);
+                } else if (appRes != null) {
+                    original = appRes.getDrawableForDensity(originalResId, density, theme);
+                }
             }
             int width = Math.max(1, original != null ? original.getIntrinsicWidth() : AndroidUtilities.dp(24));
             int height = Math.max(1, original != null ? original.getIntrinsicHeight() : AndroidUtilities.dp(24));

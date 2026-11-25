@@ -44054,6 +44054,9 @@ public class ChatActivity extends BaseFragment implements
                 } else if (statusTitle != null && statusBadge != null) {
                     BulletinFactory.of(ChatActivity.this).createSimpleBulletin(statusBadge, statusTitle).show();
                     return;
+                } else if (org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadge(user.id) != null) {
+                    org.telegram.nothing.device.MargyBadgeManager.getInstance().showBadgeDialog(ChatActivity.this, user.id);
+                    return;
                 }
             }
             PremiumPreviewBottomSheet premiumPreviewBottomSheet = new PremiumPreviewBottomSheet(ChatActivity.this, currentAccount, user, themeDelegate);

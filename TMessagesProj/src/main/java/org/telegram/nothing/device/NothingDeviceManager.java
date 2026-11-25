@@ -172,6 +172,7 @@ public class NothingDeviceManager {
                 } catch (Exception ignored) {}
             }
         }
+        MargyBadgeManager.getInstance().refreshIfStale();
     }
 
     /**

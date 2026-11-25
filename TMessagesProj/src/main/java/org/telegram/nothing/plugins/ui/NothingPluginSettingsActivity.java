@@ -35,6 +35,7 @@ import org.telegram.messenger.R;
 import org.telegram.nothing.plugins.NothingBridge;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.NothingPluginRecord;
+import org.telegram.nothing.ui.NothingSwitch;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -45,7 +46,6 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.Components.Switch;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -117,6 +117,14 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
+    private GradientDrawable createCardDrawable(int radiusPx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xFF0E0E0E);
+        d.setCornerRadius(radiusPx);
+        d.setStroke(AndroidUtilities.dp(1), 0x26FFFFFF);
+        return d;
+    }
+
     private void buildSettingsUI(Context context) {
         contentLayout.removeAllViews();
         int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
@@ -126,7 +134,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
             LinearLayout infoCard = new LinearLayout(context);
             infoCard.setOrientation(LinearLayout.HORIZONTAL);
             infoCard.setGravity(Gravity.CENTER_VERTICAL);
-            infoCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+            infoCard.setBackground(createCardDrawable(r));
             infoCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
             ImageView icon = new ImageView(context);
@@ -148,13 +156,14 @@ public class NothingPluginSettingsActivity extends BaseFragment {
                 TextView descTv = new TextView(context);
                 descTv.setText(pluginRecord.description);
                 descTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                descTv.setTypeface(NothingTheme.getNtypeFont());
                 descTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-                descTv.setLineSpacing(AndroidUtilities.dp(1), 1f);
-                infoCol.addView(descTv);
+                descTv.setLineSpacing(AndroidUtilities.dp(2), 1f);
+                infoCol.addView(descTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
             }
 
             infoCard.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
-            contentLayout.addView(infoCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+            contentLayout.addView(infoCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 6, 14, 12));
         }
 
         // Query settings items from Python
@@ -253,7 +262,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);
-        row.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        row.setBackground(createCardDrawable(r));
         row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         LinearLayout textCol = new LinearLayout(context);
@@ -262,6 +271,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         TextView titleView = new TextView(context);
         titleView.setText(text);
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textCol.addView(titleView);
 
@@ -269,24 +279,25 @@ public class NothingPluginSettingsActivity extends BaseFragment {
             TextView subView = new TextView(context);
             subView.setText(subtext);
             subView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            subView.setTypeface(NothingTheme.getNtypeFont());
             subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-            textCol.addView(subView);
+            subView.setLineSpacing(AndroidUtilities.dp(1), 1f);
+            textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
         }
 
-        row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+        row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
-        Switch sw = new Switch(context);
-        sw.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
+        NothingSwitch sw = new NothingSwitch(context);
         sw.setChecked(currentVal, false);
         sw.setOnCheckedChangeListener((view, isChecked) -> {
             NothingBridge.setPluginConfigBoolean(pluginId, key, isChecked);
             callOnChange(item, isChecked);
         });
 
-        row.setOnClickListener(v -> sw.setChecked(!sw.isChecked(), true));
-        row.addView(sw, LayoutHelper.createLinear(44, 28, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
+        row.setOnClickListener(v -> sw.performClick());
+        row.addView(sw, LayoutHelper.createLinear(48, 28, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
 
-        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 3, 14, 3));
+        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 4));
     }
 
     private void addSlider(Context context, PyObject item) {
@@ -301,7 +312,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        card.setBackground(createCardDrawable(r));
         card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         LinearLayout topRow = new LinearLayout(context);
@@ -311,6 +322,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         TextView titleView = new TextView(context);
         titleView.setText(text);
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         topRow.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
@@ -381,12 +393,13 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        row.setBackground(createCardDrawable(r));
         row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         TextView titleView = new TextView(context);
         titleView.setText(text);
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
@@ -413,13 +426,14 @@ public class NothingPluginSettingsActivity extends BaseFragment {
             h.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             sheetLayout.addView(h, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
-            BottomSheet sheet = builder.create();
+            final BottomSheet[] sheetRef = new BottomSheet[1];
             for (int i = 0; i < options.size(); i++) {
                 final int optIndex = i;
                 String optName = options.get(i);
                 TextView optView = new TextView(context);
                 optView.setText(optName);
                 optView.setTextColor(optIndex == selectedIdx ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE);
+                optView.setTypeface(NothingTheme.getNtypeFont());
                 optView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
                 optView.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12));
                 optView.setBackground(Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector), r, r));
@@ -427,16 +441,17 @@ public class NothingPluginSettingsActivity extends BaseFragment {
                     NothingBridge.setPluginConfigLong(pluginId, key, optIndex);
                     valBadge.setText(optName + "  ▼");
                     callOnChange(item, optIndex);
-                    sheet.dismiss();
+                    if (sheetRef[0] != null) sheetRef[0].dismiss();
                 });
                 sheetLayout.addView(optView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }
 
             builder.setCustomView(sheetLayout);
-            sheet.show();
+            sheetRef[0] = builder.create();
+            sheetRef[0].show();
         });
 
-        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 3, 14, 3));
+        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 4));
     }
 
     private void addInput(Context context, PyObject item) {
@@ -449,18 +464,20 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        row.setBackground(createCardDrawable(r));
         row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         TextView titleView = new TextView(context);
         titleView.setText(text);
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
         TextView valView = new TextView(context);
         valView.setText(!TextUtils.isEmpty(currentVal) ? currentVal : "Изменить...");
         valView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        valView.setTypeface(NothingTheme.getNtypeFont());
         valView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         row.addView(valView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -481,7 +498,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
             showDialog(builder.create());
         });
 
-        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 3, 14, 3));
+        contentLayout.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 4));
     }
 
     private void addCustom(Context context, PyObject item) {
@@ -507,9 +524,9 @@ public class NothingPluginSettingsActivity extends BaseFragment {
             AndroidUtilities.removeFromParent(customView);
             int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
             FrameLayout wrapper = new FrameLayout(context);
-            wrapper.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+            wrapper.setBackground(createCardDrawable(r));
             wrapper.addView(customView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            contentLayout.addView(wrapper, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 3, 14, 3));
+            contentLayout.addView(wrapper, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 4));
         }
     }
 

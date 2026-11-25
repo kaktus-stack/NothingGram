@@ -1238,19 +1238,57 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawableContentDescription = null;
         }
 
-        // NothingGram Status Badge (Plugin / Artist / App) next to name like Premium status
+        // NothingGram Status Badge (Plugin / Artist / App) or MargyGram badge next to name
         final TLRPC.User chatUser = parentFragment != null ? parentFragment.getCurrentUser() : null;
-        if (titleTextView.getRightDrawable() == null && chatUser != null && !scam && !fake) {
-            Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(chatUser.id);
-            if (statusBadge != null) {
-                titleTextView.setRightDrawable(statusBadge);
-                titleTextView.setRightDrawableOnClick(v -> {
-                    String title = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
-                    if (title != null && parentFragment != null) {
-                        BulletinFactory.of(parentFragment).createSimpleBulletin(statusBadge, title).show();
-                    }
-                });
-                rightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
+        final TLRPC.Chat chatObj = parentFragment != null ? parentFragment.getCurrentChat() : null;
+        if (titleTextView.getRightDrawable() == null && !scam && !fake) {
+            if (chatUser != null) {
+                Drawable statusBadge = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeDrawableForUser(chatUser.id);
+                if (statusBadge != null) {
+                    titleTextView.setRightDrawable(statusBadge);
+                    titleTextView.setRightDrawableOnClick(v -> {
+                        String title = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
+                        if (title != null && parentFragment != null) {
+                            BulletinFactory.of(parentFragment).createSimpleBulletin(statusBadge, title).show();
+                        }
+                    });
+                    rightDrawableContentDescription = org.telegram.nothing.device.NothingDeviceManager.getInstance().getStatusBadgeTitleForUser(chatUser.id);
+                }
+            }
+            if (titleTextView.getRightDrawable() == null) {
+                long peerId = chatUser != null ? chatUser.id : (chatObj != null ? -chatObj.id : 0);
+                Drawable margyBadge = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadgeDrawable(peerId, 18);
+                if (margyBadge != null) {
+                    titleTextView.setRightDrawable(margyBadge);
+                    titleTextView.setRightDrawableOnClick(v -> {
+                        if (parentFragment != null) {
+                            org.telegram.nothing.device.MargyBadgeManager.getInstance().showBadgeDialog(parentFragment, peerId);
+                        }
+                    });
+                    org.telegram.nothing.device.MargyBadgeManager.MargyBadge mb = org.telegram.nothing.device.MargyBadgeManager.getInstance().getPrimaryBadge(peerId);
+                    rightDrawableContentDescription = mb != null ? mb.title : null;
+                }
+            }
+            if (titleTextView.getRightDrawable() == null) {
+                com.exteragram.messenger.api.dto.BadgeDTO exteraBadge = chatUser != null
+                        ? com.exteragram.messenger.badges.BadgesController.INSTANCE.getBadge(chatUser)
+                        : (chatObj != null ? com.exteragram.messenger.badges.BadgesController.INSTANCE.getBadge(chatObj) : null);
+                if (exteraBadge != null) {
+                    emojiStatusDrawable.set(exteraBadge.getDocumentId(), animated);
+                    emojiStatusDrawable.setParticles(false, animated);
+                    emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+                    titleTextView.setRightDrawable(emojiStatusDrawable);
+                    titleTextView.setRightDrawableOnClick(v -> {
+                        if (parentFragment != null) {
+                            if (chatUser != null) {
+                                com.exteragram.messenger.badges.BadgesController.INSTANCE.showBadgeBulletin(parentFragment, exteraBadge, chatUser, resourcesProvider, currentAccount);
+                            } else if (chatObj != null) {
+                                com.exteragram.messenger.badges.BadgesController.INSTANCE.showBadgeBulletin(parentFragment, exteraBadge, chatObj, resourcesProvider, currentAccount);
+                            }
+                        }
+                    });
+                    rightDrawableContentDescription = exteraBadge.getText();
+                }
             }
         }
 

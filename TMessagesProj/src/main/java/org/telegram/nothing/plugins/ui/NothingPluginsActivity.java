@@ -13,6 +13,7 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -36,6 +37,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.nothing.plugins.NothingBridge;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.NothingPluginRecord;
+import org.telegram.nothing.ui.NothingSwitch;
 import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -47,7 +49,6 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.Components.Switch;
 
 import java.io.File;
 import java.io.InputStream;
@@ -73,6 +74,7 @@ public class NothingPluginsActivity extends BaseFragment {
     private RecyclerListView listView;
     private ListAdapter listAdapter;
     private LinearLayout emptyView;
+    private TextView summaryText;
     private final List<NothingPluginRecord> pluginList = new ArrayList<>();
 
     @Override
@@ -90,12 +92,50 @@ public class NothingPluginsActivity extends BaseFragment {
             listAdapter.notifyDataSetChanged();
         }
         updateEmptyState();
+        updateSummaryBar();
     }
 
     private void updateEmptyState() {
         if (emptyView != null) {
             emptyView.setVisibility(pluginList.isEmpty() ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void updateSummaryBar() {
+        if (summaryText == null) return;
+        int total = pluginList.size();
+        int active = 0;
+        for (int i = 0; i < total; i++) {
+            if (pluginList.get(i).enabled) {
+                active++;
+            }
+        }
+        summaryText.setText(String.format(java.util.Locale.US, "[ %d PLUGINS • %d ACTIVE ]", total, active));
+    }
+
+    private GradientDrawable createCardBackground(int radiusPx, boolean enabled) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xFF0E0E0E);
+        d.setCornerRadius(radiusPx);
+        d.setStroke(AndroidUtilities.dp(1), enabled ? 0x66D71921 : 0x26FFFFFF);
+        return d;
+    }
+
+    private TextView createControlPill(Context context, String label, boolean accent, View.OnClickListener listener) {
+        TextView btn = new TextView(context);
+        btn.setText(label);
+        btn.setTypeface(NothingTheme.getNdotFont());
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(accent ? 0x2BD71921 : 0xFF141416);
+        bg.setCornerRadius(AndroidUtilities.dp(8));
+        bg.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : 0x2EFFFFFF);
+        btn.setBackground(bg);
+        btn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
+        btn.setSingleLine(true);
+        btn.setOnClickListener(listener);
+        return btn;
     }
 
     @Override
@@ -133,6 +173,40 @@ public class NothingPluginsActivity extends BaseFragment {
             }
         });
 
+        LinearLayout outer = new LinearLayout(context);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+
+        // Sleek Nothing OS summary & quick-action bar
+        LinearLayout topStrip = new LinearLayout(context);
+        topStrip.setOrientation(LinearLayout.VERTICAL);
+        topStrip.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        topStrip.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
+
+        summaryText = new TextView(context);
+        summaryText.setTypeface(NothingTheme.getNdotFont());
+        summaryText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        summaryText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        summaryText.setLetterSpacing(0.04f);
+        topStrip.addView(summaryText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+        updateSummaryBar();
+
+        LinearLayout actionRow = new LinearLayout(context);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER_VERTICAL);
+        actionRow.addView(createControlPill(context, "[ + INSTALL ]", true, v -> openFilePicker()),
+                LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+        actionRow.addView(createControlPill(context, "[ CONSOLE ]", false, v -> presentFragment(new NothingPluginConsoleActivity())),
+                LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+        actionRow.addView(createControlPill(context, "[ DOCS ]", false, v -> openDocumentation()),
+                LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        topStrip.addView(actionRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        outer.addView(topStrip, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        View topDivider = new View(context);
+        topDivider.setBackgroundColor(0x1FFFFFFF);
+        outer.addView(topDivider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
+
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
 
@@ -149,7 +223,9 @@ public class NothingPluginsActivity extends BaseFragment {
         root.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
         updateEmptyState();
 
-        fragmentView = root;
+        outer.addView(root, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1.0f));
+
+        fragmentView = outer;
         return fragmentView;
     }
 
@@ -182,6 +258,11 @@ public class NothingPluginsActivity extends BaseFragment {
         desc.setGravity(Gravity.CENTER);
         desc.setLineSpacing(AndroidUtilities.dp(2), 1f);
         layout.addView(desc, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 20));
+
+        TextView installBtn = createControlPill(context, "[ + УСТАНОВИТЬ .NPLUG ]", true, v -> openFilePicker());
+        installBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        installBtn.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(10), AndroidUtilities.dp(18), AndroidUtilities.dp(10));
+        layout.addView(installBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
 
         TextView docsBtn = new TextView(context);
         docsBtn.setText("[ 📖 ДОКУМЕНТАЦИЯ ПЛАГИНОВ ]");
@@ -593,41 +674,46 @@ public class NothingPluginsActivity extends BaseFragment {
     private class PluginCardView extends FrameLayout {
         private final LinearLayout card;
         private final SquircleIconView iconView;
+        private final View statusDot;
         private final TextView titleText;
         private final TextView versionBadge;
         private final TextView descText;
         private final TextView authorLink;
         private final ImageView settingsBtn;
         private final FrameLayout switchContainer;
-        private final Switch enableSwitch;
+        private final NothingSwitch enableSwitch;
 
         public PluginCardView(Context context) {
             super(context);
             setClipChildren(false);
             setClipToPadding(false);
 
-            // AMOLED card container
+            // AMOLED card container with 1dp Nothing hairline border
             card = new LinearLayout(context);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setClipChildren(false);
             card.setClipToPadding(false);
             int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
-            card.setBackground(Theme.createRoundRectDrawable(cardRadius, NothingTheme.COLOR_CARD_BLACK));
-            card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+            card.setBackground(createCardBackground(cardRadius, false));
+            card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14));
 
             // Squircle icon (semi-rounded square)
             iconView = new SquircleIconView(context);
-            card.addView(iconView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
+            card.addView(iconView, LayoutHelper.createLinear(46, 46, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
             // Info column
             LinearLayout infoCol = new LinearLayout(context);
             infoCol.setOrientation(LinearLayout.VERTICAL);
 
-            // Row 1: Name + Version badge
+            // Row 1: Status dot + Name + Version badge
             LinearLayout titleRow = new LinearLayout(context);
             titleRow.setOrientation(LinearLayout.HORIZONTAL);
             titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            statusDot = new View(context);
+            statusDot.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(6), NothingTheme.COLOR_TEXT_MUTED));
+            titleRow.addView(statusDot, LayoutHelper.createLinear(6, 6, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
             titleText = new TextView(context);
             titleText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
@@ -635,61 +721,79 @@ public class NothingPluginsActivity extends BaseFragment {
             titleText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             titleText.setSingleLine(true);
             titleText.setEllipsize(TextUtils.TruncateAt.END);
-            titleRow.addView(titleText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+            titleRow.addView(titleText, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
             versionBadge = new TextView(context);
-            versionBadge.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            versionBadge.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            versionBadge.setTypeface(NothingTheme.getNdotFont());
             versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
-            versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
-            versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setColor(0xFF18181A);
+            badgeBg.setCornerRadius(AndroidUtilities.dp(5));
+            badgeBg.setStroke(AndroidUtilities.dp(1), 0x26FFFFFF);
+            versionBadge.setBackground(badgeBg);
+            versionBadge.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(2), AndroidUtilities.dp(6), AndroidUtilities.dp(2));
             titleRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-            infoCol.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 3));
+            infoCol.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
             // Row 2: Description
             descText = new TextView(context);
             descText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            descText.setTypeface(NothingTheme.getNtypeFont());
             descText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             descText.setMaxLines(2);
+            descText.setLineSpacing(AndroidUtilities.dp(1), 1f);
             descText.setEllipsize(TextUtils.TruncateAt.END);
             infoCol.addView(descText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
             // Row 3: Author link
             authorLink = new TextView(context);
             authorLink.setTextColor(NothingTheme.COLOR_NOTHING_RED);
-            authorLink.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            authorLink.setTypeface(NothingTheme.getNtypeFont());
+            authorLink.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             authorLink.setSingleLine(true);
             infoCol.addView(authorLink, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-            card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+            card.addView(infoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
 
-            // Settings gear button (visible if plugin has configurable settings)
+            // Settings gear button (bordered Nothing pill when configurable)
             settingsBtn = new ImageView(context);
             settingsBtn.setImageResource(R.drawable.msg_settings);
             settingsBtn.setColorFilter(new PorterDuffColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN));
-            settingsBtn.setBackground(Theme.createSelectorDrawable(0x22FFFFFF, 1));
-            settingsBtn.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+            GradientDrawable gearBg = new GradientDrawable();
+            gearBg.setColor(0xFF161618);
+            gearBg.setCornerRadius(AndroidUtilities.dp(9));
+            gearBg.setStroke(AndroidUtilities.dp(1), 0x2EFFFFFF);
+            settingsBtn.setBackground(gearBg);
+            settingsBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
             settingsBtn.setVisibility(GONE);
-            card.addView(settingsBtn, LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
+            card.addView(settingsBtn, LayoutHelper.createLinear(36, 36, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
 
-            // Native Telegram Switch (44x28 dp unclipped capsule in touch container)
+            // Nothing OS Pill Switch (48x28 dp inside touch container)
             switchContainer = new FrameLayout(context);
-            switchContainer.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+            switchContainer.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(6), AndroidUtilities.dp(2), AndroidUtilities.dp(6));
             switchContainer.setClipChildren(false);
             switchContainer.setClipToPadding(false);
 
-            enableSwitch = new Switch(context);
-            enableSwitch.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-            switchContainer.addView(enableSwitch, LayoutHelper.createFrame(44, 28, Gravity.CENTER));
+            enableSwitch = new NothingSwitch(context);
+            switchContainer.addView(enableSwitch, LayoutHelper.createFrame(48, 28, Gravity.CENTER));
 
-            card.addView(switchContainer, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
+            card.addView(switchContainer, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
 
-            addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 4, 14, 4));
+            addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 14, 5, 14, 5));
+        }
+
+        private void applyCardVisualState(boolean enabled) {
+            int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
+            card.setBackground(createCardBackground(cardRadius, enabled));
+            statusDot.setBackground(Theme.createCircleDrawable(
+                    AndroidUtilities.dp(6),
+                    enabled ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_TEXT_MUTED));
         }
 
         public void bind(NothingPluginRecord plugin) {
-            int cardRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
-            card.setBackground(Theme.createRoundRectDrawable(cardRadius, NothingTheme.COLOR_CARD_BLACK));
+            applyCardVisualState(plugin.enabled);
 
             titleText.setText(plugin.name != null ? plugin.name : plugin.id);
             versionBadge.setText("v" + (plugin.version != null ? plugin.version : "1.0.0"));
@@ -730,39 +834,32 @@ public class NothingPluginsActivity extends BaseFragment {
                 settingsBtn.setOnClickListener(null);
             }
 
-            // Switch
+            // Switch (NothingSwitch manages its own click via performClick; container delegates to it cleanly)
             enableSwitch.setOnCheckedChangeListener(null);
             enableSwitch.setChecked(plugin.enabled, false);
             enableSwitch.setOnCheckedChangeListener((view, isChecked) -> {
+                plugin.enabled = isChecked;
+                applyCardVisualState(isChecked);
+                updateSummaryBar();
                 Context ctx = getContext() != null ? getContext() : org.telegram.messenger.ApplicationLoader.applicationContext;
                 NothingPluginManager.getInstance().setPluginEnabled(ctx, plugin.id, isChecked);
             });
 
-            View.OnClickListener switchToggleListener = v -> {
-                boolean target = !enableSwitch.isChecked();
-                enableSwitch.setChecked(target, true);
-            };
-
             switchContainer.setFocusable(true);
             switchContainer.setClickable(true);
-            switchContainer.setBackground(Theme.createSelectorDrawable(0x22FFFFFF, 7));
-            switchContainer.setOnClickListener(switchToggleListener);
+            switchContainer.setBackground(Theme.createSelectorDrawable(0x18FFFFFF, 7));
+            switchContainer.setOnClickListener(v -> enableSwitch.performClick());
             switchContainer.setOnLongClickListener(v -> {
                 v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 showPluginContextMenu(plugin);
                 return true;
             });
 
-            enableSwitch.setFocusable(true);
-            enableSwitch.setClickable(true);
-            enableSwitch.setOnClickListener(switchToggleListener);
-
             card.setOnClickListener(v -> {
                 if (NothingBridge.hasPluginSettings(plugin.id)) {
                     presentFragment(new NothingPluginSettingsActivity(plugin.id));
                 } else {
-                    boolean target = !enableSwitch.isChecked();
-                    enableSwitch.setChecked(target, true);
+                    enableSwitch.performClick();
                 }
             });
 
