@@ -176,61 +176,37 @@ public class WavySeekBar extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        long now = SystemClock.elapsedRealtime();
-        float dt = frozen ? 0f : lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
-        lastFrame = frozen ? 0 : now;
-        float targetAmp = playing ? maxAmplitude : 0f;
-        amplitude += (targetAmp - amplitude) * (1f - (float) Math.pow(0.85, dt / 0.04f));
-        if (Math.abs(amplitude - targetAmp) < dpf2(0.05f)) {
-            amplitude = targetAmp;
-        }
-        if (amplitude > 0f) {
-            phase = (phase + 6f * dt) % TAU;
-        }
-
         float cy = getHeight() / 2f;
         float left = left();
         float right = right();
         float p = dragging ? dragProgress : progress;
-        float thumbW = dragging ? dp(3) : dp(5);
+        float thumbW = dragging ? dp(4) : dp(3);
+        float thumbH = dragging ? dp(15) : dp(12);
         float x = left + p * (right - left);
-        float gap = dp(6);
-        float waveEnd = x - gap - thumbW / 2f;
-        float lambda = dp(34);
-        float step = dp(2);
-        if (waveEnd > left) {
-            path.rewind();
-            boolean first = true;
-            for (float px = left; ; px += step) {
-                boolean last = px >= waveEnd;
-                float cx = last ? waveEnd : px;
-                float y = cy + amplitude * (float) Math.sin(TAU * cx / lambda - phase);
-                if (first) {
-                    path.moveTo(cx, y);
-                    first = false;
-                } else {
-                    path.lineTo(cx, y);
-                }
-                if (last) {
-                    break;
-                }
-            }
-            canvas.drawPath(path, wavePaint);
-        }
-        float stopX = right - dp(1);
-        float restX = Math.min(stopX, x + thumbW / 2f + gap);
-        if (restX < stopX) {
-            canvas.drawLine(restX, cy, stopX, cy, trackPaint);
-        }
-        canvas.drawCircle(stopX, cy, dp(2), fillPaint);
-        rect.set(x - thumbW / 2f, cy - dp(14), x + thumbW / 2f, cy + dp(14));
-        canvas.drawRoundRect(rect, dpf2(1.5f), dpf2(1.5f), fillPaint);
+        float gap = dp(5);
 
-        if (!frozen && (amplitude > 0f || targetAmp != amplitude)) {
-            postInvalidateOnAnimation();
-        } else {
-            lastFrame = 0;
+        // Nothing OS dot-matrix inactive track
+        float dotSpacing = dp(6);
+        float dotRadius = dpf2(1.35f);
+        float restStart = Math.max(left, x + thumbW / 2f + gap);
+        trackPaint.setStyle(Paint.Style.FILL);
+        for (float dx = left; dx <= right; dx += dotSpacing) {
+            if (dx >= restStart) {
+                canvas.drawCircle(dx, cy, dotRadius, trackPaint);
+            }
         }
+
+        // Solid crisp active track (Nothing Red / theme accent)
+        float activeEnd = x - gap - thumbW / 2f;
+        if (activeEnd > left) {
+            wavePaint.setStrokeWidth(dpf2(3f));
+            canvas.drawLine(left, cy, activeEnd, cy, wavePaint);
+        }
+
+        // Sharp industrial vertical indicator thumb
+        rect.set(x - thumbW / 2f, cy - thumbH, x + thumbW / 2f, cy + thumbH);
+        canvas.drawRoundRect(rect, dpf2(1f), dpf2(1f), fillPaint);
+        lastFrame = 0;
     }
 
     @Override

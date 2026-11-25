@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Manages Nothing Phone device detection, badges, and peer synchronization.
@@ -111,9 +113,23 @@ public class NothingDeviceManager {
 
     private final ConcurrentHashMap<Long, String> userDeviceMap = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, StatusBadge> userBadgeMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Long> negativeLookupTimestamps = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Drawable> statusBadgeDrawables = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Drawable> scaledBadgeDrawables = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Drawable> scaledStatusDrawables = new ConcurrentHashMap<>();
     private final Set<Long> pendingLookups = new HashSet<>();
     private final ConcurrentHashMap<String, Drawable> badgeDrawables = new ConcurrentHashMap<>();
+    private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "nothing-device-net");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final long NEGATIVE_CACHE_TTL_MS = 15 * 60 * 1000L;
+    private static final long SERVER_BACKOFF_MS = 5 * 60 * 1000L;
+    private volatile long serverBackoffUntilMs = 0L;
+    private volatile Boolean cachedShowBadges = null;
+    private volatile String cachedEffectiveModel = null;
+    private volatile boolean effectiveModelLoaded = false;
     private boolean lookupScheduled = false;
 
     private NothingDeviceManager() {
@@ -204,22 +220,38 @@ public class NothingDeviceManager {
      * Returns the effective model for the local user (override or auto-detected).
      */
     public String getEffectiveModel() {
+        if (effectiveModelLoaded) {
+            return cachedEffectiveModel;
+        }
         SharedPreferences prefs = getPrefs();
+        String result = null;
         if (prefs != null) {
             String override = prefs.getString(KEY_OVERRIDE_MODEL, null);
             if (!TextUtils.isEmpty(override)) {
-                return override;
+                result = override;
             }
         }
-        return detectDeviceModel();
+        if (result == null) {
+            result = detectDeviceModel();
+        }
+        cachedEffectiveModel = result;
+        effectiveModelLoaded = true;
+        return result;
     }
 
     public boolean isShowBadgesEnabled() {
+        Boolean cached = cachedShowBadges;
+        if (cached != null) {
+            return cached;
+        }
         SharedPreferences prefs = getPrefs();
-        return prefs == null || prefs.getBoolean(KEY_SHOW_BADGES, true);
+        boolean enabled = prefs == null || prefs.getBoolean(KEY_SHOW_BADGES, true);
+        cachedShowBadges = enabled;
+        return enabled;
     }
 
     public void setShowBadgesEnabled(boolean enabled) {
+        cachedShowBadges = enabled;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
             prefs.edit().putBoolean(KEY_SHOW_BADGES, enabled).apply();
@@ -236,6 +268,8 @@ public class NothingDeviceManager {
     }
 
     public void setOverrideModel(String modelKey) {
+        cachedEffectiveModel = null;
+        effectiveModelLoaded = false;
         SharedPreferences prefs = getPrefs();
         if (prefs != null) {
             if (modelKey == null) {
@@ -261,7 +295,7 @@ public class NothingDeviceManager {
      * Registers the current user's device model with the server.
      */
     public void registerSelf() {
-        Utilities.globalQueue.postRunnable(() -> {
+        networkExecutor.execute(() -> {
             try {
                 int account = UserConfig.selectedAccount;
                 long clientUserId = UserConfig.getInstance(account).getClientUserId();
@@ -284,6 +318,15 @@ public class NothingDeviceManager {
         });
     }
 
+    private boolean shouldSkipLookup(long userId) {
+        long now = System.currentTimeMillis();
+        if (now < serverBackoffUntilMs) {
+            return true;
+        }
+        Long ts = negativeLookupTimestamps.get(userId);
+        return ts != null && (now - ts) < NEGATIVE_CACHE_TTL_MS;
+    }
+
     /**
      * Returns the phone model for the given user, or null if unknown/not a Nothing device.
      */
@@ -297,6 +340,9 @@ public class NothingDeviceManager {
         String model = userDeviceMap.get(userId);
         if (model != null) {
             return model;
+        }
+        if (shouldSkipLookup(userId)) {
+            return null;
         }
 
         // Queue for lookup
@@ -323,6 +369,10 @@ public class NothingDeviceManager {
      */
     public Drawable getBadgeDrawable(String modelKey) {
         if (TextUtils.isEmpty(modelKey)) return null;
+        Drawable scaled = scaledBadgeDrawables.get(modelKey);
+        if (scaled != null) {
+            return scaled;
+        }
         Drawable cached = badgeDrawables.get(modelKey);
         if (cached == null) {
             int resId = getDrawableResId(modelKey);
@@ -332,7 +382,9 @@ public class NothingDeviceManager {
             cached = d;
             badgeDrawables.put(modelKey, cached);
         }
-        return new ScaledBadgeDrawable(cached, AndroidUtilities.dp(26), AndroidUtilities.dp(13));
+        scaled = new ScaledBadgeDrawable(cached, AndroidUtilities.dp(26), AndroidUtilities.dp(13));
+        scaledBadgeDrawables.put(modelKey, scaled);
+        return scaled;
     }
 
     public static int getPreviewDrawableResId(String model) {
@@ -396,6 +448,9 @@ public class NothingDeviceManager {
         if (userId <= 0) return null;
         StatusBadge badge = userBadgeMap.get(userId);
         if (badge != null) return badge;
+        if (shouldSkipLookup(userId)) {
+            return null;
+        }
         synchronized (pendingLookups) {
             if (!pendingLookups.contains(userId)) {
                 pendingLookups.add(userId);
@@ -427,6 +482,10 @@ public class NothingDeviceManager {
 
     public Drawable getStatusBadgeDrawable(String badgeType) {
         if (TextUtils.isEmpty(badgeType)) return null;
+        Drawable scaled = scaledStatusDrawables.get(badgeType);
+        if (scaled != null) {
+            return scaled;
+        }
         Drawable cached = statusBadgeDrawables.get(badgeType);
         if (cached == null) {
             int resId = 0;
@@ -443,7 +502,9 @@ public class NothingDeviceManager {
             cached = d;
             statusBadgeDrawables.put(badgeType, cached);
         }
-        return new ScaledBadgeDrawable(cached, AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+        scaled = new ScaledBadgeDrawable(cached, AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+        scaledStatusDrawables.put(badgeType, scaled);
+        return scaled;
     }
 
     public static class ScaledBadgeDrawable extends Drawable {
@@ -599,8 +660,12 @@ public class NothingDeviceManager {
     }
 
     private void fetchBatchLookups(List<Long> userIds) {
-        Utilities.globalQueue.postRunnable(() -> {
+        if (System.currentTimeMillis() < serverBackoffUntilMs) {
+            return;
+        }
+        networkExecutor.execute(() -> {
             try {
+                long now = System.currentTimeMillis();
                 JSONObject payload = new JSONObject();
                 JSONArray arr = new JSONArray();
                 for (Long id : userIds) {
@@ -609,67 +674,77 @@ public class NothingDeviceManager {
                 payload.put("user_ids", arr);
 
                 String response = sendPostRequest(SERVER_URL + "/api/device/lookup", payload);
-                if (response != null) {
-                    JSONObject resObj = new JSONObject(response);
-                    if (resObj.optBoolean("ok")) {
-                        SharedPreferences.Editor editor = getPrefs() != null ? getPrefs().edit() : null;
-                        boolean changed = false;
+                if (response == null) {
+                    serverBackoffUntilMs = System.currentTimeMillis() + SERVER_BACKOFF_MS;
+                    for (Long id : userIds) {
+                        negativeLookupTimestamps.put(id, now);
+                    }
+                    return;
+                }
+                JSONObject resObj = new JSONObject(response);
+                if (resObj.optBoolean("ok")) {
+                    SharedPreferences.Editor editor = getPrefs() != null ? getPrefs().edit() : null;
+                    boolean changed = false;
 
-                        JSONObject devices = resObj.optJSONObject("devices");
-                        if (devices != null) {
-                            java.util.Iterator<String> keys = devices.keys();
-                            while (keys.hasNext()) {
-                                String uidStr = keys.next();
-                                try {
-                                    long uid = Long.parseLong(uidStr);
-                                    String model = devices.optString(uidStr);
-                                    if (!TextUtils.isEmpty(model)) {
-                                        userDeviceMap.put(uid, model);
+                    JSONObject devices = resObj.optJSONObject("devices");
+                    if (devices != null) {
+                        java.util.Iterator<String> keys = devices.keys();
+                        while (keys.hasNext()) {
+                            String uidStr = keys.next();
+                            try {
+                                long uid = Long.parseLong(uidStr);
+                                String model = devices.optString(uidStr);
+                                if (!TextUtils.isEmpty(model)) {
+                                    userDeviceMap.put(uid, model);
+                                    if (editor != null) {
+                                        editor.putString(KEY_CACHED_PREFIX + uid, model);
+                                    }
+                                    changed = true;
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                    }
+
+                    JSONObject badges = resObj.optJSONObject("badges");
+                    if (badges != null) {
+                        java.util.Iterator<String> bKeys = badges.keys();
+                        while (bKeys.hasNext()) {
+                            String uidStr = bKeys.next();
+                            try {
+                                long uid = Long.parseLong(uidStr);
+                                JSONObject bObj = badges.optJSONObject(uidStr);
+                                if (bObj != null) {
+                                    String bType = bObj.optString("type");
+                                    String cap = bObj.optString("caption");
+                                    if (!TextUtils.isEmpty(bType)) {
+                                        userBadgeMap.put(uid, new StatusBadge(bType, cap));
                                         if (editor != null) {
-                                            editor.putString(KEY_CACHED_PREFIX + uid, model);
+                                            editor.putString(KEY_CACHED_BADGE_TYPE_PREFIX + uid, bType);
+                                            editor.putString(KEY_CACHED_BADGE_CAP_PREFIX + uid, cap);
                                         }
                                         changed = true;
                                     }
-                                } catch (Exception ignored) {}
-                            }
+                                }
+                            } catch (Exception ignored) {}
                         }
+                    }
 
-                        JSONObject badges = resObj.optJSONObject("badges");
-                        if (badges != null) {
-                            java.util.Iterator<String> bKeys = badges.keys();
-                            while (bKeys.hasNext()) {
-                                String uidStr = bKeys.next();
-                                try {
-                                    long uid = Long.parseLong(uidStr);
-                                    JSONObject bObj = badges.optJSONObject(uidStr);
-                                    if (bObj != null) {
-                                        String bType = bObj.optString("type");
-                                        String cap = bObj.optString("caption");
-                                        if (!TextUtils.isEmpty(bType)) {
-                                            userBadgeMap.put(uid, new StatusBadge(bType, cap));
-                                            if (editor != null) {
-                                                editor.putString(KEY_CACHED_BADGE_TYPE_PREFIX + uid, bType);
-                                                editor.putString(KEY_CACHED_BADGE_CAP_PREFIX + uid, cap);
-                                            }
-                                            changed = true;
-                                        }
-                                    }
-                                } catch (Exception ignored) {}
-                            }
-                        }
+                    for (Long id : userIds) {
+                        negativeLookupTimestamps.put(id, now);
+                    }
 
-                        if (editor != null) editor.apply();
-                        if (changed) {
-                            AndroidUtilities.runOnUIThread(() -> {
-                                NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
-                                        NotificationCenter.updateInterfaces,
-                                        MessagesController.UPDATE_MASK_NAME
-                                );
-                            });
-                        }
+                    if (editor != null) editor.apply();
+                    if (changed) {
+                        AndroidUtilities.runOnUIThread(() -> {
+                            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
+                                    NotificationCenter.updateInterfaces,
+                                    MessagesController.UPDATE_MASK_NAME
+                            );
+                        });
                     }
                 }
             } catch (Exception e) {
+                serverBackoffUntilMs = System.currentTimeMillis() + SERVER_BACKOFF_MS;
                 FileLog.e(TAG + ": lookup error", e);
             }
         });
@@ -683,8 +758,8 @@ public class NothingDeviceManager {
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setConnectTimeout(6000);
-            conn.setReadTimeout(6000);
+            conn.setConnectTimeout(2500);
+            conn.setReadTimeout(3000);
             conn.setDoOutput(true);
 
             byte[] input = body.toString().getBytes(StandardCharsets.UTF_8);

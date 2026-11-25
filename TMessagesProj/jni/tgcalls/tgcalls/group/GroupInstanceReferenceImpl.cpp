@@ -154,7 +154,7 @@ public:
     void OnAddTrack(webrtc::scoped_refptr<webrtc::RtpReceiverInterface>, const std::vector<webrtc::scoped_refptr<webrtc::MediaStreamInterface>>&) override {}
     void OnRemoveTrack(webrtc::scoped_refptr<webrtc::RtpReceiverInterface>) override {}
 
-    void OnUnDemuxableRtpPacket(const webrtc::RtpPacketReceived &packet) {
+    void OnUnDemuxableRtpPacket(const webrtc::RtpPacketReceived &packet) override {
         if (onUnDemuxableRtpPacket) onUnDemuxableRtpPacket(packet);
     }
 };
@@ -742,7 +742,7 @@ public:
         // and keep the SSRC's demuxer binding away from the m-line added for
         // it later. A tgcalls seam in the vendored webrtc turns the mechanism
         // off for this PeerConnection.
-        // config.disable_payload_type_demuxing = true;
+        config.disable_payload_type_demuxing = true;
 
         webrtc::PeerConnectionDependencies pcDeps(nullptr);
         pcDeps.observer = _peerConnectionObserver.get();

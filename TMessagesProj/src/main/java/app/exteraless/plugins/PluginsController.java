@@ -13,7 +13,7 @@ public class PluginsController {
     private boolean compactView = false;
     private boolean compatibilityMode = false;
     private boolean engineEnabled = true;
-    private final Map<String, Plugin> plugins = new HashMap<>();
+    public final Map<String, Plugin> plugins = new HashMap<>();
 
     public static PluginsController getInstance() {
         return instance;

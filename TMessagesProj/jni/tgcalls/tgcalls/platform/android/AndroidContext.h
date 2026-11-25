@@ -2,40 +2,35 @@
 #define TGCALLS_ANDROID_CONTEXT_H
 
 #include "PlatformContext.h"
+
 #include <jni.h>
-#include <vector>
-#include <memory>
+#include <group/GroupInstanceImpl.h>
 
 namespace tgcalls {
 
-class BroadcastPartTask;
-class RequestMediaChannelDescriptionTask;
-
 class AndroidContext final : public PlatformContext {
 public:
-    AndroidContext(JNIEnv *env);
     AndroidContext(JNIEnv *env, jobject peerInstance, jobject groupInstance, bool screencast);
     ~AndroidContext() override;
 
     jobject getJavaCapturer();
-    jclass getJavaCapturerClass();
-
-    jobject getJavaInstance();
     jobject getJavaPeerInstance();
     jobject getJavaGroupInstance();
-    void setJavaPeerInstance(JNIEnv *env, jobject instanceObj);
-    void setJavaGroupInstance(JNIEnv *env, jobject instanceObj);
+    jclass getJavaCapturerClass();
+
+    void setJavaPeerInstance(JNIEnv *env, jobject instance);
+    void setJavaGroupInstance(JNIEnv *env, jobject instance);
 
     std::vector<std::shared_ptr<BroadcastPartTask>> audioStreamTasks;
     std::vector<std::shared_ptr<BroadcastPartTask>> videoStreamTasks;
     std::vector<std::shared_ptr<RequestMediaChannelDescriptionTask>> descriptionTasks;
 
 private:
-    jclass VideoCameraCapturerClass = nullptr;
+    jclass VideoCapturerDeviceClass = nullptr;
     jobject javaCapturer = nullptr;
+
     jobject javaPeerInstance = nullptr;
     jobject javaGroupInstance = nullptr;
-    bool isScreencast = false;
 
 };
 

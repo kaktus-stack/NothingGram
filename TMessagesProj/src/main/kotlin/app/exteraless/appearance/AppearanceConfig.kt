@@ -284,7 +284,7 @@ object AppearanceConfig {
     val playerCoverSize = addConfig("OEPlayerCoverSize", ConfigItem.configTypeInt, 100)
 
     @JvmField
-    val playerCoverRadius = addConfig("OEPlayerCoverRadius", ConfigItem.configTypeInt, 28)
+    val playerCoverRadius = addConfig("OEPlayerCoverRadius", ConfigItem.configTypeInt, 14)
 
     @JvmField
     val playerDiscSpin = addConfig("OEPlayerDiscSpin", ConfigItem.configTypeBool, true)
@@ -317,13 +317,16 @@ object AppearanceConfig {
     val playerShowSource = addConfig("OEPlayerShowSource", ConfigItem.configTypeBool, true)
 
     @JvmField
-    val playerWavy = addConfig("OEPlayerWavy", ConfigItem.configTypeBool, true)
+    val playerWavy = addConfig("OEPlayerWavy", ConfigItem.configTypeBool, false)
 
     @JvmField
     val playerControlsSize = addConfig("OEPlayerControlsSize", ConfigItem.configTypeInt, 1)
 
     @JvmField
-    val playerColors = addConfig("OEPlayerColors", ConfigItem.configTypeInt, 0)
+    val playerActionsStyle = addConfig("OEPlayerActionsStyle", ConfigItem.configTypeInt, 0)
+
+    @JvmField
+    val playerColors = addConfig("OEPlayerColors", ConfigItem.configTypeInt, 1)
 
     @JvmField
     val playerBackground = addConfig("OEPlayerBackground", ConfigItem.configTypeInt, 0)
@@ -335,10 +338,10 @@ object AppearanceConfig {
     val playerMiniCover = addConfig("OEPlayerMiniCover", ConfigItem.configTypeInt, 0)
 
     @JvmField
-    val playerMiniShape = addConfig("OEPlayerMiniShape", ConfigItem.configTypeInt, 0)
+    val playerMiniShape = addConfig("OEPlayerMiniShape", ConfigItem.configTypeInt, 2)
 
     @JvmField
-    val playerMiniProgress = addConfig("OEPlayerMiniProgress", ConfigItem.configTypeInt, 0)
+    val playerMiniProgress = addConfig("OEPlayerMiniProgress", ConfigItem.configTypeInt, 1)
 
     @JvmField
     val playerMiniColors = addConfig("OEPlayerMiniColors", ConfigItem.configTypeInt, 1)
@@ -367,7 +370,7 @@ object AppearanceConfig {
         return listOf(
             playerCoverStyle, playerCoverSize, playerCoverRadius, playerDiscSpin, playerCoverSwipe,
             playerTitleAlign, playerTitleSize, playerTitleAbove, playerOrder, playerShowActions,
-            playerShowModes, playerShowLike, playerShowSource, playerWavy, playerControlsSize,
+            playerShowModes, playerShowLike, playerShowSource, playerWavy, playerControlsSize, playerActionsStyle,
             playerColors, playerBackground, playerCoverExtend, playerMiniCover, playerMiniShape, playerMiniProgress,
             playerMiniColors, playerMiniCompact, playerMiniArtist, playerMiniPrevious, playerMiniNext,
             playerMiniClose

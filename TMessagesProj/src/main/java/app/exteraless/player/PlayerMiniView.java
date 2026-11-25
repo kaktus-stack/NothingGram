@@ -43,6 +43,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.CubicBezierInterpolator;
@@ -160,7 +161,7 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
             }
         });
         card.setClipToOutline(true);
-        card.setElevation(dp(6));
+        card.setElevation(dp(2));
         if (!preview) {
             card.setOnClickListener(v -> Md3Player.open(fragment, this));
             card.setOnLongClickListener(v -> startDrag());
@@ -179,12 +180,13 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         texts.setOrientation(LinearLayout.VERTICAL);
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setTypeface(NothingTheme.getNdotFont());
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         artistView = new TextView(context);
         artistView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        artistView.setTypeface(NothingTheme.getNtypeFont());
         artistView.setSingleLine(true);
         artistView.setEllipsize(TextUtils.TruncateAt.END);
         artistView.setAlpha(0.8f);
@@ -338,17 +340,17 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         boolean showArtist = PlayerStyle.miniArtist() && !TextUtils.isEmpty(artistText);
         if (PlayerStyle.miniCompact()) {
             SpannableStringBuilder text = new SpannableStringBuilder(title);
-            text.setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new TypefaceSpan(NothingTheme.getNdotFont()), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (showArtist) {
                 int start = text.length();
                 text.append(" · ").append(artistText);
                 text.setSpan(artistSpan, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-            titleView.setTypeface(null);
+            titleView.setTypeface(NothingTheme.getNtypeFont());
             titleView.setText(text);
             artistView.setVisibility(GONE);
         } else {
-            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setTypeface(NothingTheme.getNdotFont());
             titleView.setText(title);
             artistView.setText(artistText);
             artistView.setVisibility(showArtist ? VISIBLE : GONE);
@@ -369,10 +371,10 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         float inset = Math.max(dp(16), cardRadius);
         float y = h - dp(4);
         float right = w - inset;
-        linePaint.setColor(ColorUtils.setAlphaComponent(colors.onPrimaryContainer, 46));
+        linePaint.setColor(ColorUtils.setAlphaComponent(colors.onPrimaryContainer, 42));
         canvas.drawLine(inset, y, right, y, linePaint);
         if (progress > 0f) {
-            linePaint.setColor(colors.onPrimaryContainer);
+            linePaint.setColor(colors.primary);
             canvas.drawLine(inset, y, inset + (right - inset) * progress, y, linePaint);
         }
     }
@@ -386,12 +388,12 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
             borderMeasure.setPath(borderPath, false);
             borderLength = borderMeasure.getLength();
         }
-        linePaint.setColor(ColorUtils.setAlphaComponent(colors.onPrimaryContainer, 46));
+        linePaint.setColor(ColorUtils.setAlphaComponent(colors.onPrimaryContainer, 42));
         canvas.drawPath(borderPath, linePaint);
         if (progress > 0f) {
             borderSegment.rewind();
             borderMeasure.getSegment(0, borderLength * progress, borderSegment, true);
-            linePaint.setColor(colors.onPrimaryContainer);
+            linePaint.setColor(colors.primary);
             canvas.drawPath(borderSegment, linePaint);
         }
     }
@@ -863,6 +865,7 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
     private void applyColors(PlayerColors c) {
         colors = c;
         cardBg.setColor(c.primaryContainer);
+        cardBg.setStroke(dp(1), c.outlineVariant);
         if (Build.VERSION.SDK_INT >= 28) {
             card.setOutlineSpotShadowColor(c.shadow());
             card.setOutlineAmbientShadowColor(c.shadow());
@@ -878,7 +881,7 @@ public class PlayerMiniView extends FrameLayout implements NotificationCenter.No
         nextButton.setBackground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_CIRCLE_20DP));
         closeButton.setBackground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_CIRCLE_20DP));
         playButton.setBackground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_CIRCLE_20DP));
-        playButton.setColors(c.onPrimaryContainer, ColorUtils.setAlphaComponent(c.onPrimaryContainer, 46), c.onPrimaryContainer);
+        playButton.setColors(c.primary, ColorUtils.setAlphaComponent(c.onPrimaryContainer, 42), c.onPrimaryContainer);
         card.setForeground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_ALL));
         card.invalidate();
     }

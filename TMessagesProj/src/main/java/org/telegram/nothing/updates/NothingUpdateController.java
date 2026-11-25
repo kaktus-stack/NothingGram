@@ -26,6 +26,8 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * NothingGram Background Update Checker.
@@ -47,6 +49,11 @@ public class NothingUpdateController {
     private static final String UPDATE_API_FALLBACK = "http://127.0.0.1:3000/api/version";
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static final ExecutorService updateExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "nothing-update-check");
+        t.setDaemon(true);
+        return t;
+    });
     private static boolean periodicStarted = false;
 
     private static final Runnable checkRunnable = new Runnable() {
@@ -67,7 +74,7 @@ public class NothingUpdateController {
     }
 
     public static void checkVersion(Context context, boolean manual) {
-        Utilities.globalQueue.postRunnable(() -> {
+        updateExecutor.execute(() -> {
             try {
                 JSONObject json = fetchUpdateJson();
                 if (json == null || !json.optBoolean("ok", false)) {
@@ -125,8 +132,8 @@ public class NothingUpdateController {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(3000);
             conn.setRequestProperty("Accept", "application/json");
 
             int code = conn.getResponseCode();

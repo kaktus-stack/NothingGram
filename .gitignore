@@ -38,6 +38,8 @@ signing.properties
 
 .cxx/
 *.apk
-
 .kotlin
 scratch/
+TMessagesProj/release.keystore
+TMessagesProj/release/
+tests/local/

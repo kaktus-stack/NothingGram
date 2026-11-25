@@ -137,7 +137,7 @@ public class NothingTextAnimationController {
     }
 
     public boolean isEnabled() {
-        return getPrefs().getBoolean("enabled", true);
+        return getPrefs().getBoolean("enabled", false);
     }
 
     public void setEnabled(boolean enabled) {

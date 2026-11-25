@@ -113,14 +113,7 @@ public class RingPlayButton extends View {
         float dt = lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
         lastFrame = now;
         boolean animating = alt.step(dt);
-        float targetAmp = ringVisible && playing && !LiteMode.isPowerSaverApplied() ? maxAmplitude : 0f;
-        amplitude += (targetAmp - amplitude) * (1f - (float) Math.pow(0.85, dt / 0.04f));
-        if (Math.abs(amplitude - targetAmp) < dpf2(0.03f)) {
-            amplitude = targetAmp;
-        }
-        if (amplitude > 0f) {
-            phase = (phase + 6f * dt) % TAU;
-        }
+        amplitude = 0f;
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
         if (ringVisible) {
@@ -131,36 +124,15 @@ public class RingPlayButton extends View {
         drawnProgress = progress;
         float sweep = ringVisible ? 360f * progress : 0f;
         if (sweep > 0.5f) {
-            path.rewind();
-            boolean first = true;
-            for (float deg = 0; ; deg += 3f) {
-                boolean last = deg >= sweep;
-                float d = last ? sweep : deg;
-                double th = Math.toRadians(d - 90);
-                float r = radius + amplitude * (float) Math.sin(waves * Math.toRadians(d) - phase);
-                float x = cx + r * (float) Math.cos(th);
-                float y = cy + r * (float) Math.sin(th);
-                if (first) {
-                    path.moveTo(x, y);
-                    first = false;
-                } else {
-                    path.lineTo(x, y);
-                }
-                if (last) {
-                    break;
-                }
-            }
             ringPaint.setColor(ringColor);
-            canvas.drawPath(path, ringPaint);
+            canvas.drawArc(cx - radius, cy - radius, cx + radius, cy + radius, -90f, sweep, false, ringPaint);
         }
         float t = Math.max(0f, Math.min(1f, alt.value));
         drawIcon(canvas, playIcon, 1f - t, 1f - 0.4f * alt.value);
         drawIcon(canvas, pauseIcon, t, 0.6f + 0.4f * alt.value);
         removeCallbacks(waveFrame);
-        if (animating || targetAmp != amplitude) {
+        if (animating) {
             postInvalidateOnAnimation();
-        } else if (amplitude > 0f) {
-            postDelayed(waveFrame, WAVE_FRAME_MS);
         } else {
             lastFrame = 0;
         }

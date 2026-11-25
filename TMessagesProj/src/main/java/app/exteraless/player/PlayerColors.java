@@ -6,18 +6,14 @@ import android.os.Build;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.google.android.material.color.utilities.DynamicScheme;
-import com.google.android.material.color.utilities.Hct;
 import com.google.android.material.color.utilities.QuantizerCelebi;
-import com.google.android.material.color.utilities.SchemeTonalSpot;
 import com.google.android.material.color.utilities.Score;
 
+import org.telegram.nothing.ui.NothingTheme;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.List;
 import java.util.Map;
-
-import tw.nekomimi.nekogram.helpers.MonetHelper;
 
 public final class PlayerColors {
 
@@ -58,13 +54,87 @@ public final class PlayerColors {
                 primary, onPrimary, primaryContainer, onPrimaryContainer, secondaryContainer, onSecondaryContainer};
     }
 
+    public static PlayerColors nothingTheme(boolean dark) {
+        if (dark) {
+            return new PlayerColors(true, new int[]{
+                    NothingTheme.COLOR_AMOLED_BLACK,
+                    0xFF0A0A0A,
+                    0xFF141414,
+                    0xFF1E1E1E,
+                    NothingTheme.COLOR_PURE_WHITE,
+                    NothingTheme.COLOR_TEXT_MUTED,
+                    0x33FFFFFF,
+                    NothingTheme.COLOR_NOTHING_RED,
+                    NothingTheme.COLOR_PURE_WHITE,
+                    0xFF141414,
+                    NothingTheme.COLOR_PURE_WHITE,
+                    0xFF222224,
+                    NothingTheme.COLOR_PURE_WHITE
+            });
+        }
+        return new PlayerColors(false, new int[]{
+                0xFFF5F5F5,
+                0xFFEBEBEB,
+                0xFFFFFFFF,
+                0xFFE4E4E6,
+                0xFF000000,
+                0xFF636366,
+                0x26000000,
+                NothingTheme.COLOR_NOTHING_RED,
+                0xFFFFFFFF,
+                0xFFFFFFFF,
+                0xFF000000,
+                0xFFE5E5EA,
+                0xFF000000
+        });
+    }
+
     public static PlayerColors fromSeed(int seed, boolean dark) {
-        DynamicScheme s = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0.0);
-        return new PlayerColors(dark, new int[]{
-                s.getSurface(), s.getSurfaceContainerLow(), s.getSurfaceContainer(), s.getSurfaceContainerHigh(),
-                s.getOnSurface(), s.getOnSurfaceVariant(), s.getOutlineVariant(),
-                s.getPrimary(), s.getOnPrimary(), s.getPrimaryContainer(), s.getOnPrimaryContainer(),
-                s.getSecondaryContainer(), s.getOnSecondaryContainer()
+        int opaque = seed | 0xff000000;
+        if (opaque == NothingTheme.COLOR_NOTHING_RED) {
+            return nothingTheme(dark);
+        }
+        // Keep Nothing OS monochrome surfaces, tinting primary accent cleanly with cover seed
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(opaque, hsl);
+        hsl[1] = Math.min(0.85f, Math.max(0.35f, hsl[1]));
+        hsl[2] = dark ? Math.min(0.62f, Math.max(0.46f, hsl[2])) : Math.min(0.48f, Math.max(0.34f, hsl[2]));
+        int accent = hsl[1] < 0.08f ? NothingTheme.COLOR_NOTHING_RED : ColorUtils.HSLToColor(hsl);
+        int onAccent = ColorUtils.calculateLuminance(accent) > 0.45 ? 0xFF000000 : 0xFFFFFFFF;
+        if (dark) {
+            int tintedSurface = ColorUtils.blendARGB(0xFF0A0A0A, accent, 0.06f);
+            int cardSurface = ColorUtils.blendARGB(0xFF141414, accent, 0.08f);
+            return new PlayerColors(true, new int[]{
+                    NothingTheme.COLOR_AMOLED_BLACK,
+                    tintedSurface,
+                    cardSurface,
+                    0xFF1E1E1E,
+                    0xFFFFFFFF,
+                    0xFF9A9AA0,
+                    0x33FFFFFF,
+                    accent,
+                    onAccent,
+                    cardSurface,
+                    0xFFFFFFFF,
+                    0xFF232326,
+                    0xFFFFFFFF
+            });
+        }
+        int lightCard = ColorUtils.blendARGB(0xFFFFFFFF, accent, 0.04f);
+        return new PlayerColors(false, new int[]{
+                0xFFF4F4F6,
+                0xFFEAEAEF,
+                lightCard,
+                0xFFE2E2E7,
+                0xFF000000,
+                0xFF5E5E63,
+                0x26000000,
+                accent,
+                onAccent,
+                lightCard,
+                0xFF000000,
+                0xFFE4E4E8,
+                0xFF000000
         });
     }
 
@@ -133,19 +203,11 @@ public final class PlayerColors {
     }
 
     public static int noCoverSeed(Theme.ResourcesProvider resourcesProvider) {
-        Theme.ThemeInfo theme = Theme.getActiveTheme();
-        if (Build.VERSION.SDK_INT >= 31 && theme != null && theme.isMonet()) {
-            Integer monet = MonetHelper.getColorOrNull("a1_500");
-            if (monet != null && Color.alpha(monet) != 0) {
-                return monet | 0xff000000;
-            }
-        }
-        return fallbackSeed(resourcesProvider);
+        return NothingTheme.COLOR_NOTHING_RED;
     }
 
     public static int fallbackSeed(Theme.ResourcesProvider resourcesProvider) {
-        int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-        return Color.alpha(color) == 0 ? 0xff4285f4 : color | 0xff000000;
+        return NothingTheme.COLOR_NOTHING_RED;
     }
 
     public boolean lightStatusBar() {

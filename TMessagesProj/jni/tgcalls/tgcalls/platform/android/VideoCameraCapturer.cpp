@@ -14,14 +14,17 @@ VideoCameraCapturer::VideoCameraCapturer(rtc::scoped_refptr<webrtc::JavaVideoTra
     AndroidContext *context = (AndroidContext *) platformContext.get();
     JNIEnv *env = webrtc::AttachCurrentThreadIfNeeded();
     if (context && context->getJavaCapturerClass() && context->getJavaCapturer()) {
-        jmethodID methodId = env->GetMethodID(context->getJavaCapturerClass(), "init", "(JZ)V");
+        jmethodID methodId = env->GetMethodID(context->getJavaCapturerClass(), "init", "(JLjava/lang/String;)V");
         if (env->ExceptionCheck()) {
             env->ExceptionClear();
             methodId = nullptr;
         }
         if (methodId) {
-            const auto useFrontCamera = deviceId.empty() || (deviceId == "default") || (deviceId == "front");
-            env->CallVoidMethod(context->getJavaCapturer(), methodId, reinterpret_cast<intptr_t>(this), useFrontCamera);
+            jstring devStr = env->NewStringUTF(deviceId.c_str());
+            env->CallVoidMethod(context->getJavaCapturer(), methodId, (jlong) (intptr_t) this, devStr);
+            if (devStr) {
+                env->DeleteLocalRef(devStr);
+            }
             if (env->ExceptionCheck()) {
                 env->ExceptionClear();
             }
@@ -87,11 +90,6 @@ webrtc::ScopedJavaLocalRef<jobject> VideoCameraCapturer::GetJavaVideoCapturerObs
 }  // namespace tgcalls
 
 extern "C" {
-
-JNIEXPORT jobject Java_org_telegram_messenger_voip_VideoCameraCapturer_nativeGetJavaVideoCapturerObserver(JNIEnv *env, jclass clazz, jlong ptr) {
-    tgcalls::VideoCameraCapturer *capturer = (tgcalls::VideoCameraCapturer *) (intptr_t) ptr;
-    return capturer->GetJavaVideoCapturerObserver(env).Release();
-}
 
 JNIEXPORT jobject Java_org_telegram_messenger_voip_VideoCapturerDevice_nativeGetJavaVideoCapturerObserver(JNIEnv *env, jclass clazz, jlong ptr) {
     tgcalls::VideoCameraCapturer *capturer = (tgcalls::VideoCameraCapturer *) (intptr_t) ptr;

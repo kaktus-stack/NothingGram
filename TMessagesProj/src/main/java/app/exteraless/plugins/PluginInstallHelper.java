@@ -35,6 +35,18 @@ public class PluginInstallHelper {
         return false;
     }
 
+    public static boolean handleFileTap(Activity activity, String name, File file) {
+        if (activity == null || name == null || file == null || !file.isFile() || file.length() == 0) {
+            return false;
+        }
+        String lower = name.toLowerCase();
+        if (lower.endsWith(".nplug") || lower.endsWith(".zip")) {
+            NothingPluginInstallBottomSheet.show(activity, file, null);
+            return true;
+        }
+        return false;
+    }
+
     public static boolean handleViewIntent(Activity activity, Object data) {
         if (activity == null || data == null) return false;
         try {

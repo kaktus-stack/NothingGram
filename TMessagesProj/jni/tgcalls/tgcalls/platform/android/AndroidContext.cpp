@@ -4,27 +4,22 @@
 
 namespace tgcalls {
 
-AndroidContext::AndroidContext(JNIEnv *env, jobject peerInstance, jobject groupInstance, bool screencast) : isScreencast(screencast) {
-    if (peerInstance) {
-        javaPeerInstance = env->NewGlobalRef(peerInstance);
-    }
-    if (groupInstance) {
-        javaGroupInstance = env->NewGlobalRef(groupInstance);
-    }
-    jclass localClass = env->FindClass("org/telegram/messenger/voip/VideoCameraCapturer");
+AndroidContext::AndroidContext(JNIEnv *env, jobject peerInstance, jobject groupInstance, bool screencast) {
+    jclass localClass = env->FindClass("org/telegram/messenger/voip/VideoCapturerDevice");
     if (env->ExceptionCheck()) {
         env->ExceptionClear();
         localClass = nullptr;
     }
     if (localClass) {
-        VideoCameraCapturerClass = (jclass) env->NewGlobalRef(localClass);
-        jmethodID initMethodId = env->GetMethodID(VideoCameraCapturerClass, "<init>", "()V");
+        VideoCapturerDeviceClass = (jclass) env->NewGlobalRef(localClass);
+        env->DeleteLocalRef(localClass);
+        jmethodID initMethodId = env->GetMethodID(VideoCapturerDeviceClass, "<init>", "(Z)V");
         if (env->ExceptionCheck()) {
             env->ExceptionClear();
             initMethodId = nullptr;
         }
         if (initMethodId) {
-            jobject localObj = env->NewObject(VideoCameraCapturerClass, initMethodId);
+            jobject localObj = env->NewObject(VideoCapturerDeviceClass, initMethodId, screencast);
             if (env->ExceptionCheck()) {
                 env->ExceptionClear();
                 localObj = nullptr;
@@ -34,18 +29,20 @@ AndroidContext::AndroidContext(JNIEnv *env, jobject peerInstance, jobject groupI
                 env->DeleteLocalRef(localObj);
             }
         }
-        env->DeleteLocalRef(localClass);
     }
-}
-
-AndroidContext::AndroidContext(JNIEnv *env) : AndroidContext(env, nullptr, nullptr, false) {
+    if (peerInstance) {
+        javaPeerInstance = env->NewGlobalRef(peerInstance);
+    }
+    if (groupInstance) {
+        javaGroupInstance = env->NewGlobalRef(groupInstance);
+    }
 }
 
 AndroidContext::~AndroidContext() {
     JNIEnv *env = webrtc::AttachCurrentThreadIfNeeded();
 
-    if (VideoCameraCapturerClass && javaCapturer) {
-        jmethodID onDestroyMethodId = env->GetMethodID(VideoCameraCapturerClass, "onDestroy", "()V");
+    if (VideoCapturerDeviceClass && javaCapturer) {
+        jmethodID onDestroyMethodId = env->GetMethodID(VideoCapturerDeviceClass, "onDestroy", "()V");
         if (env->ExceptionCheck()) {
             env->ExceptionClear();
             onDestroyMethodId = nullptr;
@@ -59,30 +56,26 @@ AndroidContext::~AndroidContext() {
         env->DeleteGlobalRef(javaCapturer);
         javaCapturer = nullptr;
     }
-    if (VideoCameraCapturerClass) {
-        env->DeleteGlobalRef(VideoCameraCapturerClass);
-        VideoCameraCapturerClass = nullptr;
+
+    if (VideoCapturerDeviceClass) {
+        env->DeleteGlobalRef(VideoCapturerDeviceClass);
+        VideoCapturerDeviceClass = nullptr;
     }
+
     if (javaPeerInstance) {
         env->DeleteGlobalRef(javaPeerInstance);
-        javaPeerInstance = nullptr;
     }
     if (javaGroupInstance) {
         env->DeleteGlobalRef(javaGroupInstance);
-        javaGroupInstance = nullptr;
     }
 }
 
-jobject AndroidContext::getJavaCapturer() {
-    return javaCapturer;
+void AndroidContext::setJavaPeerInstance(JNIEnv *env, jobject instance) {
+    javaPeerInstance = env->NewGlobalRef(instance);
 }
 
-jclass AndroidContext::getJavaCapturerClass() {
-    return VideoCameraCapturerClass;
-}
-
-jobject AndroidContext::getJavaInstance() {
-    return javaPeerInstance != nullptr ? javaPeerInstance : javaGroupInstance;
+void AndroidContext::setJavaGroupInstance(JNIEnv *env, jobject instance) {
+    javaGroupInstance = env->NewGlobalRef(instance);
 }
 
 jobject AndroidContext::getJavaPeerInstance() {
@@ -93,18 +86,12 @@ jobject AndroidContext::getJavaGroupInstance() {
     return javaGroupInstance;
 }
 
-void AndroidContext::setJavaPeerInstance(JNIEnv *env, jobject instanceObj) {
-    if (javaPeerInstance) {
-        env->DeleteGlobalRef(javaPeerInstance);
-    }
-    javaPeerInstance = instanceObj ? env->NewGlobalRef(instanceObj) : nullptr;
+jobject AndroidContext::getJavaCapturer() {
+    return javaCapturer;
 }
 
-void AndroidContext::setJavaGroupInstance(JNIEnv *env, jobject instanceObj) {
-    if (javaGroupInstance) {
-        env->DeleteGlobalRef(javaGroupInstance);
-    }
-    javaGroupInstance = instanceObj ? env->NewGlobalRef(instanceObj) : nullptr;
+jclass AndroidContext::getJavaCapturerClass() {
+    return VideoCapturerDeviceClass;
 }
 
 }  // namespace tgcalls

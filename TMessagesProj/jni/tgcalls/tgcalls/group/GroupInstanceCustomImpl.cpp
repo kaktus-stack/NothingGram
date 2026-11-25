@@ -597,21 +597,25 @@ public:
     virtual void OnFrame(const webrtc::VideoFrame& frame) override {
         std::unique_lock<std::mutex> lock{ _mutex };
         int64_t timestamp = rtc::TimeMillis();
-        if (_lastFrame) {
-            if (_lastFrame->video_frame_buffer()->width() != frame.video_frame_buffer()->width()) {
+        const int width = frame.video_frame_buffer()->width();
+        const int height = frame.video_frame_buffer()->height();
+        if (_hasLastFrameSize) {
+            if (_lastFrameWidth != width) {
                 int64_t deltaTime = std::abs(_lastFrameSizeChangeTimestamp - timestamp);
                 if (deltaTime < 200) {
-                    RTC_LOG(LS_WARNING) << "VideoSinkImpl: frequent frame size change detected for " << _endpointId << ": " << _lastFrameSizeChangeHeight << " -> " << _lastFrame->video_frame_buffer()->height() << " -> " << frame.video_frame_buffer()->height() << " in " << deltaTime << " ms";
+                    RTC_LOG(LS_WARNING) << "VideoSinkImpl: frequent frame size change detected for " << _endpointId << ": " << _lastFrameSizeChangeHeight << " -> " << _lastFrameHeight << " -> " << height << " in " << deltaTime << " ms";
                 }
 
-                _lastFrameSizeChangeHeight = _lastFrame->video_frame_buffer()->height();
+                _lastFrameSizeChangeHeight = _lastFrameHeight;
                 _lastFrameSizeChangeTimestamp = timestamp;
             }
         } else {
             _lastFrameSizeChangeHeight = 0;
             _lastFrameSizeChangeTimestamp = timestamp;
         }
-        _lastFrame = frame;
+        _lastFrameWidth = width;
+        _lastFrameHeight = height;
+        _hasLastFrameSize = true;
         for (int i = (int)(_sinks.size()) - 1; i >= 0; i--) {
             auto strong = _sinks[i].lock();
             if (!strong) {
@@ -638,9 +642,6 @@ public:
         if (const auto strong = impl.lock()) {
             std::unique_lock<std::mutex> lock{ _mutex };
             _sinks.push_back(impl);
-            if (_lastFrame) {
-                strong->OnFrame(_lastFrame.value());
-            }
         }
     }
 
@@ -650,7 +651,9 @@ public:
 
 private:
     std::vector<std::weak_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>>> _sinks;
-    absl::optional<webrtc::VideoFrame> _lastFrame;
+    bool _hasLastFrameSize = false;
+    int _lastFrameWidth = 0;
+    int _lastFrameHeight = 0;
     std::mutex _mutex;
     int64_t _lastFrameSizeChangeTimestamp = 0;
     int _lastFrameSizeChangeHeight = 0;
@@ -977,9 +980,6 @@ public:
 
             std::vector<uint32_t> allSsrcs;
             for (const auto &group : description.ssrcGroups) {
-                if (group.ssrcs.empty()) {
-                    continue;
-                }
                 for (auto ssrc : group.ssrcs) {
                     if (std::find(allSsrcs.begin(), allSsrcs.end(), ssrc) == allSsrcs.end()) {
                         allSsrcs.push_back(ssrc);
@@ -998,7 +998,7 @@ public:
             videoRecvStreamParams.ssrcs = allSsrcs;
 
             if (_mainVideoSsrc == 0) {
-                if (description.ssrcGroups.size() == 1 && !description.ssrcGroups[0].ssrcs.empty()) {
+                if (description.ssrcGroups.size() == 1) {
                     _mainVideoSsrc = description.ssrcGroups[0].ssrcs[0];
                 }
             }
@@ -3408,6 +3408,14 @@ public:
     void addIncomingVideoChannel(uint32_t audioSsrc, int64_t userId, GroupParticipantVideoInformation const &videoInformation, VideoChannelDescription::Quality minQuality, VideoChannelDescription::Quality maxQuality) {
         if (!_sharedVideoInformation) {
             return;
+        }
+        if (videoInformation.ssrcGroups.empty()) {
+            return;
+        }
+        for (const auto &group : videoInformation.ssrcGroups) {
+            if (group.ssrcs.empty()) {
+                return;
+            }
         }
         if (_incomingVideoChannels.find(VideoChannelId(videoInformation.endpointId)) != _incomingVideoChannels.end()) {
             return;

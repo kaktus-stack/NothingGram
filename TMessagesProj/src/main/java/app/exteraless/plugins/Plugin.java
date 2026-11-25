@@ -12,4 +12,12 @@ public class Plugin {
         this.name = name;
         this.enabled = true;
     }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public String getId() {
+        return id;
+    }
 }
