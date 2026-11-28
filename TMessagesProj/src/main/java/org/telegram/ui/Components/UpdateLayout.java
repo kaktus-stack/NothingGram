@@ -20,6 +20,9 @@ import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.nothing.NothingLocale;
+import org.telegram.nothing.ui.NothingTheme;
+import org.telegram.nothing.updates.NothingUpdateController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.IUpdateLayout;
 
@@ -42,7 +45,16 @@ public class UpdateLayout extends IUpdateLayout {
     }
 
     public void updateFileProgress(Object[] args) {
-        if (updateTextView == null || args == null) return;
+        if (updateTextView == null) return;
+        if (NothingUpdateController.hasPendingUpdate() && NothingUpdateController.isDownloading()) {
+            float loadProgress = NothingUpdateController.getDownloadProgress();
+            updateLayoutIcon.setProgress(loadProgress, true);
+            updateTextView.setText(NothingLocale.tr(
+                    "Downloading " + (int) (loadProgress * 100) + "%",
+                    "Загрузка " + (int) (loadProgress * 100) + "%"));
+            return;
+        }
+        if (args == null) return;
         if (SharedConfig.isAppUpdateAvailable()) {
             String location = (String) args[0];
             String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
@@ -66,6 +78,10 @@ public class UpdateLayout extends IUpdateLayout {
         updateLayout.setBackground(Theme.getSelectorDrawable(0x40ffffff, false));
         sideMenuContainer.addView(updateLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.BOTTOM));
         updateLayout.setOnClickListener(v -> {
+            if (NothingUpdateController.hasPendingUpdate()) {
+                NothingUpdateController.onBannerClick(activity);
+                return;
+            }
             if (!SharedConfig.isAppUpdateAvailable()) {
                 return;
             }
@@ -125,35 +141,63 @@ public class UpdateLayout extends IUpdateLayout {
         if (sideMenuContainer == null) {
             return;
         }
-        if (SharedConfig.isAppUpdateAvailable()) {
+        boolean hasNothingUpdate = NothingUpdateController.hasPendingUpdate();
+        if (hasNothingUpdate || SharedConfig.isAppUpdateAvailable()) {
             createUpdateUI(currentAccount);
 
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
-            boolean showSize;
-            if (path.exists()) {
-                updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
-                setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
-                showSize = false;
-            } else {
-                if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
+            int themeColor = hasNothingUpdate
+                    ? NothingTheme.COLOR_NOTHING_RED
+                    : Theme.getColor(Theme.getActiveTheme().isMonetNight() ? Theme.key_featuredStickers_unread : Theme.key_featuredStickers_addButton);
+            updateLayoutIcon.setColors(0xffffffff, 0xffffffff, themeColor, themeColor);
+
+            if (hasNothingUpdate) {
+                String ver = NothingUpdateController.getRemoteVersionName();
+                long fileSize = NothingUpdateController.getRemoteFileSize();
+                boolean showSize = false;
+                if (NothingUpdateController.isUpdateDownloaded()) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(NothingLocale.tr("Install NothingGram v" + ver, "Установить NothingGram v" + ver), animated);
+                } else if (NothingUpdateController.isDownloading()) {
+                    float p = NothingUpdateController.getDownloadProgress();
                     updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
-                    updateLayoutIcon.setProgress(0, false);
-                    Float p = ImageLoader.getInstance().getFileProgress(fileName);
-                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
-                    showSize = false;
+                    updateLayoutIcon.setProgress(p, false);
+                    setUpdateText(NothingLocale.tr("Downloading " + (int) (p * 100) + "%", "Загрузка " + (int) (p * 100) + "%"), animated);
                 } else {
                     updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
-                    setUpdateText(LocaleController.getString(R.string.AppUpdate).replace("Telegram", LocaleController.getString(R.string.NagramX)), animated);
-                    showSize = true;
+                    setUpdateText(NothingLocale.tr("Update NothingGram v" + ver, "Обновить NothingGram v" + ver), animated);
+                    showSize = fileSize > 0;
                 }
+                updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(fileSize) : null, animated);
+            } else {
+                String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
+                File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
+                boolean showSize;
+                if (path.exists()) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
+                    showSize = false;
+                } else {
+                    if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
+                        updateLayoutIcon.setProgress(0, false);
+                        Float p = ImageLoader.getInstance().getFileProgress(fileName);
+                        setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
+                        showSize = false;
+                    } else {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
+                        setUpdateText(LocaleController.getString(R.string.AppUpdate).replace("Telegram", "NothingGram"), animated);
+                        showSize = true;
+                    }
+                }
+                updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
             }
-            updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
             if (updateLayout.getTag() != null) {
+                sideMenuContainer.invalidate();
                 return;
             }
             updateLayout.setVisibility(View.VISIBLE);
             updateLayout.setTag(1);
+            sideMenuContainer.requestLayout();
             if (animated) {
                 updateLayout.animate().translationY(0).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(null).setDuration(180).start();
             } else {
@@ -170,12 +214,14 @@ public class UpdateLayout extends IUpdateLayout {
                     public void onAnimationEnd(Animator animation) {
                         if (updateLayout.getTag() == null) {
                             updateLayout.setVisibility(View.GONE);
+                            sideMenuContainer.requestLayout();
                         }
                     }
                 }).setDuration(180).start();
             } else {
                 updateLayout.setTranslationY(dp(44));
                 updateLayout.setVisibility(View.GONE);
+                sideMenuContainer.requestLayout();
             }
         }
     }
