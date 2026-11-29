@@ -233,6 +233,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             if (viewType == TYPE_ABOUT) {
                 AboutHeaderCell view = new AboutHeaderCell(mContext);
                 view.setOnLogoClickListener(v -> org.telegram.nothing.updates.NothingUpdateController.checkVersion(getParentActivity(), true));
+                view.setOnMascotClickListener(v -> presentFragment(new org.telegram.nothing.ai.NothingMascotChatActivity()));
                 // У экстеры шапка лежит на фоне окна, а не в карточке-секции.
                 view.setTag(RecyclerListView.TAG_NOT_SECTION);
                 view.setLayoutParams(new RecyclerView.LayoutParams(
@@ -264,8 +265,16 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                 R.drawable.deproko_baseline_lamp_filled_24, true);
                     } else if (position == visualsRow) {
                         boolean snowOn = org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled();
-                        String snowInfo = org.telegram.nothing.NothingLocale.tr(snowOn ? "Snow on" : "Off", snowOn ? "Снегопад вкл." : "Выкл.");
-                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Visuals", "Визуалы"), snowInfo, R.drawable.msg_theme, true);
+                        boolean blurOn = org.telegram.nothing.visuals.NothingVisualsConfig.isMotionBlurEnabled();
+                        String visInfo;
+                        if (blurOn && snowOn) {
+                            visInfo = org.telegram.nothing.NothingLocale.tr("Blur + Snow", "Блюр + Частицы");
+                        } else if (blurOn) {
+                            visInfo = org.telegram.nothing.NothingLocale.tr("Motion Blur", "Motion Blur");
+                        } else {
+                            visInfo = org.telegram.nothing.NothingLocale.tr(snowOn ? "Particles on" : "Off", snowOn ? "Частицы вкл." : "Выкл.");
+                        }
+                        cell.setTextAndValueAndIcon(org.telegram.nothing.NothingLocale.tr("Visuals", "Визуалы"), visInfo, R.drawable.msg_theme, true);
                     } else if (position == technicalRow) {
                         int dl = app.exteraless.general.GeneralConfig.INSTANCE.downloadSpeedBoost();
                         String dlStr = dl == 2 ? org.telegram.nothing.NothingLocale.tr("Ultra", "Ультра") : (dl == 1 ? org.telegram.nothing.NothingLocale.tr("Fast", "Быстро") : org.telegram.nothing.NothingLocale.tr("Standard", "Стандарт"));

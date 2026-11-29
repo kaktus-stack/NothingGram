@@ -454,6 +454,7 @@ public class ViewPagerFixed extends FrameLayout {
         if (view == viewPages[0]) {
             final int dx = previousTranslationX - translationX;
             if (dx != 0) {
+                org.telegram.nothing.visuals.NothingMotionBlurController.onPagerSwiped(this, dx);
                 for (int i = 0; i < onScrollListeners.size(); i++) {
                     onScrollListeners.get(i).onScrolled(dx);
                 }

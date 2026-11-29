@@ -847,4 +847,21 @@ public class NothingBridge {
             module.callAttr("set_plugin_config_val", pluginId, key, value != null ? value : "");
         } catch (Throwable ignore) {}
     }
+
+    /**
+     * Validates Python source syntax using Chaquopy's real Python compiler.
+     * Returns null if valid, or a human-readable syntax error message.
+     */
+    public static String checkPythonSyntax(String code, String filename) {
+        try {
+            ensurePythonStarted();
+            Python py = Python.getInstance();
+            PyObject builtins = py.getBuiltins();
+            builtins.callAttr("compile", code != null ? code : "", filename != null ? filename : "plugin.py", "exec");
+            return null;
+        } catch (Throwable t) {
+            String msg = t.getMessage();
+            return msg != null && !msg.isEmpty() ? msg : t.toString();
+        }
+    }
 }

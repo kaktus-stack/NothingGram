@@ -69,6 +69,7 @@ public class NothingPluginsActivity extends BaseFragment {
     private static final int MENU_REFRESH = 2;
     private static final int MENU_DOCS = 3;
     private static final int MENU_CONSOLE = 4;
+    private static final int MENU_BUILDER = 5;
     private static final int REQUEST_PICK_NPLUG = 1001;
 
     private RecyclerListView listView;
@@ -150,6 +151,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_INSTALL, R.drawable.msg_add);
+        menu.addItem(MENU_BUILDER, R.drawable.msg_bot);
         menu.addItem(MENU_CONSOLE, R.drawable.msg_log);
         menu.addItem(MENU_REFRESH, R.drawable.msg_retry);
         menu.addItem(MENU_DOCS, R.drawable.msg_help);
@@ -161,6 +163,8 @@ public class NothingPluginsActivity extends BaseFragment {
                     finishFragment();
                 } else if (id == MENU_INSTALL) {
                     openFilePicker();
+                } else if (id == MENU_BUILDER) {
+                    presentFragment(new NothingPluginBuilderActivity(NothingPluginsActivity.this::loadPlugins));
                 } else if (id == MENU_CONSOLE) {
                     presentFragment(new NothingPluginConsoleActivity());
                 } else if (id == MENU_REFRESH) {
@@ -191,16 +195,21 @@ public class NothingPluginsActivity extends BaseFragment {
         topStrip.addView(summaryText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
         updateSummaryBar();
 
+        android.widget.HorizontalScrollView actionScroll = new android.widget.HorizontalScrollView(context);
+        actionScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout actionRow = new LinearLayout(context);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         actionRow.setGravity(Gravity.CENTER_VERTICAL);
         actionRow.addView(createControlPill(context, "[ + INSTALL ]", true, v -> openFilePicker()),
                 LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+        actionRow.addView(createControlPill(context, "[ ⚡ AI BUILDER ]", true, v -> presentFragment(new NothingPluginBuilderActivity(this::loadPlugins))),
+                LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
         actionRow.addView(createControlPill(context, "[ CONSOLE ]", false, v -> presentFragment(new NothingPluginConsoleActivity())),
                 LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
         actionRow.addView(createControlPill(context, "[ DOCS ]", false, v -> openDocumentation()),
                 LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        topStrip.addView(actionRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        actionScroll.addView(actionRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        topStrip.addView(actionScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         outer.addView(topStrip, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View topDivider = new View(context);
@@ -263,6 +272,11 @@ public class NothingPluginsActivity extends BaseFragment {
         installBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         installBtn.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(10), AndroidUtilities.dp(18), AndroidUtilities.dp(10));
         layout.addView(installBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
+
+        TextView builderBtn = createControlPill(context, "[ ⚡ СОЗДАТЬ ПЛАГИН (AI BUILDER) ]", false, v -> presentFragment(new NothingPluginBuilderActivity(this::loadPlugins)));
+        builderBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        builderBtn.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(10), AndroidUtilities.dp(18), AndroidUtilities.dp(10));
+        layout.addView(builderBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
 
         TextView docsBtn = new TextView(context);
         docsBtn.setText("[ 📖 ДОКУМЕНТАЦИЯ ПЛАГИНОВ ]");

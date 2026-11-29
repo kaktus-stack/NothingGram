@@ -844,6 +844,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
     public static AnimatorSet startAnimation(ActionBarPopupWindowLayout content) {
         content.startAnimationPending = true;
+        org.telegram.nothing.visuals.NothingMotionBlurController.onPopupOpening(content);
         content.setTranslationY(0);
         content.setAlpha(1.0f);
         content.setPivotX(content.getMeasuredWidth());

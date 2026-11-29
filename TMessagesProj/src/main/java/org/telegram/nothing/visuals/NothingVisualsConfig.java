@@ -28,6 +28,15 @@ public class NothingVisualsConfig {
     private static final String KEY_STICKER_SIZE = "sticker_size";
     private static final String KEY_FONT_CHOICE = "font_choice";
 
+    // Native Motion Blur configuration
+    private static final String KEY_MOTION_BLUR_ENABLED = "motion_blur_enabled";
+    private static final String KEY_MOTION_BLUR_INTENSITY = "motion_blur_intensity";
+    private static final String KEY_MOTION_BLUR_STRETCH = "motion_blur_stretch";
+    private static final String KEY_MOTION_BLUR_MODE = "motion_blur_mode"; // 0=Directional, 1=Kinetic+Stretch, 2=SoftRadial
+    private static final String KEY_MOTION_BLUR_SCROLL = "motion_blur_scroll";
+    private static final String KEY_MOTION_BLUR_SWIPE = "motion_blur_swipe";
+    private static final String KEY_MOTION_BLUR_MENU = "motion_blur_menu";
+
     private static SharedPreferences getPrefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
@@ -132,5 +141,70 @@ public class NothingVisualsConfig {
         getPrefs().edit().putFloat(KEY_STICKER_SIZE, size).apply();
         NekoConfig.stickerSize.setConfigFloat(size);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static boolean isMotionBlurEnabled() {
+        return getPrefs().getBoolean(KEY_MOTION_BLUR_ENABLED, false);
+    }
+
+    public static void setMotionBlurEnabled(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_MOTION_BLUR_ENABLED, enabled).apply();
+        if (!enabled) {
+            NothingMotionBlurController.clearAll();
+        }
+    }
+
+    public static float getMotionBlurIntensity() {
+        return getPrefs().getFloat(KEY_MOTION_BLUR_INTENSITY, 10.0f);
+    }
+
+    public static void setMotionBlurIntensity(float intensity) {
+        getPrefs().edit().putFloat(KEY_MOTION_BLUR_INTENSITY, Math.max(1f, Math.min(50f, intensity))).apply();
+    }
+
+    public static float getMotionBlurStretch() {
+        return getPrefs().getFloat(KEY_MOTION_BLUR_STRETCH, 1.4f);
+    }
+
+    public static void setMotionBlurStretch(float stretch) {
+        getPrefs().edit().putFloat(KEY_MOTION_BLUR_STRETCH, Math.max(0f, Math.min(2.5f, stretch))).apply();
+    }
+
+    public static int getMotionBlurMode() {
+        return getPrefs().getInt(KEY_MOTION_BLUR_MODE, 1); // 0=Directional, 1=Kinetic+Stretch, 2=SoftRadial
+    }
+
+    public static void setMotionBlurMode(int mode) {
+        getPrefs().edit().putInt(KEY_MOTION_BLUR_MODE, Math.max(0, Math.min(2, mode))).apply();
+    }
+
+    public static boolean isMotionBlurScroll() {
+        return getPrefs().getBoolean(KEY_MOTION_BLUR_SCROLL, true);
+    }
+
+    public static void setMotionBlurScroll(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_MOTION_BLUR_SCROLL, enabled).apply();
+        if (!enabled) {
+            NothingMotionBlurController.clearAll();
+        }
+    }
+
+    public static boolean isMotionBlurSwipe() {
+        return getPrefs().getBoolean(KEY_MOTION_BLUR_SWIPE, true);
+    }
+
+    public static void setMotionBlurSwipe(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_MOTION_BLUR_SWIPE, enabled).apply();
+        if (!enabled) {
+            NothingMotionBlurController.clearAll();
+        }
+    }
+
+    public static boolean isMotionBlurMenu() {
+        return getPrefs().getBoolean(KEY_MOTION_BLUR_MENU, true);
+    }
+
+    public static void setMotionBlurMenu(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_MOTION_BLUR_MENU, enabled).apply();
     }
 }

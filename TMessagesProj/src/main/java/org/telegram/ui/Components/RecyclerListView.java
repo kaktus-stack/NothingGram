@@ -1569,6 +1569,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (onScrollListener != null) {
                     onScrollListener.onScrollStateChanged(recyclerView, newState);
                 }
+                org.telegram.nothing.visuals.NothingMotionBlurController.onRecyclerScrollStateChanged(recyclerView, newState);
                 scrollingByUser = newState == SCROLL_STATE_DRAGGING || newState == SCROLL_STATE_SETTLING;
                 if (scrollingByUser) {
                     scrolledByUserOnce = true;
@@ -1580,6 +1581,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (onScrollListener != null) {
                     onScrollListener.onScrolled(recyclerView, dx, dy);
                 }
+                org.telegram.nothing.visuals.NothingMotionBlurController.onRecyclerScrolled(recyclerView, dx, dy);
                 if (selectorPosition != NO_POSITION) {
                     selectorRect.offset(-dx, -dy);
                     if (selectorDrawable != null) {

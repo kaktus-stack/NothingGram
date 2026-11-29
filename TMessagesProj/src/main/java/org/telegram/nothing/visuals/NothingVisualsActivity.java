@@ -38,6 +38,7 @@ import xyz.nextalone.nagram.NaConfig;
 public class NothingVisualsActivity extends BaseFragment {
 
     private LinearLayout snowCard;
+    private LinearLayout motionBlurCard;
     private LinearLayout textAnimCard;
     private LinearLayout fontCard;
     private LinearLayout radiusCard;
@@ -209,6 +210,125 @@ public class NothingVisualsActivity extends BaseFragment {
         snowDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         snowDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(snowDesc);
+
+        // ==========================================
+        // 1.5. NATIVE MOTION BLUR (Размытие в движении)
+        // ==========================================
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("MOTION BLUR", "РАЗМЫТИЕ В ДВИЖЕНИИ (MOTION BLUR)")));
+
+        motionBlurCard = new LinearLayout(context);
+        motionBlurCard.setOrientation(LinearLayout.VERTICAL);
+        motionBlurCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+
+        TextCheckCell blurMasterCell = new TextCheckCell(context);
+        blurMasterCell.setBackgroundColor(0x00000000);
+        blurMasterCell.setTextAndCheck(
+                NothingLocale.tr("Native Motion Blur", "Нативный Motion Blur"),
+                NothingVisualsConfig.isMotionBlurEnabled() && NothingMotionBlurController.isSupported(),
+                true
+        );
+        motionBlurCard.addView(blurMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        LinearLayout blurOptionsContainer = new LinearLayout(context);
+        blurOptionsContainer.setOrientation(LinearLayout.VERTICAL);
+        blurOptionsContainer.setVisibility((NothingVisualsConfig.isMotionBlurEnabled() && NothingMotionBlurController.isSupported()) ? View.VISIBLE : View.GONE);
+
+        if (!NothingMotionBlurController.isSupported()) {
+            TextView apiWarn = new TextView(context);
+            apiWarn.setText(NothingLocale.tr("Requires Android 12+ (API 31+) for RenderEffect.", "Требуется Android 12+ (API 31+) для аппаратного RenderEffect."));
+            apiWarn.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+            apiWarn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            apiWarn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+            motionBlurCard.addView(apiWarn);
+            blurMasterCell.setEnabled(false);
+        } else {
+            final String[] blurModes = NothingLocale.isRussian()
+                    ? new String[]{"Направленный", "Кинетика + Stretch", "Мягкий"}
+                    : new String[]{"Directional", "Kinetic + Stretch", "Soft Radial"};
+            final int curBlurMode = Math.max(0, Math.min(blurModes.length - 1, NothingVisualsConfig.getMotionBlurMode()));
+            final TextView blurModeSub = (TextView) createCardSubheader(context, NothingLocale.tr("BLUR ENGINE MODE: ", "РЕЖИМ ЭФФЕКТА: ") + blurModes[curBlurMode]);
+            blurOptionsContainer.addView(blurModeSub);
+
+            blurOptionsContainer.addView(createSegmentedPillSelector(
+                    context,
+                    blurModes,
+                    curBlurMode,
+                    index -> {
+                        NothingVisualsConfig.setMotionBlurMode(index);
+                        blurModeSub.setText(NothingLocale.tr("BLUR ENGINE MODE: ", "РЕЖИМ ЭФФЕКТА: ") + blurModes[index]);
+                    }
+            ));
+
+            blurOptionsContainer.addView(createSliderRow(
+                    context,
+                    NothingLocale.tr("Blur intensity", "Сила размытия"),
+                    1, 50,
+                    NothingVisualsConfig.getMotionBlurIntensity(),
+                    "",
+                    true,
+                    val -> NothingVisualsConfig.setMotionBlurIntensity(val)
+            ));
+
+            blurOptionsContainer.addView(createSliderRow(
+                    context,
+                    NothingLocale.tr("Kinetic stretch", "Сила растяжения (Stretch)"),
+                    0.0f, 2.5f,
+                    NothingVisualsConfig.getMotionBlurStretch(),
+                    "x",
+                    false,
+                    val -> NothingVisualsConfig.setMotionBlurStretch(val)
+            ));
+
+            blurOptionsContainer.addView(createCardDivider(context));
+            blurOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("APPLY MOTION BLUR TO", "ПРИМЕНЯТЬ РАЗМЫТИЕ К")));
+
+            TextCheckCell blurScrollCell = new TextCheckCell(context);
+            blurScrollCell.setBackgroundColor(0x00000000);
+            blurScrollCell.setTextAndCheck(NothingLocale.tr("Scroll (chats & message lists)", "Скролл (списки чатов и сообщений)"), NothingVisualsConfig.isMotionBlurScroll(), true);
+            blurScrollCell.setOnClickListener(v -> {
+                boolean nv = !NothingVisualsConfig.isMotionBlurScroll();
+                NothingVisualsConfig.setMotionBlurScroll(nv);
+                blurScrollCell.setChecked(nv);
+            });
+            blurOptionsContainer.addView(blurScrollCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextCheckCell blurSwipeCell = new TextCheckCell(context);
+            blurSwipeCell.setBackgroundColor(0x00000000);
+            blurSwipeCell.setTextAndCheck(NothingLocale.tr("Swipes (tabs, folders, viewer)", "Свайпы (папки, вкладки, просмотр)"), NothingVisualsConfig.isMotionBlurSwipe(), true);
+            blurSwipeCell.setOnClickListener(v -> {
+                boolean nv = !NothingVisualsConfig.isMotionBlurSwipe();
+                NothingVisualsConfig.setMotionBlurSwipe(nv);
+                blurSwipeCell.setChecked(nv);
+            });
+            blurOptionsContainer.addView(blurSwipeCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            TextCheckCell blurMenuCell = new TextCheckCell(context);
+            blurMenuCell.setBackgroundColor(0x00000000);
+            blurMenuCell.setTextAndCheck(NothingLocale.tr("Popup menus", "Всплывающие меню"), NothingVisualsConfig.isMotionBlurMenu(), false);
+            blurMenuCell.setOnClickListener(v -> {
+                boolean nv = !NothingVisualsConfig.isMotionBlurMenu();
+                NothingVisualsConfig.setMotionBlurMenu(nv);
+                blurMenuCell.setChecked(nv);
+            });
+            blurOptionsContainer.addView(blurMenuCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            blurMasterCell.setOnClickListener(v -> {
+                boolean nv = !NothingVisualsConfig.isMotionBlurEnabled();
+                NothingVisualsConfig.setMotionBlurEnabled(nv);
+                blurMasterCell.setChecked(nv);
+                blurOptionsContainer.setVisibility(nv ? View.VISIBLE : View.GONE);
+            });
+        }
+
+        motionBlurCard.addView(blurOptionsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        contentLayout.addView(motionBlurCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+
+        TextView blurDesc = new TextView(context);
+        blurDesc.setText(NothingLocale.tr("Hardware RenderEffect directional blur with velocity smoothing and instant sharp recovery on stop.", "Аппаратное направленное размытие RenderEffect со сглаживанием скорости, кинетическим растяжением и чётким затуханием в покое."));
+        blurDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        blurDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        blurDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(blurDesc);
 
         // ==========================================
         // 2. ВВОД ТЕКСТА (Text Animation Engine)
@@ -957,6 +1077,7 @@ public class NothingVisualsActivity extends BaseFragment {
     private void updateAllCardsRadius(int radiusDp) {
         int r = AndroidUtilities.dp(radiusDp);
         if (snowCard != null) snowCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (motionBlurCard != null) motionBlurCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (radiusCard != null) radiusCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
         if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
