@@ -166,6 +166,7 @@ public class NothingMascotChatActivity extends BaseFragment {
         // Chat messages list
         chatScroll = new ScrollView(context);
         chatScroll.setVerticalScrollBarEnabled(false);
+        org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(chatScroll);
         chatList = new LinearLayout(context);
         chatList.setOrientation(LinearLayout.VERTICAL);
         chatList.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));

@@ -83,6 +83,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         ScrollView scrollView = new ScrollView(context);
         scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         scrollView.setVerticalScrollBarEnabled(false);
+        org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
 
         LinearLayout contentLayout = new LinearLayout(context);
         contentLayout.setOrientation(LinearLayout.VERTICAL);

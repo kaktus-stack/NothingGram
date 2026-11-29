@@ -374,6 +374,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
     private View buildManifestTab(Context context) {
         ScrollView sv = new ScrollView(context);
         sv.setVerticalScrollBarEnabled(false);
+        org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(sv);
 
         LinearLayout col = new LinearLayout(context);
         col.setOrientation(LinearLayout.VERTICAL);

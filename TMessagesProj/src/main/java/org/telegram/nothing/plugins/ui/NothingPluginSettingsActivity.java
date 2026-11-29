@@ -102,6 +102,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         scrollView = new ScrollView(context);
         scrollView.setVerticalScrollBarEnabled(false);
         scrollView.setClipToPadding(false);
+        org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
         scrollView.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(40));
 
         contentLayout = new LinearLayout(context);

@@ -51,6 +51,7 @@ public class NothingLogsActivity extends BaseFragment {
         ScrollView mainScrollView = new ScrollView(context);
         mainScrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         mainScrollView.setVerticalScrollBarEnabled(false);
+        org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(mainScrollView);
 
         LinearLayout contentLayout = new LinearLayout(context);
         contentLayout.setOrientation(LinearLayout.VERTICAL);

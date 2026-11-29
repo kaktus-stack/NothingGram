@@ -1096,7 +1096,15 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Keep
     public void setInnerTranslationX(float value) {
+        float delta = value - innerTranslationX;
         innerTranslationX = value;
+        if (containerView != null) {
+            if (value == 0f) {
+                org.telegram.nothing.visuals.NothingMotionBlurController.clearView(containerView);
+            } else if (Math.abs(delta) >= 1f) {
+                org.telegram.nothing.visuals.NothingMotionBlurController.onPagerSwiped(containerView, Math.round(delta));
+            }
+        }
         invalidate();
 
         if (fragmentsStack.size() >= 2 && containerView.getMeasuredWidth() > 0) {

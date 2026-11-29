@@ -5,6 +5,7 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import android.widget.ScrollView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -13,7 +14,7 @@ import java.util.WeakHashMap;
 /**
  * Native hardware-accelerated Motion Blur & Kinetic Stretch engine (Android 12+ / API 31+).
  * Uses smoothed scroll/swipe velocity, axis-directional RenderEffect blur, subtle axis stretch,
- * and automatic frame-paced decay to crisp zero so idle UI stays sharp without GPU overhead.
+ * and strict zero-blur recovery on stop so idle text/UI stays razor-sharp without residual blur.
  */
 public final class NothingMotionBlurController {
 
@@ -21,6 +22,7 @@ public final class NothingMotionBlurController {
     public static final int MODE_KINETIC_STRETCH = 1;
     public static final int MODE_SOFT_RADIAL = 2;
 
+    private static final float MIN_ACTIVE_RADIUS = 0.85f;
     private static final WeakHashMap<View, BlurState> STATES = new WeakHashMap<>();
 
     private NothingMotionBlurController() {}
@@ -29,9 +31,24 @@ public final class NothingMotionBlurController {
         return Build.VERSION.SDK_INT >= 31;
     }
 
+    public static void attachScrollView(ScrollView scrollView) {
+        if (scrollView == null || !isSupported() || Build.VERSION.SDK_INT < 23) return;
+        scrollView.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+            if (!NothingVisualsConfig.isMotionBlurEnabled() || !NothingVisualsConfig.isMotionBlurScroll()) {
+                View target = scrollView.getChildCount() > 0 ? scrollView.getChildAt(0) : scrollView;
+                clearView(target);
+                return;
+            }
+            View target = scrollView.getChildCount() > 0 ? scrollView.getChildAt(0) : scrollView;
+            onMotionDelta(target, scrollX - oldScrollX, scrollY - oldScrollY, false);
+        });
+    }
+
     public static void onRecyclerScrollStateChanged(RecyclerView recyclerView, int newState) {
         if (recyclerView == null || !isSupported()) return;
         if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+            BlurState state = getOrCreateState(recyclerView);
+            state.forceClearing = true;
             scheduleDecay(recyclerView);
         }
     }
@@ -51,6 +68,12 @@ public final class NothingMotionBlurController {
             clearView(targetView);
             return;
         }
+        if (dx == 0) {
+            BlurState state = getOrCreateState(targetView);
+            state.forceClearing = true;
+            scheduleDecay(targetView);
+            return;
+        }
         onMotionDelta(targetView, dx, 0, true);
     }
 
@@ -60,14 +83,15 @@ public final class NothingMotionBlurController {
             return;
         }
         final BlurState state = getOrCreateState(contentView);
-        final float maxBlur = Math.min(28f, NothingVisualsConfig.getMotionBlurIntensity() * 0.72f);
-        if (maxBlur < 0.8f) return;
+        final float maxBlur = Math.min(26f, NothingVisualsConfig.getMotionBlurIntensity() * 0.7f);
+        if (maxBlur < MIN_ACTIVE_RADIUS) return;
 
         state.vx = 0f;
         state.vy = maxBlur;
         state.lastUpdateMs = SystemClock.uptimeMillis();
         state.isPopupPulse = true;
-        applyEffect(contentView, state, 0.8f, maxBlur);
+        state.forceClearing = false;
+        applyEffect(contentView, state, 0f, maxBlur);
         scheduleDecay(contentView);
     }
 
@@ -103,23 +127,32 @@ public final class NothingMotionBlurController {
         long now = SystemClock.uptimeMillis();
         BlurState state = getOrCreateState(view);
         long dt = state.lastUpdateMs == 0L ? 16L : Math.max(4L, Math.min(80L, now - state.lastUpdateMs));
-        state.lastUpdateMs = now;
-        state.isPopupPulse = false;
 
         // Normalize velocity to px per 16ms frame
         float normFactor = 16.0f / dt;
         float instVx = Math.abs(dx) * normFactor;
         float instVy = Math.abs(dy) * normFactor;
 
+        // If movement is tiny slow creep at end of fling, don't reset decay timer
+        if (instVx < 2.2f && instVy < 2.2f) {
+            if (state.active) {
+                scheduleDecay(view);
+            }
+            return;
+        }
+
+        state.lastUpdateMs = now;
+        state.isPopupPulse = false;
+        state.forceClearing = false;
+
         // Smooth velocity via EMA to prevent micro-jitter blur spikes
-        state.vx = state.vx * 0.48f + instVx * 0.52f;
-        state.vy = state.vy * 0.48f + instVy * 0.52f;
+        state.vx = state.vx * 0.45f + instVx * 0.55f;
+        state.vy = state.vy * 0.45f + instVy * 0.55f;
 
         float intensity = NothingVisualsConfig.getMotionBlurIntensity();
-        // Map frame velocity (roughly 2..140 px/frame) into perceptual blur radius
-        float speedX = Math.max(0f, state.vx - 2.5f);
-        float speedY = Math.max(0f, state.vy - 2.5f);
-        float divisor = isSwipe ? 38f : 44f;
+        float speedX = Math.max(0f, state.vx - 2.2f);
+        float speedY = Math.max(0f, state.vy - 2.2f);
+        float divisor = isSwipe ? 30f : 34f;
 
         float targetRx = Math.min(48f, (speedX / divisor) * intensity);
         float targetRy = Math.min(48f, (speedY / divisor) * intensity);
@@ -130,16 +163,18 @@ public final class NothingMotionBlurController {
             targetRx = maxR * 0.72f;
             targetRy = maxR * 0.72f;
         } else {
-            // Directional: preserve slight cross-axis softness so text stays readable in motion
+            // Pure single-axis directional blur unless cross-axis actually reaches threshold
             if (targetRx >= targetRy) {
-                targetRy = Math.max(targetRy, targetRx * 0.14f);
+                targetRy = targetRy >= MIN_ACTIVE_RADIUS ? targetRy : 0f;
             } else {
-                targetRx = Math.max(targetRx, targetRy * 0.14f);
+                targetRx = targetRx >= MIN_ACTIVE_RADIUS ? targetRx : 0f;
             }
         }
 
-        if (targetRx < 0.45f && targetRy < 0.45f) {
-            scheduleDecay(view);
+        if (targetRx < MIN_ACTIVE_RADIUS && targetRy < MIN_ACTIVE_RADIUS) {
+            if (state.active) {
+                scheduleDecay(view);
+            }
             return;
         }
 
@@ -153,32 +188,32 @@ public final class NothingMotionBlurController {
         float clampedRx = Math.max(0f, Math.min(48f, rx));
         float clampedRy = Math.max(0f, Math.min(48f, ry));
 
-        if (clampedRx < 0.35f && clampedRy < 0.35f) {
+        if (clampedRx < MIN_ACTIVE_RADIUS && clampedRy < MIN_ACTIVE_RADIUS) {
             clearViewInternal(view, state);
             return;
         }
 
+        float safeRx = clampedRx >= MIN_ACTIVE_RADIUS ? clampedRx : 0f;
+        float safeRy = clampedRy >= MIN_ACTIVE_RADIUS ? clampedRy : 0f;
+
         // Throttle redundant RenderEffect updates when radius delta is imperceptible
-        if (!state.active || Math.abs(clampedRx - state.lastRx) >= 0.45f || Math.abs(clampedRy - state.lastRy) >= 0.45f) {
+        if (!state.active || Math.abs(safeRx - state.lastRx) >= 0.5f || Math.abs(safeRy - state.lastRy) >= 0.5f) {
             try {
-                // RenderEffect requires > 0 radius when creating blur; 0.01f acts as zero on minor axis
-                float safeRx = Math.max(0.01f, clampedRx);
-                float safeRy = Math.max(0.01f, clampedRy);
                 view.setRenderEffect(RenderEffect.createBlurEffect(safeRx, safeRy, Shader.TileMode.CLAMP));
-                state.lastRx = clampedRx;
-                state.lastRy = clampedRy;
+                state.lastRx = safeRx;
+                state.lastRy = safeRy;
                 state.active = true;
             } catch (Throwable ignored) {
                 return;
             }
         }
 
-        // Kinetic stretch along motion axis (Mode 1 or Mode 0 with stretch > 0)
+        // Kinetic stretch along active motion axis
         float stretchCfg = NothingVisualsConfig.getMotionBlurStretch();
         int mode = NothingVisualsConfig.getMotionBlurMode();
         if (stretchCfg > 0.02f && mode != MODE_SOFT_RADIAL && !state.isPopupPulse) {
-            float sx = 1f + Math.min(0.045f, (clampedRx / 48f) * 0.018f * stretchCfg);
-            float sy = 1f + Math.min(0.045f, (clampedRy / 48f) * 0.018f * stretchCfg);
+            float sx = 1f + Math.min(0.045f, (safeRx / 48f) * 0.018f * stretchCfg);
+            float sy = 1f + Math.min(0.045f, (safeRy / 48f) * 0.018f * stretchCfg);
             if (Math.abs(sx - state.lastScaleX) >= 0.002f || Math.abs(sy - state.lastScaleY) >= 0.002f) {
                 view.setScaleX(sx);
                 view.setScaleY(sy);
@@ -208,13 +243,13 @@ public final class NothingMotionBlurController {
                     return;
                 }
                 long idleMs = SystemClock.uptimeMillis() - state.lastUpdateMs;
-                if (idleMs > 28L) {
-                    float factor = state.isPopupPulse ? 0.68f : 0.72f;
+                if (state.forceClearing || idleMs > 22L) {
+                    float factor = state.forceClearing ? 0.45f : (state.isPopupPulse ? 0.62f : 0.60f);
                     state.vx *= factor;
                     state.vy *= factor;
                     float nextRx = state.lastRx * factor;
                     float nextRy = state.lastRy * factor;
-                    if (nextRx < 0.35f && nextRy < 0.35f && state.vx < 1.5f && state.vy < 1.5f) {
+                    if (nextRx < MIN_ACTIVE_RADIUS && nextRy < MIN_ACTIVE_RADIUS) {
                         state.decayScheduled = false;
                         clearViewInternal(view, state);
                         return;
@@ -228,15 +263,22 @@ public final class NothingMotionBlurController {
 
     private static void clearViewInternal(View view, BlurState state) {
         if (view != null && Build.VERSION.SDK_INT >= 31) {
+            boolean needInvalidate = false;
             try {
                 if (state == null || state.active) {
                     view.setRenderEffect(null);
+                    needInvalidate = true;
                 }
-                if (state == null || state.lastScaleX != 1f) {
+                if (state == null || state.lastScaleX != 1f || view.getScaleX() != 1f) {
                     view.setScaleX(1f);
+                    needInvalidate = true;
                 }
-                if (state == null || state.lastScaleY != 1f) {
+                if (state == null || state.lastScaleY != 1f || view.getScaleY() != 1f) {
                     view.setScaleY(1f);
+                    needInvalidate = true;
+                }
+                if (needInvalidate) {
+                    view.invalidate();
                 }
             } catch (Throwable ignored) {}
         }
@@ -249,6 +291,7 @@ public final class NothingMotionBlurController {
             state.lastScaleY = 1f;
             state.active = false;
             state.isPopupPulse = false;
+            state.forceClearing = false;
             state.decayScheduled = false;
         }
     }
@@ -263,6 +306,7 @@ public final class NothingMotionBlurController {
         long lastUpdateMs;
         boolean active;
         boolean isPopupPulse;
+        boolean forceClearing;
         boolean decayScheduled;
     }
 }

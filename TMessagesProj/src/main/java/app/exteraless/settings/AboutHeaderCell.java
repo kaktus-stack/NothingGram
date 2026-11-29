@@ -109,10 +109,10 @@ public class AboutHeaderCell extends LinearLayout {
         addView(version, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL, 60, 2, 60, 14));
 
-        // Mascot ("Палитра Смерти") with speech bubble above/beside her -> opens AI feature guide chat
+        // Mascot ("Палитра Смерти") with speech bubble on the side (slightly lower, near her apple/face) -> opens AI guide chat
         mascotDock = new LinearLayout(context);
-        mascotDock.setOrientation(LinearLayout.VERTICAL);
-        mascotDock.setGravity(Gravity.CENTER_HORIZONTAL);
+        mascotDock.setOrientation(LinearLayout.HORIZONTAL);
+        mascotDock.setGravity(Gravity.CENTER);
         mascotDock.setClipChildren(false);
         mascotDock.setClipToPadding(false);
 
@@ -122,47 +122,46 @@ public class AboutHeaderCell extends LinearLayout {
         bubbleBg.setCornerRadius(AndroidUtilities.dp(14));
         bubbleBg.setStroke(AndroidUtilities.dp(1), 0x88D71921);
         speechBubble.setBackground(bubbleBg);
-        speechBubble.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
+        speechBubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(9), AndroidUtilities.dp(12), AndroidUtilities.dp(9));
 
         LinearLayout bubbleTextCol = new LinearLayout(context);
         bubbleTextCol.setOrientation(LinearLayout.VERTICAL);
-        bubbleTextCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        bubbleTextCol.setGravity(Gravity.START);
 
         TextView bubbleTitle = new TextView(context);
         bubbleTitle.setText(NothingLocale.tr("TAP ON ME! 🍎", "ТЫКНИ НА МЕНЯ! 🍎"));
         bubbleTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         bubbleTitle.setTypeface(NothingTheme.getNdotFont());
         bubbleTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        bubbleTitle.setGravity(Gravity.CENTER);
         bubbleTextCol.addView(bubbleTitle);
 
         TextView bubbleSub = new TextView(context);
-        bubbleSub.setText(NothingLocale.tr("AI chat guide for all NothingGram features", "Чат с ИИ: расскажу про все фишки NothingGram"));
+        bubbleSub.setText(NothingLocale.tr("AI chat: all NothingGram features", "Чат с ИИ: расскажу про все фишки"));
         bubbleSub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
         bubbleSub.setTypeface(NothingTheme.getNtypeFont());
         bubbleSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-        bubbleSub.setGravity(Gravity.CENTER);
-        bubbleTextCol.addView(bubbleSub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 2, 0, 0));
+        bubbleSub.setMaxWidth(AndroidUtilities.dp(175));
+        bubbleTextCol.addView(bubbleSub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 2, 0, 0));
 
         speechBubble.addView(bubbleTextCol, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        mascotDock.addView(speechBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 16, 0, 16, 4));
+        mascotDock.addView(speechBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 18, 4, 0));
 
-        // Thought-bubble tail dots leading down to mascot
+        // Side thought-bubble tail dots leading horizontally right toward mascot
         View dot1 = new View(context);
-        dot1.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(6), 0xFFD71921));
-        mascotDock.addView(dot1, LayoutHelper.createLinear(6, 6, Gravity.CENTER_HORIZONTAL, 26, 0, 0, 3));
+        dot1.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(5), 0x99D71921));
+        mascotDock.addView(dot1, LayoutHelper.createLinear(5, 5, Gravity.CENTER_VERTICAL, 2, 16, 4, 0));
 
         View dot2 = new View(context);
-        dot2.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(4), 0x99D71921));
-        mascotDock.addView(dot2, LayoutHelper.createLinear(4, 4, Gravity.CENTER_HORIZONTAL, 14, 0, 0, 3));
+        dot2.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(7), 0xFFD71921));
+        mascotDock.addView(dot2, LayoutHelper.createLinear(7, 7, Gravity.CENTER_VERTICAL, 0, 12, 4, 0));
 
         ImageView mascotView = new ImageView(context);
         mascotView.setImageResource(R.drawable.nothing_mascot_palitra);
         mascotView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mascotDock.addView(mascotView, LayoutHelper.createLinear(104, 134, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
+        mascotDock.addView(mascotView, LayoutHelper.createLinear(96, 126, Gravity.CENTER_VERTICAL, 2, 0, 0, 0));
 
-        addView(mascotDock, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 2, 16, 12));
+        addView(mascotDock, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL, 14, 0, 14, 14));
     }
 
     @Override
