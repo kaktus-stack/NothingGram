@@ -113,7 +113,18 @@ public class RingPlayButton extends View {
         float dt = lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
         lastFrame = now;
         boolean animating = alt.step(dt);
-        amplitude = 0f;
+        float targetAmp = (playing && ringVisible) ? maxAmplitude : 0f;
+        if (Math.abs(targetAmp - amplitude) > 0.01f) {
+            amplitude += (targetAmp - amplitude) * Math.min(1f, dt * 10f);
+            animating = true;
+        } else {
+            amplitude = targetAmp;
+        }
+        if (amplitude > 0.01f) {
+            phase = (phase + dt * 3.0f) % TAU;
+            animating = true;
+        }
+
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
         if (ringVisible) {
@@ -125,7 +136,28 @@ public class RingPlayButton extends View {
         float sweep = ringVisible ? 360f * progress : 0f;
         if (sweep > 0.5f) {
             ringPaint.setColor(ringColor);
-            canvas.drawArc(cx - radius, cy - radius, cx + radius, cy + radius, -90f, sweep, false, ringPaint);
+            if (amplitude > 0.05f) {
+                path.rewind();
+                float startRad = (float) (-Math.PI / 2.0);
+                float sweepRad = (float) Math.toRadians(sweep);
+                int segs = Math.max(12, Math.round(sweep / 4f));
+                for (int i = 0; i <= segs; i++) {
+                    float f = i / (float) segs;
+                    float ang = startRad + sweepRad * f;
+                    float edge = Math.min(1f, Math.min(f * 6f, (1f - f) * 6f));
+                    float rr = radius + (float) Math.sin(ang * waves - phase) * amplitude * edge;
+                    float px = cx + (float) Math.cos(ang) * rr;
+                    float py = cy + (float) Math.sin(ang) * rr;
+                    if (i == 0) {
+                        path.moveTo(px, py);
+                    } else {
+                        path.lineTo(px, py);
+                    }
+                }
+                canvas.drawPath(path, ringPaint);
+            } else {
+                canvas.drawArc(cx - radius, cy - radius, cx + radius, cy + radius, -90f, sweep, false, ringPaint);
+            }
         }
         float t = Math.max(0f, Math.min(1f, alt.value));
         drawIcon(canvas, playIcon, 1f - t, 1f - 0.4f * alt.value);

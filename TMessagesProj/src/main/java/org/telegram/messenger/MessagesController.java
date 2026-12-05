@@ -14872,7 +14872,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
-        if (messageObject.scheduled) {
+        if (messageObject.scheduled || org.telegram.nothing.security.NothingSecurityConfig.isPeekReadGuardActive()) {
             return;
         }
         ArrayList<Integer> arrayList = new ArrayList<>();
@@ -15190,6 +15190,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        if (org.telegram.nothing.security.NothingSecurityConfig.isPeekReadGuardActive()) {
+            return;
+        }
         boolean createReadTask;
 
         if (threadId != 0) {

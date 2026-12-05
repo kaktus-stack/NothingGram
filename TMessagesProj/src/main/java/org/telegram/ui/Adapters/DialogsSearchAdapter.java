@@ -289,6 +289,21 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
+        if (!org.telegram.nothing.security.NothingVaultManager.isVaultUnlocked()) {
+            long hiddenDid = 0;
+            if (obj instanceof TLRPC.User) {
+                hiddenDid = ((TLRPC.User) obj).id;
+            } else if (obj instanceof TLRPC.Chat) {
+                hiddenDid = -((TLRPC.Chat) obj).id;
+            } else if (obj instanceof TLRPC.Dialog) {
+                hiddenDid = ((TLRPC.Dialog) obj).id;
+            } else if (obj instanceof TLRPC.EncryptedChat) {
+                hiddenDid = DialogObject.makeEncryptedDialogId(((TLRPC.EncryptedChat) obj).id);
+            }
+            if (hiddenDid != 0 && org.telegram.nothing.security.NothingVaultManager.isDialogHidden(hiddenDid)) {
+                return false;
+            }
+        }
         if (dialogsType != DialogsActivity.DIALOGS_TYPE_START_ATTACH_BOT) {
             return true;
         }
@@ -473,6 +488,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (!org.telegram.nothing.security.NothingVaultManager.isVaultUnlocked()
+                                    && org.telegram.nothing.security.NothingVaultManager.isDialogHidden(did)) {
+                                continue;
+                            }
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
@@ -631,6 +650,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (!org.telegram.nothing.security.NothingVaultManager.isVaultUnlocked()
+                                    && org.telegram.nothing.security.NothingVaultManager.isDialogHidden(did)) {
+                                continue;
+                            }
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
@@ -1017,6 +1040,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             for (int i = 0; i < result.size(); ++i) {
                 if (!filter(result.get(i))) {
                     result.remove(i);
+                    if (names != null && i < names.size()) {
+                        names.remove(i);
+                    }
                     i--;
                 }
             }

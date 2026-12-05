@@ -33,6 +33,7 @@ public class MorphButton extends android.view.View {
     private final Spring active = new Spring(0, 600f, 1f, 0.002f);
     private final Spring badge = new Spring(0, 600f, 1f, 0.002f);
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint badgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint badgeTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -47,6 +48,8 @@ public class MorphButton extends android.view.View {
     private int fgColor;
     private int activeBgColor;
     private int activeFgColor;
+    private int strokeColor;
+    private int activeStrokeColor;
     private int badgeBg;
     private int badgeFg;
     private long lastFrame;
@@ -57,6 +60,8 @@ public class MorphButton extends android.view.View {
     public MorphButton(Context context, PlayerIcon icon) {
         super(context);
         this.icon = icon;
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setStrokeWidth(dp(1));
         textPaint.setTypeface(NothingTheme.getNtypeFont());
         textPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15, getResources().getDisplayMetrics()));
         textPaint.setFontFeatureSettings("tnum");
@@ -93,6 +98,12 @@ public class MorphButton extends android.view.View {
         fgColor = fg;
         activeBgColor = activeBg;
         activeFgColor = activeFg;
+        invalidate();
+    }
+
+    public void setStrokeColors(int stroke, int activeStroke) {
+        strokeColor = stroke;
+        activeStrokeColor = activeStroke;
         invalidate();
     }
 
@@ -190,6 +201,14 @@ public class MorphButton extends android.view.View {
             path.rewind();
             path.addRoundRect(rect, radii, Path.Direction.CW);
             canvas.drawPath(path, bgPaint);
+            int sc = ColorUtils.blendARGB(strokeColor, activeStrokeColor, a);
+            if ((sc >>> 24) != 0) {
+                strokePaint.setColor(sc);
+                rect.inset(dp(0.5f), dp(0.5f));
+                path.rewind();
+                path.addRoundRect(rect, radii, Path.Direction.CW);
+                canvas.drawPath(path, strokePaint);
+            }
         }
 
         float contentWidth = 0;

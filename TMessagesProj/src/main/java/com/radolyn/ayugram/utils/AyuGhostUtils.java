@@ -173,13 +173,15 @@ public class AyuGhostUtils {
             }
         }
 
-        // Block read receipts if disabled
-        if (!NekoConfig.sendReadMessagePackets.Bool() && object instanceof TLRPC.TL_messages_getMessagesViews views && views.increment) {
-            if (!AyuState.getAllowReadPacket() && !readExcluded) {
+        final boolean peekGuard = org.telegram.nothing.security.NothingSecurityConfig.isPeekReadGuardActive();
+
+        // Block read receipts if disabled or during safe Peek & Pop
+        if ((!NekoConfig.sendReadMessagePackets.Bool() || peekGuard) && object instanceof TLRPC.TL_messages_getMessagesViews views && views.increment) {
+            if (peekGuard || (!AyuState.getAllowReadPacket() && !readExcluded)) {
                 views.increment = false;
             }
-        } else if (!NekoConfig.sendReadMessagePackets.Bool() && (isReadMessageRequest(object))) {
-            if (!AyuState.getAllowReadPacket() && !readExcluded) {
+        } else if ((!NekoConfig.sendReadMessagePackets.Bool() || peekGuard) && (isReadMessageRequest(object))) {
+            if (peekGuard || (!AyuState.getAllowReadPacket() && !readExcluded)) {
                 FileLog.d("GhostMode: Blocking read status request and sending fake response.");
                 sendFakeReadResponse(onCompleteOrig);
                 return InterceptResult.Blocked(onCompleteOrig);

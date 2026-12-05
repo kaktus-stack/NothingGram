@@ -150,6 +150,7 @@ public class SettingsRegistry {
 
     private static Map<Class<? extends BaseFragment>, Integer> buildIcons() {
         Map<Class<? extends BaseFragment>, Integer> icons = new HashMap<>();
+        icons.put(org.telegram.nothing.settings.NothingPortalSettingsActivity.class, R.drawable.msg_settings);
         icons.put(OpenExteraSettingsActivity.class, R.drawable.msg_settings);
         icons.put(OpenExteraGeneralActivity.class, R.drawable.msg_media);
         icons.put(OpenExteraAppearanceActivity.class, R.drawable.msg_theme);

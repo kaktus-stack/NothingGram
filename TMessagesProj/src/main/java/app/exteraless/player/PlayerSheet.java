@@ -1245,16 +1245,17 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         if (mo == null) {
             return;
         }
+        String prefix = MediaController.getInstance().isMessagePaused() ? "‖ STANDBY // " : "● AUDIO // ";
         MessagesController.SavedMusicList saved = MediaController.getInstance().currentSavedMusicList;
         if (saved != null) {
-            headerLabel.setText(getString(R.string.OEPlayerFromProfile));
+            headerLabel.setText(prefix + getString(R.string.OEPlayerFromProfile));
             headerTitle.setText(DialogObject.getShortName(saved.currentAccount, saved.dialogId));
         } else if (MediaController.getInstance().currentPlaylistIsGlobalSearch()) {
-            headerLabel.setText(getString(R.string.OEPlayerFromSearch));
+            headerLabel.setText(prefix + getString(R.string.OEPlayerFromSearch));
             headerTitle.setText(getString(R.string.OEPlayerMusic));
         } else {
             long did = mo.getDialogId();
-            headerLabel.setText(getString(R.string.OEPlayerFromChat));
+            headerLabel.setText(prefix + getString(R.string.OEPlayerFromChat));
             if (did == UserConfig.getInstance(account).getClientUserId()) {
                 headerTitle.setText(getString(R.string.SavedMessages));
             } else {
@@ -1398,6 +1399,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         controls.setPlaying(playing, animated);
         controls.play.setContentDescription(getString(playing ? R.string.AccActionPause : R.string.AccActionPlay));
         seekBar.setPlaying(playing);
+        updateHeader();
         updateSpin();
         boolean framed = coverStyle == PlayerStyle.COVER_CARD || coverStyle == PlayerStyle.COVER_DISC;
         float scale = playing || !framed || previewMode ? 1f : 0.92f;
@@ -1879,10 +1881,15 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         bubble.setTextColor(c.onPrimary);
         controls.shuffle.setColors(0, c.onSurfaceVariant, c.secondaryContainer, c.onSecondaryContainer);
         controls.repeat.setColors(0, c.onSurfaceVariant, c.secondaryContainer, c.onSecondaryContainer);
+        controls.shuffle.setStrokeColors(0, c.outlineVariant);
+        controls.repeat.setStrokeColors(0, c.outlineVariant);
         controls.repeat.setBadgeColors(c.primary, c.onPrimary);
         controls.prev.setColors(c.primaryContainer, c.onPrimaryContainer, c.primaryContainer, c.onPrimaryContainer);
         controls.next.setColors(c.primaryContainer, c.onPrimaryContainer, c.primaryContainer, c.onPrimaryContainer);
+        controls.prev.setStrokeColors(c.outlineVariant, c.outlineVariant);
+        controls.next.setStrokeColors(c.outlineVariant, c.outlineVariant);
         controls.play.setColors(c.primary, c.onPrimary, c.primary, c.onPrimary);
+        controls.play.setStrokeColors(ColorUtils.setAlphaComponent(c.onPrimary, 0x33), ColorUtils.setAlphaComponent(c.onPrimary, 0x44));
         bindActionColors(c);
         applySystemBars(false);
     }
@@ -2204,11 +2211,16 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
     private void bindActionColors(PlayerColors c) {
         islandBackground.setCornerRadius(dp(28));
         islandBackground.setColor(c.surfaceHigh);
+        islandBackground.setStroke(dp(1), c.outlineVariant);
         int background = islandActions ? 0 : c.surfaceHigh;
+        int stroke = islandActions ? 0 : c.outlineVariant;
         speedButton.setColors(background, c.onSurface, background, c.onSurface);
+        speedButton.setStrokeColors(stroke, stroke);
         speedButton.setBadgeColors(c.primary, c.onPrimary);
         lyricsButton.setColors(background, c.onSurface, c.primary, c.onPrimary);
+        lyricsButton.setStrokeColors(stroke, stroke);
         queueButton.setColors(background, c.onSurface, background, c.onSurface);
+        queueButton.setStrokeColors(stroke, stroke);
     }
 
     private void updateSpin() {

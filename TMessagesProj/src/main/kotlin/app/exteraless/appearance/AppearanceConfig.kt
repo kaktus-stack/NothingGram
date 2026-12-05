@@ -317,7 +317,7 @@ object AppearanceConfig {
     val playerShowSource = addConfig("OEPlayerShowSource", ConfigItem.configTypeBool, true)
 
     @JvmField
-    val playerWavy = addConfig("OEPlayerWavy", ConfigItem.configTypeBool, false)
+    val playerWavy = addConfig("OEPlayerWavy", ConfigItem.configTypeBool, true)
 
     @JvmField
     val playerControlsSize = addConfig("OEPlayerControlsSize", ConfigItem.configTypeInt, 1)

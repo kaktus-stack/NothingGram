@@ -23,6 +23,15 @@ public class NothingSecurityConfig {
     private static final String KEY_RETENTION_DAYS = "retention_days";
     private static final String KEY_STORAGE_LIMIT_MB = "storage_limit_mb";
 
+    // Privacy 2.0, System Camera, Video Gestures, & Nothing Player flags
+    private static final String KEY_PEEK_EVERYWHERE = "peek_pop_everywhere";
+    private static final String KEY_GHOST_HEADER = "ghost_header_toggle";
+    private static final String KEY_SYSTEM_CAMERA_PICKER = "system_camera_in_picker";
+    private static final String KEY_VIDEO_GESTURES = "video_player_gestures";
+    private static final String KEY_NOTHING_MD3_PLAYER = "nothing_md3_player_style";
+
+    private static volatile int activePeekSessions = 0;
+
     public static final int[] RETENTION_DAYS_VALUES = new int[]{
             0,
             3,
@@ -91,6 +100,60 @@ public class NothingSecurityConfig {
     public static void setStorageLimitMb(int mb) {
         getPrefs().edit().putInt(KEY_STORAGE_LIMIT_MB, mb).apply();
         enforceRetentionAndStorageLimits();
+    }
+
+    public static boolean isPeekAndPopEverywhere() {
+        return getPrefs().getBoolean(KEY_PEEK_EVERYWHERE, true);
+    }
+
+    public static void setPeekAndPopEverywhere(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_PEEK_EVERYWHERE, enabled).apply();
+    }
+
+    public static boolean isGhostStatusInHeader() {
+        return getPrefs().getBoolean(KEY_GHOST_HEADER, true);
+    }
+
+    public static void setGhostStatusInHeader(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_GHOST_HEADER, enabled).apply();
+    }
+
+    public static boolean isSystemCameraInPicker() {
+        return getPrefs().getBoolean(KEY_SYSTEM_CAMERA_PICKER, true);
+    }
+
+    public static void setSystemCameraInPicker(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_SYSTEM_CAMERA_PICKER, enabled).apply();
+    }
+
+    public static boolean isVideoGesturesEnabled() {
+        return getPrefs().getBoolean(KEY_VIDEO_GESTURES, true);
+    }
+
+    public static void setVideoGesturesEnabled(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_VIDEO_GESTURES, enabled).apply();
+    }
+
+    public static boolean isNothingMd3PlayerStyle() {
+        return getPrefs().getBoolean(KEY_NOTHING_MD3_PLAYER, true);
+    }
+
+    public static void setNothingMd3PlayerStyle(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_NOTHING_MD3_PLAYER, enabled).apply();
+    }
+
+    public static void beginPeekSession() {
+        activePeekSessions++;
+    }
+
+    public static void endPeekSession() {
+        if (activePeekSessions > 0) {
+            activePeekSessions--;
+        }
+    }
+
+    public static boolean isPeekReadGuardActive() {
+        return activePeekSessions > 0;
     }
 
     public static void enforceRetentionAndStorageLimits() {

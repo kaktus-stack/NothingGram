@@ -1119,7 +1119,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             }
             if (position == 0 && needCamera && selectedAlbumEntry == galleryAlbumEntry && showCameraTile() && !noCameraPermissions) {
                 if (parentAlert.delegate != null) {
-                    parentAlert.delegate.didPressedButton(0, false, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
+                    int btn = (org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker() && videoEnabled) ? 2 : 0;
+                    parentAlert.delegate.didPressedButton(btn, false, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
                 }
                 return true;
             } else if (view instanceof PhotoAttachPhotoCell) {
@@ -1565,7 +1566,18 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
 
     // Мост для плавающей кнопки камеры в шторке (ChatAttachAlert.openInAppCameraAction):
     // при скрытой плитке снимок делать неоткуда, кнопка зовёт этот же путь.
+    private boolean useSystemCameraMode() {
+        return org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker()
+                && parentAlert != null
+                && !parentAlert.storyMediaPicker
+                && parentAlert.baseFragment instanceof ChatActivity;
+    }
+
     void openCameraWithPermissionCheck() {
+        if (useSystemCameraMode()) {
+            openCameraByClick();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (ContextCompat.checkSelfPermission(parentAlert.baseFragment.getParentActivity(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 try {
@@ -1579,7 +1591,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     }
 
     private void openCameraByClick() {
-        if (SharedConfig.inappCamera) {
+        if (SharedConfig.inappCamera && !useSystemCameraMode()) {
             if (NekoConfig.disableInstantCamera.Bool()) {
                 showCamera();
             }
@@ -2464,8 +2476,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         if (fragment == null || fragment.getParentActivity() == null) {
             return;
         }
-        if (!SharedConfig.inappCamera) {
+        if (!SharedConfig.inappCamera || useSystemCameraMode()) {
             deviceHasGoodCamera = false;
+            if (useSystemCameraMode() && Build.VERSION.SDK_INT >= 23) {
+                noCameraPermissions = fragment.getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED;
+            }
         } else {
             if (Build.VERSION.SDK_INT >= 23) {
                 if (noCameraPermissions = (fragment.getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)) {
@@ -4829,11 +4844,20 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         private Drawable placeholderDrawable;
         private final Path clipPath = new Path();
         private final Drawable cameraDrawable;
+        private final Paint tileBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint tileBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint tileDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF tileRect = new RectF();
         private final @NonNull RecyclerView parent;
 
         public CameraViewItemDecoration(@NonNull RecyclerView parent) {
             this.parent = parent;
             this.cameraDrawable = getContext().getResources().getDrawable(R.drawable.camera).mutate();
+            this.tileBgPaint.setColor(0xFF141416);
+            this.tileBorderPaint.setStyle(Paint.Style.STROKE);
+            this.tileBorderPaint.setStrokeWidth(dp(1));
+            this.tileBorderPaint.setColor(0x28FFFFFF);
+            this.tileDotPaint.setColor(0xFFD71921);
         }
 
 
@@ -4907,12 +4931,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             c.save();
             c.clipPath(clipPath);
 
-            if (placeholderDrawable != null && !(cameraView != null && cameraView.isInited() && !isHidden)) {
-                placeholderDrawable.setBounds(left, top, right, bottom);
-                placeholderDrawable.draw(c);
-            }
-
             if (cameraView != null) {
+                if (placeholderDrawable != null && !cameraView.isInited() && !isHidden) {
+                    placeholderDrawable.setBounds(left, top, right, bottom);
+                    placeholderDrawable.draw(c);
+                }
                 cameraView.drawInDecoration = true;
                 c.save();
                 c.clipRect(left, top, right, bottom);
@@ -4920,19 +4943,34 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 cameraView.draw(c);
                 c.restore();
                 cameraView.drawInDecoration = false;
-            }
 
-            if (cameraDrawable != null) {
-                final int s = dp(24);
-                final int x = right - dp(7) - s;
-                final int y = top + dp(7);
-                cameraDrawable.setBounds(x, y, x + s, y + s);
-                cameraDrawable.draw(c);
+                if (cameraDrawable != null) {
+                    final int s = dp(24);
+                    final int x = right - dp(7) - s;
+                    final int y = top + dp(7);
+                    cameraDrawable.setBounds(x, y, x + s, y + s);
+                    cameraDrawable.draw(c);
+                }
+            } else {
+                // System camera static Nothing OS tile (zero live-preview overhead)
+                tileRect.set(left, top, right, bottom);
+                c.drawRoundRect(tileRect, r, r, tileBgPaint);
+                c.drawRoundRect(tileRect.left + 0.5f, tileRect.top + 0.5f, tileRect.right - 0.5f, tileRect.bottom - 0.5f, r, r, tileBorderPaint);
+                if (cameraDrawable != null) {
+                    final int s = dp(30);
+                    final int cx = (left + right) / 2;
+                    final int cy = (top + bottom) / 2;
+                    cameraDrawable.setBounds(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2);
+                    cameraDrawable.draw(c);
+                }
+                c.drawCircle(right - dp(12), top + dp(12), dp(3.5f), tileDotPaint);
             }
 
             c.restore();
 
-            gridView.invalidate();
+            if (cameraView != null && !cameraView.isInited()) {
+                gridView.invalidate();
+            }
         }
 
 

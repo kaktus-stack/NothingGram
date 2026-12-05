@@ -176,18 +176,33 @@ public class WavySeekBar extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        long now = SystemClock.elapsedRealtime();
+        float dt = lastFrame == 0 ? 0.016f : Math.min(0.05f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+
         float cy = getHeight() / 2f;
         float left = left();
         float right = right();
         float p = dragging ? dragProgress : progress;
-        float thumbW = dragging ? dp(4) : dp(3);
-        float thumbH = dragging ? dp(15) : dp(12);
+        float thumbW = dragging ? dp(4.5f) : dp(3.5f);
+        float thumbH = dragging ? dp(15) : dp(12.5f);
         float x = left + p * (right - left);
         float gap = dp(5);
 
+        float targetAmp = (playing && !dragging && !frozen && maxAmplitude > 0f) ? maxAmplitude : 0f;
+        float diff = targetAmp - amplitude;
+        if (Math.abs(diff) > 0.02f) {
+            amplitude += diff * Math.min(1f, dt * 12f);
+        } else {
+            amplitude = targetAmp;
+        }
+        if (amplitude > 0.02f) {
+            phase = (phase + dt * 4.2f) % TAU;
+        }
+
         // Nothing OS dot-matrix inactive track
         float dotSpacing = dp(6);
-        float dotRadius = dpf2(1.35f);
+        float dotRadius = dpf2(1.4f);
         float restStart = Math.max(left, x + thumbW / 2f + gap);
         trackPaint.setStyle(Paint.Style.FILL);
         for (float dx = left; dx <= right; dx += dotSpacing) {
@@ -196,17 +211,44 @@ public class WavySeekBar extends View {
             }
         }
 
-        // Solid crisp active track (Nothing Red / theme accent)
+        // MD3 Expressive animated wavy active progress track
         float activeEnd = x - gap - thumbW / 2f;
         if (activeEnd > left) {
-            wavePaint.setStrokeWidth(dpf2(3f));
-            canvas.drawLine(left, cy, activeEnd, cy, wavePaint);
+            wavePaint.setStyle(Paint.Style.STROKE);
+            wavePaint.setStrokeWidth(dpf2(3.25f));
+            if (amplitude > 0.05f) {
+                path.rewind();
+                float waveLen = dp(24);
+                float span = activeEnd - left;
+                float fadeLen = dp(10);
+                int steps = Math.max(8, Math.round(span / dp(2.5f)));
+                for (int i = 0; i <= steps; i++) {
+                    float t = i / (float) steps;
+                    float px = left + span * t;
+                    float edge = Math.min(1f, Math.min((px - left) / fadeLen, (activeEnd - px) / fadeLen));
+                    float env = (amplitude * Math.max(0f, edge));
+                    float py = cy + (float) Math.sin((px / waveLen) * TAU - phase) * env;
+                    if (i == 0) {
+                        path.moveTo(px, py);
+                    } else {
+                        path.lineTo(px, py);
+                    }
+                }
+                canvas.drawPath(path, wavePaint);
+            } else {
+                canvas.drawLine(left, cy, activeEnd, cy, wavePaint);
+            }
         }
 
         // Sharp industrial vertical indicator thumb
         rect.set(x - thumbW / 2f, cy - thumbH, x + thumbW / 2f, cy + thumbH);
-        canvas.drawRoundRect(rect, dpf2(1f), dpf2(1f), fillPaint);
-        lastFrame = 0;
+        canvas.drawRoundRect(rect, dpf2(1.5f), dpf2(1.5f), fillPaint);
+
+        if (amplitude > 0.02f || (playing && !dragging && !frozen && maxAmplitude > 0f)) {
+            postInvalidateOnAnimation();
+        } else {
+            lastFrame = 0;
+        }
     }
 
     @Override

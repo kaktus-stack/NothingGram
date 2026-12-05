@@ -545,6 +545,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ValueAnimator contactsAlphaAnimator;
     private ViewPage[] viewPages;
     private ActionBarMenuItem passcodeItem;
+    private ActionBarMenuItem ghostItem;
     private ActionBarMenuItem downloadsItem;
     private DownloadProgressIcon downloadProgressIcon;
     private boolean downloadsItemVisible;
@@ -3367,6 +3368,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             passcodeItem = menu.addItem(1, R.drawable.outline_header_lock_24);
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
 
+            ghostItem = menu.addItem(104, R.drawable.ayu_ghost);
+            ghostItem.setContentDescription(org.telegram.nothing.NothingLocale.tr("Ghost Mode", "Режим призрака"));
+            ghostItem.setOnLongClickListener(v -> {
+                org.telegram.nothing.security.NothingPrivacyHelper.showPrivacyQuickSheet(DialogsActivity.this, this::updateGhostHeaderIcon);
+                return true;
+            });
+            updateGhostHeaderIcon();
+
             downloadsItem = menu.addItem(3, new ColorDrawable(Color.TRANSPARENT));
             downloadsItem.addView(downloadProgressIcon = new DownloadProgressIcon(currentAccount, context));
             downloadsItem.setContentDescription(getString(R.string.DownloadsTabs));
@@ -3498,6 +3507,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             public void onTextChanged(EditText editText) {
                 String text = editText.getText().toString();
+                if (org.telegram.nothing.security.NothingVaultManager.isUnlockTrigger(text)) {
+                    editText.getText().clear();
+                    AndroidUtilities.hideKeyboard(editText);
+                    fragmentSearchField.editText.clearFocus();
+                    fragmentSearchFieldWatcher.toggleSearch(false);
+                    org.telegram.nothing.security.NothingVaultManager.setVaultUnlocked(true);
+                    org.telegram.nothing.security.NothingPrivacyHelper.showHiddenVaultSheet(DialogsActivity.this);
+                    return;
+                }
                 if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
                     searchWas = true;
                     if (!searchIsShowed) {
@@ -4086,6 +4104,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == 3) {
                     showSearch(true, true, true);
                     fragmentSearchFieldWatcher.toggleSearch(true);
+                } else if (id == 104) {
+                    NekoConfig.toggleGhostMode();
+                    updateGhostHeaderIcon();
+                    boolean active = NekoConfig.isGhostModeActive();
+                    BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
+                            active ? R.raw.info : R.raw.chats_infotip,
+                            active
+                                    ? org.telegram.nothing.NothingLocale.tr("Ghost Mode ON — Read & typing hidden", "Режим призрака ВКЛ — чтение и ввод скрыты")
+                                    : org.telegram.nothing.NothingLocale.tr("Ghost Mode OFF — Online & read active", "Режим призрака ВЫКЛ — обычный режим")
+                    ).show();
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
                 } else if (id == add_to_folder) {
@@ -7294,6 +7322,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         updateHeaderDeviceBadge();
+        updateGhostHeaderIcon();
+        checkUi_itemGhostVisibility();
         org.telegram.nothing.NothingChannelCheck.checkOnLaunch(this);
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
@@ -8630,7 +8660,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (!actionBar.isActionModeShowed() && !AndroidUtilities.isTablet() && !onlySelect && view instanceof DialogCell && !getMessagesController().isForum(((DialogCell) view).getDialogId()) && !rightSlidingDialogContainer.hasFragment()) {
             DialogCell cell = (DialogCell) view;
-            if (cell.isPointInsideAvatar(x, y)) {
+            if (cell.isPointInsideAvatar(x, y) || org.telegram.nothing.security.NothingSecurityConfig.isPeekAndPopEverywhere()) {
                 return showChatPreview(cell);
             }
         }
@@ -9136,6 +9166,57 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (!isCommunityCell) {
+            ActionBarMenuSubItem selectItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            selectItem.setTextAndIcon(LocaleController.getString(R.string.Select), R.drawable.msg_select);
+            selectItem.setMinimumWidth(160);
+            selectItem.setOnClickListener(e -> {
+                finishPreviewFragment();
+                showOrUpdateActionMode(dialogId, cell);
+            });
+            previewMenu[0].addView(selectItem);
+
+            final boolean currentlyHidden = org.telegram.nothing.security.NothingVaultManager.isDialogHidden(dialogId);
+            ActionBarMenuSubItem vaultItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            vaultItem.setTextAndIcon(
+                    currentlyHidden
+                            ? org.telegram.nothing.NothingLocale.tr("Show from Vault", "Убрать из Сейфа")
+                            : org.telegram.nothing.NothingLocale.tr("Hide to Vault", "Скрыть в Сейф"),
+                    R.drawable.outline_header_lock_24);
+            vaultItem.setMinimumWidth(160);
+            vaultItem.setOnClickListener(e -> {
+                boolean nowHidden = org.telegram.nothing.security.NothingVaultManager.toggleDialogHidden(dialogId);
+                BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
+                        R.raw.info,
+                        nowHidden
+                                ? org.telegram.nothing.NothingLocale.tr("Chat moved to Hidden Vault", "Чат скрыт в Сейф")
+                                : org.telegram.nothing.NothingLocale.tr("Chat restored to main list", "Чат возвращён в список")
+                ).show();
+                finishPreviewFragment();
+            });
+            previewMenu[0].addView(vaultItem);
+
+            final boolean readExcluded = com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialogId);
+            ActionBarMenuSubItem ghostExclItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            ghostExclItem.setTextAndIcon(
+                    readExcluded
+                            ? org.telegram.nothing.NothingLocale.tr("Ghost Exception: ON", "Искл. призрака: ВКЛ")
+                            : org.telegram.nothing.NothingLocale.tr("Ghost Exception: OFF", "Искл. призрака: ВЫКЛ"),
+                    R.drawable.ayu_ghost);
+            ghostExclItem.setMinimumWidth(160);
+            ghostExclItem.setOnClickListener(e -> {
+                boolean next = !com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialogId);
+                com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeReadExclusion(dialogId, next);
+                com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeTypingExclusion(dialogId, next);
+                BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(
+                        R.raw.info,
+                        next
+                                ? org.telegram.nothing.NothingLocale.tr("Read/Typing enabled for this chat", "Для этого чата статус призрака отключён")
+                                : org.telegram.nothing.NothingLocale.tr("Ghost rules restored for this chat", "Для этого чата снова действует Призрак")
+                ).show();
+                finishPreviewFragment();
+            });
+            previewMenu[0].addView(ghostExclItem);
+
             ActionBarMenuSubItem deleteItem = new ActionBarMenuSubItem(getParentActivity(), false, true);
             deleteItem.setIconColor(getThemedColor(Theme.key_text_RedRegular));
             deleteItem.setTextColor(getThemedColor(Theme.key_text_RedBold));
@@ -11421,7 +11502,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
-            return messagesController.getDialogs(folderId);
+            return org.telegram.nothing.security.NothingVaultManager.filterVisibleDialogs(messagesController.getDialogs(folderId), false);
         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
             return messagesController.dialogsServerOnly;
         } else if (dialogsType == DIALOGS_TYPE_ADD_USERS_TO) {
@@ -11461,12 +11542,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (dialogsType == 7 || dialogsType == 8) {
             MessagesController.DialogFilter dialogFilter = messagesController.selectedDialogFilter[dialogsType == 7 ? 0 : 1];
             if (dialogFilter == null) {
-                return messagesController.getDialogs(folderId);
+                return org.telegram.nothing.security.NothingVaultManager.filterVisibleDialogs(messagesController.getDialogs(folderId), false);
             } else {
                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
                     return dialogFilter.dialogsForward;
                 }
-                return dialogFilter.dialogs;
+                return org.telegram.nothing.security.NothingVaultManager.filterVisibleDialogs(dialogFilter.dialogs, false);
             }
         } else if (dialogsType == DIALOGS_TYPE_BLOCK) {
             return messagesController.dialogsForBlock;
@@ -14389,6 +14470,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUi_itemDownloadsVisibility();
         checkUi_itemSpeedVisibility();
         checkUi_itemPasscodeVisibility();
+        checkUi_itemGhostVisibility();
         checkUi_itemSearchVisibility();
     }
 
@@ -14501,6 +14583,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor0 * factor1 * factor2 * factor3;
         FragmentFloatingButton.setAnimatedVisibility(passcodeItem, factor);
+    }
+
+    private void checkUi_itemGhostVisibility() {
+        if (ghostItem == null) {
+            return;
+        }
+        final float factor0 = org.telegram.nothing.security.NothingSecurityConfig.isGhostStatusInHeader() ? 1 : 0;
+        final float factor1 = 1f - animatorSearchVisible.getFloatValue();
+        final float factor2 = 1f - getRightSlidingProgress();
+        final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
+        final float factor = factor0 * factor1 * factor2 * factor3;
+        FragmentFloatingButton.setAnimatedVisibility(ghostItem, factor);
+    }
+
+    private void updateGhostHeaderIcon() {
+        if (ghostItem == null) {
+            return;
+        }
+        boolean stealth = tw.nekomimi.nekogram.NekoConfig.isGhostModeActive();
+        ghostItem.setIconColor(stealth ? 0xFFD71921 : getThemedColor(Theme.key_actionBarDefaultIcon));
     }
 
     private void checkUi_itemDownloadsVisibility() {

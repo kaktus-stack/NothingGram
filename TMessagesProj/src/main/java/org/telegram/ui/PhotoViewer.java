@@ -972,6 +972,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private ImageView mirrorItem;
     private ImageView rotateItem;
     private ImageView tuneItem;
+    private ImageView roundVideoItem;
+    private boolean roundVideoMode;
+    private ImageView videoLockButton;
+    private boolean videoGesturesLocked;
+    private int activeVideoGesture;
+    private float gestureStartVal;
+    private float gestureStartX, gestureStartY;
+    private long gestureSeekStartMs, gestureSeekTargetMs;
+    private String videoHudText;
+    private float videoHudProgress = -1f;
+    private long videoHudHideTime;
+    private final Paint videoHudBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint videoHudBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint videoHudAccentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint videoHudTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF videoHudRect = new RectF();
     private MuteDrawable muteDrawable;
     private ImageView muteButton;
     private LivePhotoButton livePhotoButton;
@@ -3138,7 +3154,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             super(context, activity, false);
             setWillNotDraw(false);
             paint.setColor(0x33000000);
-            setLayerType(LAYER_TYPE_HARDWARE, null);
         }
 
         @Override
@@ -8040,6 +8055,48 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         });
         tuneItem.setContentDescription(getString("AccDescrPhotoAdjust", R.string.AccDescrPhotoAdjust));
 
+        roundVideoItem = new ImageView(parentActivity);
+        roundVideoItem.setScaleType(ImageView.ScaleType.CENTER);
+        roundVideoItem.setImageResource(R.drawable.input_video);
+        roundVideoItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
+        roundVideoItem.setVisibility(View.GONE);
+        roundVideoItem.setContentDescription(org.telegram.nothing.NothingLocale.tr("Send as Round Video Note", "Отправить как кружок"));
+        itemsLayout.addView(roundVideoItem, LayoutHelper.createLinear(48, 48));
+        roundVideoItem.setOnClickListener(v -> {
+            if (isCaptionOpen() || !isCurrentVideo || !videoConvertSupported) {
+                return;
+            }
+            roundVideoMode = !roundVideoMode;
+            updateRoundVideoButton();
+            if (roundVideoMode) {
+                muteVideo = false;
+                updateMuteButton();
+                if (videoDuration > 60000 && videoTimelineView != null) {
+                    float maxFrac = 60000.0f / videoDuration;
+                    videoTimelineView.setMaxProgressDiff(maxFrac);
+                    if (videoTimelineView.getRightProgress() - videoTimelineView.getLeftProgress() > maxFrac) {
+                        videoTimelineView.setProgress(videoTimelineView.getLeftProgress());
+                        videoCutEnd = Math.min(1.0f, videoTimelineView.getLeftProgress() + maxFrac);
+                    }
+                }
+            } else if (videoTimelineView != null) {
+                videoTimelineView.setMaxProgressDiff(1.0f);
+            }
+            updateWidthHeightBitrateForCompression();
+            updateVideoInfo();
+            Object object = currentIndex >= 0 && currentIndex < imagesArrLocals.size() ? imagesArrLocals.get(currentIndex) : null;
+            if (object instanceof MediaController.MediaEditState) {
+                ((MediaController.MediaEditState) object).editedInfo = getCurrentVideoEditedInfo();
+            }
+            if (tooltip == null) {
+                tooltip = new Tooltip(activity, containerView, 0xee111111, Color.WHITE);
+            }
+            tooltip.setText(roundVideoMode
+                    ? org.telegram.nothing.NothingLocale.tr("Round Video Note ON (1:1 circle, max 60s)", "Режим кружка ВКЛ (1:1, до 60 сек)")
+                    : org.telegram.nothing.NothingLocale.tr("Standard Video Mode", "Обычное видео"));
+            tooltip.show(roundVideoItem);
+        });
+
         editorDoneLayout = new PickerBottomLayoutViewer(activityContext);
         editorDoneLayout.setBackgroundColor(0xcc000000);
         editorDoneLayout.updateSelectedCount(0, false);
@@ -10195,6 +10252,79 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             parentActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         });
+
+        videoLockButton = new ImageView(containerView.getContext());
+        videoLockButton.setScaleType(ImageView.ScaleType.CENTER);
+        videoLockButton.setImageResource(R.drawable.ic_lock_white);
+        videoLockButton.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+        videoLockButton.setBackground(Theme.createCircleSelectorDrawable(0x66000000, 0, 0));
+        videoLockButton.setVisibility(View.GONE);
+        videoLockButton.setAlpha(0f);
+        videoLockButton.setContentDescription(org.telegram.nothing.NothingLocale.tr("Lock Screen Controls", "Заблокировать экран плеера"));
+        containerView.addView(videoLockButton, LayoutHelper.createFrame(42, 42, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+        videoLockButton.setOnClickListener(v -> {
+            videoGesturesLocked = !videoGesturesLocked;
+            updateVideoLockUi();
+        });
+    }
+
+    private void updateRoundVideoButton() {
+        if (roundVideoItem == null) {
+            return;
+        }
+        if (roundVideoMode) {
+            roundVideoItem.setColorFilter(new PorterDuffColorFilter(0xFFD71921, PorterDuff.Mode.SRC_IN));
+        } else {
+            roundVideoItem.setColorFilter(null);
+        }
+    }
+
+    private void updateVideoLockUi() {
+        if (videoLockButton == null) {
+            return;
+        }
+        if (videoGesturesLocked) {
+            videoLockButton.setColorFilter(new PorterDuffColorFilter(0xFFD71921, PorterDuff.Mode.SRC_IN));
+            videoLockButton.setVisibility(View.VISIBLE);
+            videoLockButton.setAlpha(0.82f);
+            toggleActionBar(false, true);
+            showVideoHud(org.telegram.nothing.NothingLocale.tr("CONTROLS LOCKED", "ЭКРАН ЗАБЛОКИРОВАН"), -1f);
+        } else {
+            videoLockButton.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+            toggleActionBar(true, true);
+            showVideoHud(org.telegram.nothing.NothingLocale.tr("UNLOCKED", "РАЗБЛОКИРОВАНО"), -1f);
+        }
+    }
+
+    private boolean isWatchingVideoForGestures() {
+        return org.telegram.nothing.security.NothingSecurityConfig.isVideoGesturesEnabled()
+                && (videoPlayer != null || (photoViewerWebView != null && photoViewerWebView.isControllable()))
+                && currentEditMode == EDIT_MODE_NONE
+                && sendPhotoType == 0
+                && !isCurrentVideo
+                && scale == 1f;
+    }
+
+    private void showVideoHud(String text, float progress01) {
+        videoHudText = text;
+        videoHudProgress = progress01;
+        videoHudHideTime = SystemClock.uptimeMillis() + 1000L;
+        if (containerView != null) {
+            containerView.invalidate();
+            containerView.postDelayed(() -> {
+                if (containerView != null && SystemClock.uptimeMillis() >= videoHudHideTime) {
+                    videoHudText = null;
+                    containerView.invalidate();
+                }
+            }, 1050L);
+        }
+    }
+
+    private static String formatCompactDuration(long ms) {
+        long sec = Math.max(0L, ms / 1000L);
+        long min = sec / 60L;
+        long rem = sec % 60L;
+        return String.format(Locale.US, "%d:%02d", min, rem);
     }
 
     private int[] fixVideoWidthHeight(int w, int h) {
@@ -10392,6 +10522,37 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("fixed transformed w = " + videoEditedInfo.cropState.transformWidth + " h = " + videoEditedInfo.cropState.transformHeight);
             }
+        }
+        if (roundVideoMode && !centerImageIsLivePhoto && !sendPhotoTypeIsGif && sendPhotoType == 0) {
+            videoEditedInfo.roundVideo = true;
+            videoEditedInfo.muted = false;
+            videoEditedInfo.compressQuality = 1;
+            int minOrig = Math.min(originalWidth, originalHeight);
+            if (minOrig <= 0) {
+                minOrig = 384;
+            }
+            if (videoEditedInfo.cropState == null) {
+                videoEditedInfo.cropState = new MediaController.CropState();
+                videoEditedInfo.cropState.cropPx = 0f;
+                videoEditedInfo.cropState.cropPy = 0f;
+                videoEditedInfo.cropState.cropScale = 1f;
+                videoEditedInfo.cropState.cropRotate = 0f;
+                float aspect = originalWidth > originalHeight ? (originalHeight / (float) originalWidth) : (originalWidth / (float) originalHeight);
+                videoEditedInfo.cropState.cropPw = originalWidth > originalHeight ? aspect : 1f;
+                videoEditedInfo.cropState.cropPh = originalHeight > originalWidth ? aspect : 1f;
+            }
+            videoEditedInfo.resultWidth = 384;
+            videoEditedInfo.resultHeight = 384;
+            videoEditedInfo.bitrate = 1000000;
+            videoEditedInfo.cropState.transformWidth = 384;
+            videoEditedInfo.cropState.transformHeight = 384;
+            if (videoEditedInfo.estimatedDuration > 60000L) {
+                videoEditedInfo.estimatedDuration = 60000L;
+                if (videoEditedInfo.startTime >= 0) {
+                    videoEditedInfo.endTime = videoEditedInfo.startTime + 60000L * 1000L;
+                }
+            }
+            return videoEditedInfo;
         }
         if (sendPhotoType == SELECT_TYPE_AVATAR) {
             videoEditedInfo.avatarStartTime = avatarStartTime;
@@ -11825,6 +11986,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 videoPlayerControlAnimator.cancel();
             }
             videoPlayerControlVisible = visible;
+            if (videoLockButton != null) {
+                if (visible && org.telegram.nothing.security.NothingSecurityConfig.isVideoGesturesEnabled() && sendPhotoType == 0 && !isCurrentVideo) {
+                    videoLockButton.setVisibility(View.VISIBLE);
+                    videoLockButton.animate().alpha(isActionBarVisible || videoGesturesLocked ? 0.85f : 0f).setDuration(200).start();
+                } else if (!visible && !videoGesturesLocked) {
+                    videoLockButton.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+                        if (!videoPlayerControlVisible && !videoGesturesLocked && videoLockButton != null) {
+                            videoLockButton.setVisibility(View.GONE);
+                        }
+                    }).start();
+                }
+            }
 
             if (animated) {
                 if (visible) {
@@ -14231,6 +14404,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (editCoverButton.getTag() != null) {
                 arrayList.add(ObjectAnimator.ofFloat(editCoverButton, View.ALPHA, show ? 1.0f : 0.0f));
             }
+            if (videoLockButton != null && videoLockButton.getVisibility() == View.VISIBLE) {
+                arrayList.add(ObjectAnimator.ofFloat(videoLockButton, View.ALPHA, (show || videoGesturesLocked) ? 0.85f : 0.0f));
+            }
             actionBarAnimator = new AnimatorSet();
             actionBarAnimator.playTogether(arrayList);
             actionBarAnimator.setDuration(params.animationDuration);
@@ -14871,6 +15047,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         actionBarContainer.setSubtitle(null);
         setItemVisible(masksItem, false, true);
         muteVideo = false;
+        roundVideoMode = false;
+        videoGesturesLocked = false;
+        activeVideoGesture = 0;
+        videoHudText = null;
+        if (roundVideoItem != null) {
+            roundVideoItem.setVisibility(View.GONE);
+            roundVideoItem.setTag(null);
+            roundVideoItem.setColorFilter(null);
+        }
+        if (videoLockButton != null) {
+            videoLockButton.setVisibility(View.GONE);
+        }
+        if (windowLayoutParams != null && windowLayoutParams.screenBrightness >= 0f) {
+            windowLayoutParams.screenBrightness = -1f;
+        }
         if (livePhotoButton != null) {
             livePhotoButton.setValue(true, false);
         }
@@ -15890,6 +16081,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                     editCoverButton.setImage(coverPath);
                                 }
                                 compressItem.setVisibility(sendPhotoTypeIsGif || sendPhotoTypeIsPollMedia ? View.GONE : View.VISIBLE);
+                                if (roundVideoItem != null) {
+                                    boolean showRound = !sendPhotoTypeIsGif && !isLivePhoto && !sendPhotoTypeIsPollMedia && sendPhotoType == 0;
+                                    roundVideoItem.setVisibility(showRound ? View.VISIBLE : View.GONE);
+                                    roundVideoItem.setTag(showRound ? 1 : null);
+                                    updateRoundVideoButton();
+                                }
                             } else {
                                 videoAvatarTooltip.setVisibility(View.VISIBLE);
                                 cropItem.setVisibility(View.GONE);
@@ -19944,6 +20141,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (animationInProgress != 0 || animationStartTime != 0) {
             return false;
         }
+        if (videoGesturesLocked && (videoPlayer != null || photoViewerWebView != null && photoViewerWebView.isControllable())) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                showVideoHud(org.telegram.nothing.NothingLocale.tr("LOCKED — TAP LOCK ICON", "БЛОК — НАЖМИТЕ ЗАМОК"), -1f);
+            }
+            return true;
+        }
 
         if (longVideoPlayerRewinder.rewindCount > 0) {
             if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -20065,6 +20268,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 longPressX = ev.getX();
+                gestureStartX = ev.getX();
+                gestureStartY = ev.getY();
+                activeVideoGesture = 0;
                 AndroidUtilities.runOnUIThread(longPressRunnable, 300);
             } else {
                 AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
@@ -20072,6 +20278,67 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (ev.getActionMasked() == MotionEvent.ACTION_MOVE) {
             if (Math.abs(longPressX - lastX) > AndroidUtilities.touchSlop) {
                 AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+            }
+            if (ev.getPointerCount() == 1 && !zooming && !draggingDown && !moving && isWatchingVideoForGestures()) {
+                int w = getContainerViewWidth();
+                int h = getContainerViewHeight();
+                float dxSigned = ev.getX() - gestureStartX;
+                float dySigned = gestureStartY - ev.getY();
+                float dxAbs = Math.abs(dxSigned);
+                float dyAbs = Math.abs(dySigned);
+                if (activeVideoGesture == 0 && (dxAbs > dp(16) || dyAbs > dp(16))) {
+                    if (dyAbs > dxAbs * 1.35f && gestureStartY > AndroidUtilities.statusBarHeight + dp(52) && gestureStartY < h - dp(72)) {
+                        if (gestureStartX < w * 0.28f && windowLayoutParams != null) {
+                            activeVideoGesture = 1;
+                            float cur = windowLayoutParams.screenBrightness;
+                            gestureStartVal = cur < 0f ? 0.5f : cur;
+                        } else if (gestureStartX > w * 0.72f && photoViewerAudioManager != null) {
+                            activeVideoGesture = 2;
+                            int maxVol = Math.max(1, photoViewerAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                            gestureStartVal = photoViewerAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) maxVol;
+                        }
+                    } else if (dxAbs > dyAbs * 1.45f && gestureStartY > h * 0.52f && gestureStartY < h - dp(68) && getVideoDuration() > 3000) {
+                        activeVideoGesture = 3;
+                        gestureSeekStartMs = Math.max(0L, getCurrentVideoPosition());
+                        gestureSeekTargetMs = gestureSeekStartMs;
+                    }
+                }
+                if (activeVideoGesture == 1) {
+                    discardTap = true;
+                    float nextB = Utilities.clamp(gestureStartVal + dySigned / Math.max(1f, h * 0.55f), 1.0f, 0.03f);
+                    windowLayoutParams.screenBrightness = nextB;
+                    try {
+                        if (parentActivity != null && windowView != null && windowView.isAttachedToWindow()) {
+                            WindowManager wm = (WindowManager) parentActivity.getSystemService(Context.WINDOW_SERVICE);
+                            wm.updateViewLayout(windowView, windowLayoutParams);
+                        }
+                    } catch (Throwable ignore) {}
+                    showVideoHud("☀  " + Math.round(nextB * 100f) + "%", nextB);
+                    return true;
+                } else if (activeVideoGesture == 2 && photoViewerAudioManager != null) {
+                    discardTap = true;
+                    int maxVol = Math.max(1, photoViewerAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                    float nextV = Utilities.clamp(gestureStartVal + dySigned / Math.max(1f, h * 0.55f), 1.0f, 0.0f);
+                    int targetVol = Math.round(nextV * maxVol);
+                    photoViewerAudioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0);
+                    showVideoHud("🔊  " + Math.round(nextV * 100f) + "%", nextV);
+                    return true;
+                } else if (activeVideoGesture == 3) {
+                    discardTap = true;
+                    long total = Math.max(1L, getVideoDuration());
+                    float maxSpan = Math.min(90000f, Math.max(15000f, total * 0.5f));
+                    long deltaMs = (long) ((dxSigned / Math.max(1f, w)) * maxSpan);
+                    gestureSeekTargetMs = Math.max(0L, Math.min(total, gestureSeekStartMs + deltaMs));
+                    long actualDelta = (gestureSeekTargetMs - gestureSeekStartMs) / 1000L;
+                    String deltaStr = (actualDelta >= 0 ? "+" : "") + actualDelta + "s";
+                    float p = gestureSeekTargetMs / (float) total;
+                    if (videoPlayerSeekbar != null) {
+                        videoPlayerSeekbar.setProgress(p, true);
+                        videoPlayerSeekbarView.invalidate();
+                    }
+                    showVideoHud(formatCompactDuration(gestureSeekTargetMs) + "  (" + deltaStr + ")", p);
+                    return true;
+                }
             }
 
             if (canZoom && ev.getPointerCount() == 2 && !draggingDown && zooming && !changingPage) {
@@ -20196,6 +20463,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (ev.getActionMasked() == MotionEvent.ACTION_CANCEL || ev.getActionMasked() == MotionEvent.ACTION_UP || ev.getActionMasked() == MotionEvent.ACTION_POINTER_UP) {
             hidePressedDrawables();
             AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+            if (activeVideoGesture != 0) {
+                int gesture = activeVideoGesture;
+                activeVideoGesture = 0;
+                if (gesture == 3 && ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                    seekVideoOrWebTo(gestureSeekTargetMs);
+                }
+                return true;
+            }
             if (paintViewTouched == 1) {
                 if (photoPaintView != null) {
                     View v = photoPaintView.getView();
@@ -21339,6 +21614,39 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
 
         drawFancyShadows(canvas);
+        if (videoHudText != null && SystemClock.uptimeMillis() < videoHudHideTime) {
+            videoHudBgPaint.setColor(0xE608080A);
+            videoHudBorderPaint.setStyle(Paint.Style.STROKE);
+            videoHudBorderPaint.setStrokeWidth(dp(1));
+            videoHudBorderPaint.setColor(0x33FFFFFF);
+            videoHudAccentPaint.setColor(0xFFD71921);
+            videoHudTextPaint.setColor(0xFFFFFFFF);
+            videoHudTextPaint.setTextSize(dp(14));
+            videoHudTextPaint.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
+            float textW = videoHudTextPaint.measureText(videoHudText);
+            float padX = dp(20);
+            float boxW = Math.max(dp(140), textW + padX * 2);
+            float boxH = videoHudProgress >= 0f ? dp(46) : dp(36);
+            float cx = canvas.getWidth() / 2f;
+            float cy = AndroidUtilities.statusBarHeight + dp(74);
+            videoHudRect.set(cx - boxW / 2f, cy, cx + boxW / 2f, cy + boxH);
+            canvas.drawRoundRect(videoHudRect, dp(18), dp(18), videoHudBgPaint);
+            canvas.drawRoundRect(videoHudRect, dp(18), dp(18), videoHudBorderPaint);
+            canvas.drawCircle(videoHudRect.left + dp(13), cy + dp(18), dp(3.2f), videoHudAccentPaint);
+            canvas.drawText(videoHudText, cx - textW / 2f + dp(4), cy + dp(23), videoHudTextPaint);
+            if (videoHudProgress >= 0f) {
+                float barL = videoHudRect.left + dp(16);
+                float barR = videoHudRect.right - dp(16);
+                float barY = videoHudRect.bottom - dp(9);
+                videoHudBorderPaint.setStyle(Paint.Style.STROKE);
+                videoHudBorderPaint.setStrokeWidth(dp(3));
+                videoHudBorderPaint.setColor(0x28FFFFFF);
+                canvas.drawLine(barL, barY, barR, barY, videoHudBorderPaint);
+                videoHudAccentPaint.setStrokeWidth(dp(3));
+                canvas.drawLine(barL, barY, barL + (barR - barL) * Utilities.clamp01(videoHudProgress), barY, videoHudAccentPaint);
+                videoHudBorderPaint.setStrokeWidth(dp(1));
+            }
+        }
     }
     private Matrix m;
 
@@ -23140,8 +23448,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         final long hash = renderNodeHashBuilder.get();
         RenderNode renderNode = matrixRenderNodes.get(hash);
         if (renderNode == null) {
+            if (matrixRenderNodes.size() >= 32) {
+                matrixRenderNodes.clear();
+            }
             renderNode = new RenderNode("pv_mat_" + hash + "_" + glass);
             renderNode.setRenderEffect(RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colorMatrix)));
+            matrixRenderNodes.put(hash, renderNode);
         }
 
         boolean needUpdateDisplayList = !renderNode.hasDisplayList();
@@ -23749,6 +24061,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return;
         }
         if (!BLUR_RENDERNODE() && !SharedConfig.photoViewerBlurEnabled()) {
+            return;
+        }
+        if (animationInProgress == 0 && currentEditMode == EDIT_MODE_NONE && !isCaptionOpen() && (actionBar == null || actionBar.getAlpha() <= 0.01f)) {
             return;
         }
 //        if (animationInProgress != 0) {

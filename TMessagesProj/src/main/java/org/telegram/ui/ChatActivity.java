@@ -3057,9 +3057,14 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private NotificationCenter.ObserversGroup observersGroup;
+    private boolean peekReadGuardHeld;
 
     @Override
     public boolean onFragmentCreate() {
+        if (inPreviewMode && !peekReadGuardHeld) {
+            peekReadGuardHeld = true;
+            org.telegram.nothing.security.NothingSecurityConfig.beginPeekSession();
+        }
         final long chatId = arguments.getLong("chat_id", 0);
         final long userId = arguments.getLong("user_id", 0);
         final int encId = arguments.getInt("enc_id", 0);
@@ -3768,6 +3773,10 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        if (peekReadGuardHeld) {
+            peekReadGuardHeld = false;
+            org.telegram.nothing.security.NothingSecurityConfig.endPeekSession();
+        }
         app.exteraless.plugins.menus.MenuInjector.releaseMessageMenu(this);
         app.exteraless.plugins.PluginViewProxies.release(fragmentView);
         super.onFragmentDestroy();
@@ -32656,6 +32665,13 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void setInPreviewMode(boolean value) {
+        if (value && !peekReadGuardHeld) {
+            peekReadGuardHeld = true;
+            org.telegram.nothing.security.NothingSecurityConfig.beginPeekSession();
+        } else if (!value && peekReadGuardHeld) {
+            peekReadGuardHeld = false;
+            org.telegram.nothing.security.NothingSecurityConfig.endPeekSession();
+        }
         super.setInPreviewMode(value);
         if (currentUser != null && audioCallIconItem != null) {
             TLRPC.UserFull userFull = getMessagesController().getUserFull(currentUser.id);
@@ -34191,17 +34207,18 @@ public class ChatActivity extends BaseFragment implements
             // Гейт тот же, что в exteraGram: настройка + доступный блюр.
             // Флаг выключен или блюр недоступен -> ниже ничего не меняется, popup остаётся прежним.
             final boolean glassMenu = GlassMenuHelper.isEnabled(currentAccount, themeDelegate);
-            if (glassMenu) {
-                GlassMenuHelper.applyToPopup(scrimBlur3Factory, themeDelegate, popupLayout);
-            }
             MessageSeenView messageSeenView = null;
 
             updateScrimSourceBitmap();
 
-            popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
-                .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                .setRadius(dp(12))
-                .setPadding(dp(8)));
+            if (glassMenu) {
+                GlassMenuHelper.applyToPopup(scrimBlur3Factory, themeDelegate, popupLayout);
+            } else {
+                popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
+                    .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
+                    .setRadius(dp(12))
+                    .setPadding(dp(8)));
+            }
 
             boolean addGap = false;
 

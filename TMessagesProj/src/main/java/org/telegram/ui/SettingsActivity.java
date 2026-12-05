@@ -4,7 +4,7 @@ import tw.nekomimi.nekogram.utils.ShareUtil;
 import app.exteraless.debug.EnergyProfiler;
 import app.exteraless.debug.JankProfiler;
 import app.exteraless.debug.PluginToggleTrace;
-import app.exteraless.settings.OpenExteraSettingsActivity;
+import org.telegram.nothing.settings.NothingPortalSettingsActivity;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -1119,7 +1119,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             }
             case -1: {
-                presentFragment(new OpenExteraSettingsActivity());
+                presentFragment(new NothingPortalSettingsActivity());
                 break;
             }
             case 26: {

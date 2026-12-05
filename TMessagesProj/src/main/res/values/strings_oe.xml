@@ -2,7 +2,7 @@
 <!-- Строки фич, перенесённых из exteraGram. -->
 <resources>
     <string name="OpenExtera" translatable="false">NothingGram</string>
-    <string name="OpenExteraInfo">Make the client truly yours</string>
+    <string name="OpenExteraInfo">Control Portal · Privacy, Visuals &amp; Engine</string>
 
 
     <string name="OpenExteraChats">Chats</string>

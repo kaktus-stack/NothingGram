@@ -159,8 +159,10 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     }
 
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    // openExtera: матовое стекло под панелью реакций
+    // openExtera: матовое стекло под панелью реакций (3 раздельных drawable: плашка + 2 пузырька)
     private BlurredBackgroundDrawable glassBackground;
+    private BlurredBackgroundDrawable glassBackground1;
+    private BlurredBackgroundDrawable glassBackground2;
     private BlurredBackgroundProvider glassBackgroundColorProvider;
     private BlurredBackgroundDrawableViewFactory glassBackgroundFactory;
     private final Paint leftShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -919,7 +921,11 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         canvas.restoreToCount(s);
 
         drawBubbles(canvas, br, cPr, sr, 255);
-        invalidate();
+        if ((transitionProgress > 0f && transitionProgress < 1f)
+                || (customEmojiReactionsEnterProgress > 0f && customEmojiReactionsEnterProgress < 1f)
+                || pullingLeftOffset != 0f) {
+            invalidate();
+        }
     }
 
     public void drawBubbles(Canvas canvas) {
@@ -950,9 +956,9 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         if (delegate.drawBackground()) {
             rectF.set(cx - br, cy - br, cx + br, cy + br);
             delegate.drawRoundRect(canvas, rectF, br, getX(), getY(), alpha, false);
-        } else if (glassBackground != null) {
+        } else if (glassBackground1 != null) {
             rectF.set(cx - br, cy - br, cx + br, cy + br);
-            GlassMenuHelper.draw(glassBackground, canvas, rectF, br, alpha);
+            GlassMenuHelper.draw(glassBackground1, canvas, rectF, br, alpha);
         } else {
             if (blurredBackgroundDrawable1 != null) {
                 AndroidUtilities.rectTmp.set(cx - br, cy - br, cx + br, cy + br);
@@ -977,9 +983,9 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         if (delegate.drawBackground()) {
             rectF.set(cx - sr, cy - sr, cx + sr, cy + sr);
             delegate.drawRoundRect(canvas, rectF, sr, getX(), getY(), alpha, false);
-        } else if (glassBackground != null) {
+        } else if (glassBackground2 != null) {
             rectF.set(cx - sr, cy - sr, cx + sr, cy + sr);
-            GlassMenuHelper.draw(glassBackground, canvas, rectF, sr, alpha);
+            GlassMenuHelper.draw(glassBackground2, canvas, rectF, sr, alpha);
         } else {
             if (blurredBackgroundDrawable2 != null) {
                 AndroidUtilities.rectTmp.set(cx - sr, cy - sr, cx + sr, cy + sr);
@@ -1810,6 +1816,8 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         glassBackgroundFactory = factory;
         glassBackgroundColorProvider = provider;
         glassBackground = factory.create(this, true).setColorProvider(provider);
+        glassBackground1 = factory.create(this, true).setColorProvider(provider);
+        glassBackground2 = factory.create(this, true).setColorProvider(provider);
         invalidate();
     }
 

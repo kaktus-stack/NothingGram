@@ -3001,24 +3001,27 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         cameraFloatingButton = new FragmentFloatingButton(context, resourcesProvider);
         cameraFloatingButton.setImageResource(R.drawable.camera);
         cameraFloatingButton.setOnClickListener(v -> {
-            // ChatAttachAlert.java:4265-4274 (lambda$new$17) — тап открывает встроенную камеру.
             if (currentAttachLayout != photoLayout || photoLayout == null) {
+                return;
+            }
+            if (org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker()
+                    && !storyMediaPicker && baseFragment instanceof org.telegram.ui.ChatActivity) {
+                if (delegate != null) {
+                    delegate.didPressedButton(0, false, true, 0, 0, 0, isCaptionAbove(), false, 0);
+                }
                 return;
             }
             photoLayout.checkCamera(false);
             if (openInAppCameraAction != null) {
                 openInAppCameraAction.run();
             } else if (delegate != null) {
-                // Хук не выставлен: openCamera() у нас private. Не молчим — уводим в системную камеру.
                 delegate.didPressedButton(0, false, true, 0, 0, 0, isCaptionAbove(), false, 0);
             }
         });
         cameraFloatingButton.setOnLongClickListener(v -> {
-            // ChatAttachAlert.java:4276-4284 (lambda$new$18) — долгий тап отдаёт съёмку системной камере.
-            // exteraGram передаёт invertMedia = false, хотя аналогичный лонг-тап по плитке
-            // (ChatAttachAlertPhotoLayout.java:2509) передаёт isCaptionAbove(); повторяем exteraGram.
             if (delegate != null) {
-                delegate.didPressedButton(0, false, true, 0, 0, 0, false, false, 0);
+                int btn = org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker() ? 2 : 0;
+                delegate.didPressedButton(btn, false, true, 0, 0, 0, false, false, 0);
             }
             return true;
         });

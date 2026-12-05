@@ -234,7 +234,11 @@ public class SettingsHelper {
         if (screen != null) {
             switch (screen) {
                 case "settings":
-                    fragment = neko_fragment = new OpenExteraSettingsActivity();
+                    if (TextUtils.isEmpty(row)) {
+                        fragment = new org.telegram.nothing.settings.NothingPortalSettingsActivity();
+                    } else {
+                        fragment = neko_fragment = new OpenExteraSettingsActivity();
+                    }
                     break;
                 case "general":
                     if (TRANSLATOR_ROWS.containsKey(row)) {
@@ -301,7 +305,11 @@ public class SettingsHelper {
                     fragment = nekox_fragment = new NekoTranslatorSettingsActivity();
                     break;
                 case "exteraless":
-                    fragment = neko_fragment = new OpenExteraSettingsActivity();
+                    if (TextUtils.isEmpty(row)) {
+                        fragment = new org.telegram.nothing.settings.NothingPortalSettingsActivity();
+                    } else {
+                        fragment = neko_fragment = new OpenExteraSettingsActivity();
+                    }
                     break;
                 case "exteraless_general":
                     if (TRANSLATOR_ROWS.containsKey(row)) {

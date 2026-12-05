@@ -90,6 +90,9 @@ public final class PlayerColors {
     }
 
     public static PlayerColors fromSeed(int seed, boolean dark) {
+        if (org.telegram.nothing.security.NothingSecurityConfig.isNothingMd3PlayerStyle()) {
+            return nothingTheme(dark);
+        }
         int opaque = seed | 0xff000000;
         if (opaque == NothingTheme.COLOR_NOTHING_RED) {
             return nothingTheme(dark);

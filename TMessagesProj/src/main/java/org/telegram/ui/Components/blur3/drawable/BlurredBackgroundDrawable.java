@@ -131,6 +131,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public BlurredBackgroundDrawable setRadius(float radius) {
+        if (boundProps.radii[0] == radius && boundProps.radiiAreSame
+                && boundProps.shaderRadii[0] == radius && boundProps.shaderRadii[2] == radius
+                && boundProps.shaderRadii[4] == radius && boundProps.shaderRadii[6] == radius) {
+            return this;
+        }
         Arrays.fill(boundProps.radii, radius);
         Arrays.fill(boundProps.shaderRadii, radius);
         boundProps.build();
@@ -140,6 +145,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public BlurredBackgroundDrawable setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft) {
+        if (boundProps.radii[0] == topLeft && boundProps.radii[2] == topRight
+                && boundProps.radii[4] == bottomRight && boundProps.radii[6] == bottomLeft) {
+            return this;
+        }
         boundProps.radii[0] = boundProps.radii[1] = topLeft;
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = bottomRight;
@@ -151,10 +160,17 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public void setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft, boolean forceBottomZero) {
+        final float bRight = forceBottomZero ? 0 : bottomRight;
+        final float bLeft = forceBottomZero ? 0 : bottomLeft;
+        if (boundProps.radii[0] == topLeft && boundProps.radii[2] == topRight
+                && boundProps.radii[4] == bRight && boundProps.radii[6] == bLeft
+                && boundProps.shaderRadii[4] == bottomRight && boundProps.shaderRadii[6] == bottomLeft) {
+            return;
+        }
         boundProps.radii[0] = boundProps.radii[1] = topLeft;
         boundProps.radii[2] = boundProps.radii[3] = topRight;
-        boundProps.radii[4] = boundProps.radii[5] = forceBottomZero ? 0 : bottomRight;
-        boundProps.radii[6] = boundProps.radii[7] = forceBottomZero ? 0 : bottomLeft;
+        boundProps.radii[4] = boundProps.radii[5] = bRight;
+        boundProps.radii[6] = boundProps.radii[7] = bLeft;
         boundProps.shaderRadii[0] = boundProps.shaderRadii[1] = topLeft;
         boundProps.shaderRadii[2] = boundProps.shaderRadii[3] = topRight;
         boundProps.shaderRadii[4] = boundProps.shaderRadii[5] = bottomRight;
@@ -218,6 +234,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     protected final void onBoundsChange(@NonNull Rect bounds) {
+        if (boundProps.bounds.equals(bounds)) {
+            return;
+        }
         super.onBoundsChange(bounds);
         boundProps.bounds.set(bounds);
         boundProps.build();
