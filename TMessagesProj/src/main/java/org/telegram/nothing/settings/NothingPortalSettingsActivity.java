@@ -101,6 +101,20 @@ public class NothingPortalSettingsActivity extends BaseFragment {
     private LinearLayout portalBodyLayout;
     private LinearLayout searchResultsLayout;
 
+    // Themeable containers for live Pure AMOLED <-> Carbon switching
+    private FrameLayout heroCardView;
+    private LinearLayout mascotBtnView;
+    private View stealthPillView;
+    private View vaultPillView;
+    private View playerPillView;
+    private LinearLayout searchBarView;
+    private LinearLayout quickDeckCard;
+    private LinearLayout coreSubsystemsCard;
+    private LinearLayout systemFooterCard;
+    private final ArrayList<View> defaultBentoTiles = new ArrayList<>();
+    private final ArrayList<View> accentBentoTiles = new ArrayList<>();
+    private final ArrayList<View> neutralChips = new ArrayList<>();
+
     // Live telemetry views refreshed on resume & toggle
     private TextView stealthPillTitle;
     private View stealthPillDot;
@@ -117,7 +131,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
     private TextView hardwareBadge;
     private TextView sshBadge;
     private TextView convenienceBadge;
+    private TextView tabsRowValue;
+    private TextView musicRowValue;
 
+    private NothingSwitch pureAmoledSwitch;
     private NothingSwitch systemCameraSwitch;
     private NothingSwitch videoGesturesSwitch;
     private NothingSwitch peekEverywhereSwitch;
@@ -213,8 +230,21 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         rootContainer.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         fragmentView = rootContainer;
+        applyPortalSurfaceTheme();
         refreshPortalTelemetry();
         return fragmentView;
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (searchInput != null && !TextUtils.isEmpty(searchInput.getText())) {
+            if (invoked) {
+                searchInput.setText("");
+                AndroidUtilities.hideKeyboard(searchInput);
+            }
+            return false;
+        }
+        return super.onBackPressed(invoked);
     }
 
     @Override
@@ -236,7 +266,8 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
     private View buildHeroConsole(Context context) {
         FrameLayout card = new FrameLayout(context);
-        card.setBackground(createSurfaceDrawable(26, 0xFF0A0A0D, 0x33FFFFFF));
+        heroCardView = card;
+        card.setBackground(createSurfaceDrawable(26, NothingSecurityConfig.getPortalHeroColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         card.setClipChildren(true);
 
         radarBackdrop = new PortalRadarView(context);
@@ -311,10 +342,11 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
         // Compact AI Mascot Orb button
         LinearLayout mascotBtn = new LinearLayout(context);
+        mascotBtnView = mascotBtn;
         mascotBtn.setOrientation(LinearLayout.VERTICAL);
         mascotBtn.setGravity(Gravity.CENTER_HORIZONTAL);
         mascotBtn.setPadding(dp(8), dp(6), dp(8), dp(6));
-        mascotBtn.setBackground(createSurfaceDrawable(16, 0xFF141418, 0x55D71921));
+        mascotBtn.setBackground(createSurfaceDrawable(16, NothingSecurityConfig.getPortalPillColor(), 0x55D71921));
         applyBounceTouch(mascotBtn);
         mascotBtn.setOnClickListener(v -> presentFragment(new NothingMascotChatActivity()));
 
@@ -342,6 +374,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         TextView[] stealthTxt = new TextView[1];
         View stealthPill = createTelemetryPill(context, stealthRefs, stealthTxt,
                 v -> NothingPrivacyHelper.showPrivacyQuickSheet(this, this::refreshPortalTelemetry));
+        stealthPillView = stealthPill;
         stealthPillDot = stealthRefs[0];
         stealthPillTitle = stealthTxt[0];
         telemetryRow.addView(stealthPill, LayoutHelper.createLinear(0, 38, 1f, 0, 0, 6, 0));
@@ -350,6 +383,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         TextView[] vaultTxt = new TextView[1];
         View vaultPill = createTelemetryPill(context, vaultRefs, vaultTxt,
                 v -> NothingPrivacyHelper.openHiddenVaultWithAuth(this));
+        vaultPillView = vaultPill;
         vaultPillDot = vaultRefs[0];
         vaultPillTitle = vaultTxt[0];
         telemetryRow.addView(vaultPill, LayoutHelper.createLinear(0, 38, 1f, 0, 0, 6, 0));
@@ -358,6 +392,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         TextView[] playerTxt = new TextView[1];
         View playerPill = createTelemetryPill(context, playerRefs, playerTxt,
                 v -> PlayerSheet.openStyleEditor(this));
+        playerPillView = playerPill;
         playerPillDot = playerRefs[0];
         playerPillTitle = playerTxt[0];
         telemetryRow.addView(playerPill, LayoutHelper.createLinear(0, 38, 1f));
@@ -395,10 +430,11 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
     private View buildSearchBar(Context context) {
         LinearLayout bar = new LinearLayout(context);
+        searchBarView = bar;
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(14), dp(4), dp(10), dp(4));
-        bar.setBackground(createSurfaceDrawable(22, 0xFF0E0E11, 0x28FFFFFF));
+        bar.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalSearchColor(), NothingSecurityConfig.getPortalBorderColor(false)));
 
         ImageView icon = new ImageView(context);
         icon.setImageResource(R.drawable.outline_header_search);
@@ -432,29 +468,43 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         bar.addView(searchInput, LayoutHelper.createLinear(0, 40, 1f));
 
         searchClearBtn = new ImageView(context);
-        searchClearBtn.setImageResource(R.drawable.ic_ab_back);
-        searchClearBtn.setRotation(180f);
+        searchClearBtn.setImageResource(R.drawable.msg_close);
         searchClearBtn.setVisibility(View.GONE);
         searchClearBtn.setColorFilter(NothingTheme.COLOR_NOTHING_RED, PorterDuff.Mode.SRC_IN);
         searchClearBtn.setOnClickListener(v -> {
             if (searchInput != null) {
                 searchInput.setText("");
+                AndroidUtilities.hideKeyboard(searchInput);
             }
         });
-        bar.addView(searchClearBtn, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL, 4, 0, 2, 0));
+        bar.addView(searchClearBtn, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 4, 0, 4, 0));
 
         return bar;
     }
 
     private View buildQuickDeckCard(Context context) {
         LinearLayout card = new LinearLayout(context);
+        quickDeckCard = card;
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(createSurfaceDrawable(22, 0xFF101014, NothingTheme.COLOR_BORDER_SUBTLE));
+        card.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalCardColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         card.setPadding(dp(14), dp(8), dp(14), dp(8));
+
+        pureAmoledSwitch = addQuickSwitchRow(card, context,
+                NothingLocale.tr("Pure AMOLED #000000 Surface", "Чистый чёрный AMOLED #000000"),
+                NothingLocale.tr("True pitch-black cards with hairline borders (or soft Carbon fill)", "Абсолютно чёрные карточки вместо тёмно-серых подложек"),
+                NothingBadgeHelper.KEY_PURE_AMOLED,
+                NothingSecurityConfig.isPureAmoledPortal(),
+                checked -> {
+                    NothingSecurityConfig.setPureAmoledPortal(checked);
+                    applyPortalSurfaceTheme();
+                });
+
+        addCardHairline(card, context);
 
         systemCameraSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("System Camera in Picker", "Системная камера в пикере"),
                 NothingLocale.tr("Launches Android native camera on tile tap instead of preview", "Открывает системную камеру вместо лагающего превью"),
+                NothingBadgeHelper.KEY_SYSTEM_CAMERA,
                 NothingSecurityConfig.isSystemCameraInPicker(),
                 checked -> NothingSecurityConfig.setSystemCameraInPicker(checked));
 
@@ -463,6 +513,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         videoGesturesSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("Video Swipe Gestures & Lock", "Свайпы и блок экрана в видео"),
                 NothingLocale.tr("Edge brightness/volume, horizontal seek, lock & 1:1 round crop", "Яркость/громкость по краям, перемотка, блок и 1:1 кружки"),
+                NothingBadgeHelper.KEY_VIDEO_GESTURES,
                 NothingSecurityConfig.isVideoGesturesEnabled(),
                 checked -> NothingSecurityConfig.setVideoGesturesEnabled(checked));
 
@@ -471,6 +522,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         peekEverywhereSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("Peek & Pop Anywhere", "Peek & Pop везде без чтения"),
                 NothingLocale.tr("Hold any chat row to preview safely with read-receipt block", "Удерживайте любой чат для скрытого предпросмотра"),
+                NothingBadgeHelper.KEY_PEEK_POP,
                 NothingSecurityConfig.isPeekAndPopEverywhere(),
                 checked -> NothingSecurityConfig.setPeekAndPopEverywhere(checked));
 
@@ -479,6 +531,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         md3PlayerSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("Nothing MD3 Music Deck", "MD3 плеер в стиле Nothing OS"),
                 NothingLocale.tr("AMOLED black, Red #D71921 accent & expressive dot-matrix wave", "AMOLED чёрный, красный акцент и волновой ползунок"),
+                NothingBadgeHelper.KEY_MD3_PLAYER,
                 NothingSecurityConfig.isNothingMd3PlayerStyle(),
                 checked -> {
                     NothingSecurityConfig.setNothingMd3PlayerStyle(checked);
@@ -493,6 +546,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         ghostHeaderSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("Quick Ghost Shield in Header", "Быстрый Щит Призрака в шапке"),
                 NothingLocale.tr("Instant tap/hold stealth controller in top chat bar", "Кнопка стелса и быстрого Сейфа прямо в списке чатов"),
+                NothingBadgeHelper.KEY_GHOST_HEADER,
                 NothingSecurityConfig.isGhostStatusInHeader(),
                 checked -> {
                     NothingSecurityConfig.setGhostStatusInHeader(checked);
@@ -507,7 +561,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         void onToggle(boolean checked);
     }
 
-    private NothingSwitch addQuickSwitchRow(LinearLayout parent, Context context, String title, String subtitle, boolean initialValue, QuickToggleListener listener) {
+    private NothingSwitch addQuickSwitchRow(LinearLayout parent, Context context, String title, String subtitle, String newFeatureKey, boolean initialValue, QuickToggleListener listener) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -521,7 +575,9 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        textCol.addView(titleView);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        textCol.addView(NothingBadgeHelper.makeTitleRow(context, titleView, newFeatureKey));
 
         TextView subView = new TextView(context);
         subView.setText(subtitle);
@@ -546,13 +602,15 @@ public class NothingPortalSettingsActivity extends BaseFragment {
     }
 
     private View buildBentoGrid(Context context) {
+        defaultBentoTiles.clear();
+        accentBentoTiles.clear();
         LinearLayout grid = new LinearLayout(context);
         grid.setOrientation(LinearLayout.VERTICAL);
 
-        // Row 1: Privacy 2.0 + Visuals & FX
+        // Row 1: Privacy 2.0 + Visuals & FX (Native C++ Particles)
         TextView[] privBadgeRef = new TextView[1];
         View privacyCard = createBentoTile(context, "01", NothingLocale.tr("Privacy & Vault", "Приватность и Сейф"),
-                R.drawable.ayu_ghost, true, privBadgeRef,
+                R.drawable.ayu_ghost, true, NothingBadgeHelper.KEY_HIDDEN_VAULT, privBadgeRef,
                 v -> NothingPrivacyHelper.showPrivacyQuickSheet(this, this::refreshPortalTelemetry),
                 v -> {
                     presentFragment(new GhostModeActivity());
@@ -561,8 +619,8 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         privacyBadge = privBadgeRef[0];
 
         TextView[] visBadgeRef = new TextView[1];
-        View visualsCard = createBentoTile(context, "02", NothingLocale.tr("Visuals & FX", "Визуалы и FX"),
-                R.drawable.msg_theme, false, visBadgeRef,
+        View visualsCard = createBentoTile(context, "02", NothingLocale.tr("Visuals & C++ FX", "Визуалы и FX"),
+                R.drawable.msg_theme, false, NothingBadgeHelper.KEY_NATIVE_PARTICLES, visBadgeRef,
                 v -> presentFragment(new NothingVisualsActivity()), null);
         visualsBadge = visBadgeRef[0];
 
@@ -571,13 +629,13 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         // Row 2: Music Deck Studio + AI & Palitra
         TextView[] plyBadgeRef = new TextView[1];
         View playerCard = createBentoTile(context, "03", NothingLocale.tr("MD3 Music Studio", "MD3 Музыка"),
-                R.drawable.msg_media, true, plyBadgeRef,
+                R.drawable.msg_media, true, NothingBadgeHelper.KEY_MD3_PLAYER, plyBadgeRef,
                 v -> PlayerSheet.openStyleEditor(this), null);
         playerBadge = plyBadgeRef[0];
 
         TextView[] aiBadgeRef = new TextView[1];
         View aiCard = createBentoTile(context, "04", NothingLocale.tr("AI & Assistant", "ИИ и Ассистент"),
-                R.drawable.msg_bot, false, aiBadgeRef,
+                R.drawable.msg_bot, false, null, aiBadgeRef,
                 v -> presentFragment(new NothingAiSettingsActivity()), null);
         aiBadge = aiBadgeRef[0];
 
@@ -586,13 +644,13 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         // Row 3: Plugins Engine + Hardware & Glyph
         TextView[] plgBadgeRef = new TextView[1];
         View pluginsCard = createBentoTile(context, "05", NothingLocale.tr("Plugins Engine", "Плагины PY+DEX"),
-                R.drawable.msg_plugins, true, plgBadgeRef,
+                R.drawable.msg_plugins, true, null, plgBadgeRef,
                 v -> presentFragment(new NothingPluginsActivity()), null);
         pluginsBadge = plgBadgeRef[0];
 
         TextView[] hwBadgeRef = new TextView[1];
         View hardwareCard = createBentoTile(context, "06", NothingLocale.tr("Device & Glyph", "Устройство и Glyph"),
-                R.drawable.deproko_baseline_lamp_filled_24, false, hwBadgeRef,
+                R.drawable.deproko_baseline_lamp_filled_24, false, null, hwBadgeRef,
                 v -> presentFragment(new OpenExteraGlyphActivity()), null);
         hardwareBadge = hwBadgeRef[0];
 
@@ -601,13 +659,13 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         // Row 4: SSH Terminal + Convenience & Auto-Reply
         TextView[] sshBadgeRef = new TextView[1];
         View sshCard = createBentoTile(context, "07", NothingLocale.tr("SSH Terminal", "SSH Терминал"),
-                R.drawable.baseline_code_24, false, sshBadgeRef,
+                R.drawable.baseline_code_24, false, null, sshBadgeRef,
                 v -> presentFragment(new NothingSshActivity()), null);
         sshBadge = sshBadgeRef[0];
 
         TextView[] convBadgeRef = new TextView[1];
         View convCard = createBentoTile(context, "08", NothingLocale.tr("Auto & Tools", "Автоответчик"),
-                R.drawable.deproko_baseline_send_24, false, convBadgeRef,
+                R.drawable.deproko_baseline_send_24, false, null, convBadgeRef,
                 v -> presentFragment(new NothingConvenienceActivity()), null);
         convenienceBadge = convBadgeRef[0];
 
@@ -624,11 +682,16 @@ public class NothingPortalSettingsActivity extends BaseFragment {
     }
 
     private View createBentoTile(Context context, String indexCode, String title, int iconRes, boolean accentBorder,
-                                 TextView[] badgeRef, View.OnClickListener onClick, View.OnLongClickListener onLongClick) {
+                                 String newFeatureKey, TextView[] badgeRef, View.OnClickListener onClick, View.OnLongClickListener onLongClick) {
         LinearLayout tile = new LinearLayout(context);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setPadding(dp(14), dp(14), dp(14), dp(14));
-        tile.setBackground(createSurfaceDrawable(22, 0xFF121216, accentBorder ? 0x55D71921 : NothingTheme.COLOR_BORDER_SUBTLE));
+        tile.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalTileColor(), NothingSecurityConfig.getPortalBorderColor(accentBorder)));
+        if (accentBorder) {
+            accentBentoTiles.add(tile);
+        } else {
+            defaultBentoTiles.add(tile);
+        }
         applyBounceTouch(tile);
         tile.setOnClickListener(onClick);
         if (onLongClick != null) {
@@ -650,6 +713,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
         View spacer = new View(context);
         top.addView(spacer, LayoutHelper.createLinear(0, 1, 1f));
+
+        if (NothingBadgeHelper.isNew(newFeatureKey)) {
+            top.addView(NothingBadgeHelper.createNewPill(context), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 5, 0));
+        }
 
         TextView codeTv = new TextView(context);
         codeTv.setText("// " + indexCode);
@@ -708,9 +775,12 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         btn.setEllipsize(TextUtils.TruncateAt.END);
         btn.setTypeface(NothingTheme.getNtypeFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_PURE_WHITE);
-        btn.setBackground(createSurfaceDrawable(16, accent ? NothingTheme.COLOR_NOTHING_RED : 0xFF141418,
-                accent ? NothingTheme.COLOR_NOTHING_RED : 0x26FFFFFF));
+        btn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        btn.setBackground(createSurfaceDrawable(16, accent ? NothingTheme.COLOR_NOTHING_RED : NothingSecurityConfig.getPortalPillColor(),
+                accent ? NothingTheme.COLOR_NOTHING_RED : NothingSecurityConfig.getPortalBorderColor(false)));
+        if (!accent) {
+            neutralChips.add(btn);
+        }
         btn.setPadding(dp(8), 0, dp(8), 0);
         applyBounceTouch(btn);
         btn.setOnClickListener(onClick);
@@ -719,40 +789,55 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
     private View buildCoreSubsystemsCard(Context context) {
         LinearLayout card = new LinearLayout(context);
+        coreSubsystemsCard = card;
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(createSurfaceDrawable(22, 0xFF101014, NothingTheme.COLOR_BORDER_SUBTLE));
+        card.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalCardColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         card.setPadding(dp(14), dp(6), dp(14), dp(6));
+
+        tabsRowValue = addSubsystemRow(card, context, R.drawable.msg_list,
+                NothingLocale.tr("Bottom Tabs & Music Bar", "Нижние вкладки и Музыка"),
+                NothingBadgeHelper.KEY_BOTTOM_TABS_EDITOR,
+                tw.nekomimi.nekogram.helpers.MainTabsHelper.getFragmentsCount() + " tabs",
+                v -> presentFragment(new NothingBottomTabsActivity()));
+        addCardHairline(card, context);
+
+        musicRowValue = addSubsystemRow(card, context, R.drawable.msg_media,
+                NothingLocale.tr("Device Music Hub & Player", "Локальная музыка и плеер"),
+                NothingBadgeHelper.KEY_LOCAL_MUSIC_TAB,
+                NothingLocale.tr("Open", "Открыть"),
+                v -> presentFragment(new org.telegram.nothing.player.NothingMusicTabFragment()));
+        addCardHairline(card, context);
 
         int dl = GeneralConfig.INSTANCE.downloadSpeedBoost();
         String dlValue = dl == 2 ? NothingLocale.tr("Ultra Boost", "Ультра") : (dl == 1 ? NothingLocale.tr("Fast", "Быстро") : NothingLocale.tr("Standard", "Стандарт"));
 
         addSubsystemRow(card, context, R.drawable.msg_settings_old,
-                NothingLocale.tr("Technical & Speed Engine", "Технические и загрузка"), dlValue,
+                NothingLocale.tr("Technical & Speed Engine", "Технические и загрузка"), null, dlValue,
                 v -> presentFragment(new NothingTechnicalActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_media,
-                LocaleController.getString(R.string.OpenExteraGeneral), NothingLocale.tr("Core", "База"),
+                LocaleController.getString(R.string.OpenExteraGeneral), null, NothingLocale.tr("Core", "База"),
                 v -> presentFragment(new OpenExteraGeneralActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_theme,
-                LocaleController.getString(R.string.OpenExteraAppearance), NothingLocale.tr("Interface", "UI"),
+                LocaleController.getString(R.string.OpenExteraAppearance), null, NothingLocale.tr("Interface", "UI"),
                 v -> presentFragment(new OpenExteraAppearanceActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_discussion,
-                LocaleController.getString(R.string.OpenExteraChats), NothingLocale.tr("Menus & Media", "Чаты"),
+                LocaleController.getString(R.string.OpenExteraChats), null, NothingLocale.tr("Menus & Media", "Чаты"),
                 v -> presentFragment(new OpenExteraChatsActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.ayu_ghost,
-                NothingLocale.tr("AyuGram History & Moments", "AyuGram история и моменты"), NothingLocale.tr("Logs", "Логи"),
+                NothingLocale.tr("AyuGram History & Moments", "AyuGram история и моменты"), null, NothingLocale.tr("Logs", "Логи"),
                 v -> presentFragment(new OpenExteraAyuMomentsActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_fave,
-                LocaleController.getString(R.string.OpenExteraOther), NothingLocale.tr("System", "Прочее"),
+                LocaleController.getString(R.string.OpenExteraOther), null, NothingLocale.tr("System", "Прочее"),
                 v -> presentFragment(new OpenExteraOtherActivity()));
 
         return card;
@@ -760,28 +845,29 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
     private View buildSystemFooterCard(Context context) {
         LinearLayout card = new LinearLayout(context);
+        systemFooterCard = card;
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(createSurfaceDrawable(22, 0xFF101014, NothingTheme.COLOR_BORDER_SUBTLE));
+        card.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalCardColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         card.setPadding(dp(14), dp(6), dp(14), dp(6));
 
         addSubsystemRow(card, context, R.drawable.cloud_sync,
-                NothingLocale.tr("Cloud Settings Backup", "Облачный бэкап настроек"), "Sync",
+                NothingLocale.tr("Cloud Settings Backup", "Облачный бэкап настроек"), null, "Sync",
                 v -> presentFragment(new OpenExteraCloudActivity()));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_channel,
-                LocaleController.getString(R.string.ProfileChannel), "@NothingGram_off",
+                LocaleController.getString(R.string.ProfileChannel), null, "@NothingGram_off",
                 v -> getMessagesController().openByUserName("NothingGram_off", this, 1));
         addCardHairline(card, context);
 
         addSubsystemRow(card, context, R.drawable.msg_help,
-                NothingLocale.tr("Check NothingGram Updates", "Проверить обновления OTA"), "GitHub",
+                NothingLocale.tr("Check NothingGram Updates", "Проверить обновления OTA"), null, "GitHub",
                 v -> NothingUpdateController.checkVersion(getParentActivity(), true));
 
         return card;
     }
 
-    private void addSubsystemRow(LinearLayout parent, Context context, int iconRes, String title, String value, View.OnClickListener onClick) {
+    private TextView addSubsystemRow(LinearLayout parent, Context context, int iconRes, String title, String newFeatureKey, String value, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -802,7 +888,8 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
+        row.addView(NothingBadgeHelper.makeTitleRow(context, titleView, newFeatureKey),
+                LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
 
         TextView valueView = new TextView(context);
         valueView.setText(value);
@@ -812,6 +899,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         row.addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return valueView;
     }
 
     private void filterPortalSearch(String rawQuery) {
@@ -851,7 +939,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         Context context = getParentActivity();
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(createSurfaceDrawable(22, 0xFF101014, NothingTheme.COLOR_BORDER_SUBTLE));
+        card.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalCardColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         card.setPadding(dp(14), dp(8), dp(14), dp(8));
 
         int matched = 0;
@@ -870,7 +958,8 @@ public class NothingPortalSettingsActivity extends BaseFragment {
             }
             String subtitle = item.path2 != null ? item.path2 : "Engine";
             addSubsystemRow(card, context, item.iconResId != 0 ? item.iconResId : R.drawable.msg_settings_old,
-                    item.searchTitle, subtitle, v -> {
+                    item.searchTitle, null, subtitle, v -> {
+                        AndroidUtilities.hideKeyboard(searchInput);
                         if (item.openRunnable != null) {
                             item.openRunnable.run();
                         }
@@ -969,6 +1058,9 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         if (systemCameraSwitch != null) {
             systemCameraSwitch.setChecked(NothingSecurityConfig.isSystemCameraInPicker(), false);
         }
+        if (pureAmoledSwitch != null) {
+            pureAmoledSwitch.setChecked(NothingSecurityConfig.isPureAmoledPortal(), false);
+        }
         if (videoGesturesSwitch != null) {
             videoGesturesSwitch.setChecked(NothingSecurityConfig.isVideoGesturesEnabled(), false);
         }
@@ -980,6 +1072,53 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         }
         if (ghostHeaderSwitch != null) {
             ghostHeaderSwitch.setChecked(NothingSecurityConfig.isGhostStatusInHeader(), false);
+        }
+        if (tabsRowValue != null) {
+            tabsRowValue.setText(tw.nekomimi.nekogram.helpers.MainTabsHelper.getFragmentsCount() + " tabs");
+        }
+    }
+
+    private void applyPortalSurfaceTheme() {
+        int cardFill = NothingSecurityConfig.getPortalCardColor();
+        int borderDefault = NothingSecurityConfig.getPortalBorderColor(false);
+        int borderAccent = NothingSecurityConfig.getPortalBorderColor(true);
+        int pillFill = NothingSecurityConfig.getPortalPillColor();
+
+        if (heroCardView != null) {
+            heroCardView.setBackground(createSurfaceDrawable(26, NothingSecurityConfig.getPortalHeroColor(), borderDefault));
+        }
+        if (mascotBtnView != null) {
+            mascotBtnView.setBackground(createSurfaceDrawable(16, pillFill, 0x55D71921));
+        }
+        if (stealthPillView != null) {
+            stealthPillView.setBackground(createSurfaceDrawable(14, pillFill, borderDefault));
+        }
+        if (vaultPillView != null) {
+            vaultPillView.setBackground(createSurfaceDrawable(14, pillFill, borderDefault));
+        }
+        if (playerPillView != null) {
+            playerPillView.setBackground(createSurfaceDrawable(14, pillFill, borderDefault));
+        }
+        if (searchBarView != null) {
+            searchBarView.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalSearchColor(), borderDefault));
+        }
+        if (quickDeckCard != null) {
+            quickDeckCard.setBackground(createSurfaceDrawable(22, cardFill, borderDefault));
+        }
+        if (coreSubsystemsCard != null) {
+            coreSubsystemsCard.setBackground(createSurfaceDrawable(22, cardFill, borderDefault));
+        }
+        if (systemFooterCard != null) {
+            systemFooterCard.setBackground(createSurfaceDrawable(22, cardFill, borderDefault));
+        }
+        for (int i = 0; i < defaultBentoTiles.size(); i++) {
+            defaultBentoTiles.get(i).setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalTileColor(), borderDefault));
+        }
+        for (int i = 0; i < accentBentoTiles.size(); i++) {
+            accentBentoTiles.get(i).setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalTileColor(), borderAccent));
+        }
+        for (int i = 0; i < neutralChips.size(); i++) {
+            neutralChips.get(i).setBackground(createSurfaceDrawable(16, pillFill, borderDefault));
         }
     }
 

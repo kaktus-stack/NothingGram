@@ -561,11 +561,15 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     private void checkSnowflake(Canvas canvas) {
         if (org.telegram.nothing.visuals.NothingVisualsConfig.isSnowflakesEnabled()) {
-            if (snowflakesEffect == null || snowflakesEffect.shouldRecreate()) {
+            if (snowflakesEffect == null) {
+                snowflakesEffect = new SnowflakesEffect(1);
+            } else if (snowflakesEffect.shouldRecreate()) {
+                snowflakesEffect.recycle();
                 snowflakesEffect = new SnowflakesEffect(1);
             }
             snowflakesEffect.onDraw(backgroundView != null ? backgroundView : this, canvas);
         } else if (snowflakesEffect != null) {
+            snowflakesEffect.recycle();
             snowflakesEffect = null;
         }
     }

@@ -9,29 +9,28 @@
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Typeface;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
-import org.telegram.messenger.Utilities;
+import org.telegram.nothing.visuals.NothingVisualsConfig;
 import org.telegram.ui.ActionBar.Theme;
-
-import java.util.ArrayList;
+import org.telegram.ui.PhotoViewer;
 
 /**
- * NothingGram Enhanced Particle Engine.
- * Supports 5 procedural 120 FPS particle modes ported from Custom Snow:
- * 0: Snowflakes (6-arm branched geometric stars with rotation)
- * 1: Sakura (pink rotating petals with sinusoidal wind sway)
- * 2: Matrix (falling code characters 0-9 cycling dynamically)
- * 3: Rain (angled translucent falling streaks)
- * 4: Autumn Leaves (5 seasonal tones with cubic bezier path)
+ * NothingGram Native C++ Particle Engine with Pre-Rendered Sprite Atlases.
+ * Physics & lifecycle run in native C++ (nothing_particles.cpp) with O(1) swap-erase
+ * and zero per-frame allocations. Each snowflake/petal/leaf/matrix digit is rendered
+ * ONCE into an offscreen Bitmap sprite and composited as a single textured quad.
  */
 public class SnowflakesEffect {
 
@@ -41,6 +40,9 @@ public class SnowflakesEffect {
     public static final int STYLE_RAIN = 3;
     public static final int STYLE_LEAVES = 4;
 
+    private static final int MAX_PARTICLES_CAP = 320;
+    private static final int STRIDE = 6; // x, y, alpha, scale, rotDeg, variant
+
     private static final int[] LEAF_COLORS = {
             0xFFC62828, // Crimson Red
             0xFFEF6C00, // Deep Amber
@@ -49,22 +51,50 @@ public class SnowflakesEffect {
             0xFF8F0000  // Dark Burgundy
     };
 
-    private static final Path leafPath = new Path();
-    static {
-        leafPath.moveTo(0, -dp(8.0f));
-        leafPath.cubicTo(dp(6.0f), -dp(4.0f), dp(6.0f), dp(4.0f), 0, dp(8.0f));
-        leafPath.cubicTo(-dp(6.0f), dp(4.0f), -dp(6.0f), -dp(4.0f), 0, -dp(8.0f));
-        leafPath.close();
-    }
+    // Shared pre-rendered sprite atlases across views (zero duplicate textures)
+    private static volatile float cachedSpriteDensity = -1f;
+    private static Bitmap snowSprite;
+    private static Bitmap sakuraSprite;
+    private static Bitmap[] matrixGlyphSprites;
+    private static Bitmap[] leafSprites;
+    private static int snowSpriteHalf;
+    private static int sakuraSpriteHalf;
+    private static int matrixSpriteHalf;
+    private static int leafSpriteHalf;
 
-    private final Paint snowflakePaint;
-    private final Paint sakuraPaint;
-    private final Paint matrixPaint;
-    private final Paint rainPaint;
-    private final Paint leafPaint;
+    private static native long nativeCreate();
+
+    private static native void nativeDestroy(long ptr);
+
+    private static native int nativeStepAndPack(
+            long ptr,
+            int width,
+            int height,
+            int statusBarH,
+            int viewType,
+            int style,
+            int maxCount,
+            float density,
+            float speedMult,
+            float sizeMult,
+            float rotSpeedMult,
+            float dtMs,
+            float[] outPacked
+    );
+
+    private long nativePtr;
+    private final float[] packedBuffer = new float[MAX_PARTICLES_CAP * STRIDE];
+    private final float[] rainLines = new float[MAX_PARTICLES_CAP * 4];
+    private final Matrix drawMatrix = new Matrix();
+    private final Paint spritePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private int colorKey = Theme.key_actionBarDefaultTitle;
     private int forcedColor;
+    private int color = 0xFFFFFFFF;
+    private int lastFilterColor = 0;
+    private long lastColorCheckMs = 0;
+
     private final int viewType;
     private final int maxCount;
     private final int particleStyle;
@@ -74,138 +104,27 @@ public class SnowflakesEffect {
 
     private long lastAnimationTime;
 
-    private class Particle {
-        float x;
-        float y;
-        float vx;
-        float vy;
-        float velocity;
-        float alpha;
-        float lifeTime;
-        float currentTime;
-        float scale;
-        int type;
-        int seed;
-
-        public void draw(Canvas canvas) {
-            float a = Utilities.clamp01(alpha);
-            switch (particleStyle) {
-                case STYLE_SAKURA: {
-                    sakuraPaint.setColor(0xFFFFB7C5);
-                    sakuraPaint.setAlpha((int) (255 * a));
-                    float radius = scale * dp(5.5f);
-                    float rot = (Math.abs(seed % 360) + 0.5f * y * rotationSpeedMult) % 360;
-                    canvas.save();
-                    canvas.translate(x, y);
-                    canvas.rotate(rot);
-                    canvas.drawOval(-radius, -radius * 0.45f, radius, radius * 0.45f, sakuraPaint);
-                    canvas.restore();
-                    break;
-                }
-                case STYLE_MATRIX: {
-                    int matrixColor;
-                    int colorChoice = org.telegram.nothing.visuals.NothingVisualsConfig.getChatMatrixColor();
-                    if (colorChoice == 1) {
-                        matrixColor = org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
-                    } else if (colorChoice == 2) {
-                        matrixColor = 0xFFFFFFFF;
-                    } else {
-                        matrixColor = 0xFF00FF66;
-                    }
-                    matrixPaint.setColor(matrixColor);
-                    matrixPaint.setAlpha((int) (255 * a));
-                    matrixPaint.setTextSize(dp(11.0f) * Math.max(0.6f, scale));
-                    char ch = (char) ('0' + Math.abs(seed + (int) (y * speedMult / 30.0f)) % 10);
-                    canvas.drawText(String.valueOf(ch), x, y, matrixPaint);
-                    break;
-                }
-                case STYLE_RAIN: {
-                    rainPaint.setColor(0x8080D4FF);
-                    rainPaint.setAlpha((int) (255 * a));
-                    rainPaint.setStrokeWidth(dp(1.2f) * Math.max(0.7f, scale));
-                    float len = dp(14.0f) * scale * speedMult;
-                    float dx = scale * dp(2.5f);
-                    canvas.drawLine(x, y, x - dx, y + len, rainPaint);
-                    break;
-                }
-                case STYLE_LEAVES: {
-                    int c = LEAF_COLORS[Math.abs(seed) % LEAF_COLORS.length];
-                    leafPaint.setColor(c);
-                    leafPaint.setAlpha((int) (255 * a));
-                    float rot = (Math.abs(seed % 360) + 0.6f * y * rotationSpeedMult) % 360;
-                    canvas.save();
-                    canvas.translate(x, y);
-                    canvas.scale(scale * 0.85f, scale * 0.85f);
-                    canvas.rotate(rot);
-                    canvas.drawPath(leafPath, leafPaint);
-                    canvas.restore();
-                    break;
-                }
-                case STYLE_SNOWFLAKES:
-                default: {
-                    snowflakePaint.setColor(color);
-                    snowflakePaint.setAlpha((int) (255 * a));
-                    snowflakePaint.setStrokeWidth(dp(1.0f) * Math.max(0.6f, scale));
-                    float size = scale * dp(4.5f);
-                    float rot = (Math.abs(seed % 360) + 0.4f * y * rotationSpeedMult) % 360;
-                    canvas.save();
-                    canvas.translate(x, y);
-                    canvas.rotate(rot);
-                    for (int i = 0; i < 3; i++) {
-                        canvas.drawLine(-size, 0, size, 0, snowflakePaint);
-                        float branchOffset = size * 0.6f;
-                        float branchLen = size * 0.35f;
-                        canvas.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, branchLen * 0.866f, snowflakePaint);
-                        canvas.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, -branchLen * 0.866f, snowflakePaint);
-                        canvas.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, branchLen * 0.866f, snowflakePaint);
-                        canvas.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, -branchLen * 0.866f, snowflakePaint);
-                        canvas.rotate(60.0f);
-                    }
-                    canvas.restore();
-                    break;
-                }
-            }
-        }
-    }
-
-    private final ArrayList<Particle> particles = new ArrayList<>();
-    private final ArrayList<Particle> freeParticles = new ArrayList<>();
-
-    private int color = 0xFFFFFFFF;
-
     public SnowflakesEffect(int viewType) {
         this.viewType = viewType;
-        this.particleStyle = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleStyle();
-        this.speedMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSpeed();
-        this.sizeMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSize();
-        this.rotationSpeedMult = org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleRotationSpeed();
-        this.maxCount = viewType == 0 ? 100 : org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleCount();
+        this.particleStyle = NothingVisualsConfig.getChatParticleStyle();
+        this.speedMult = NothingVisualsConfig.getChatParticleSpeed();
+        this.sizeMult = NothingVisualsConfig.getChatParticleSize();
+        this.rotationSpeedMult = NothingVisualsConfig.getChatParticleRotationSpeed();
+        int cfgCount = NothingVisualsConfig.getChatParticleCount();
+        this.maxCount = Math.min(MAX_PARTICLES_CAP, viewType == 0 ? 90 : Math.max(10, cfgCount));
 
-        snowflakePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        snowflakePaint.setStrokeCap(Paint.Cap.ROUND);
-        snowflakePaint.setStyle(Paint.Style.STROKE);
-        snowflakePaint.setColor(0xFFFFFFFF);
-
-        sakuraPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sakuraPaint.setStyle(Paint.Style.FILL);
-        sakuraPaint.setColor(0xFFFFB7C5);
-
-        matrixPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        matrixPaint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        matrixPaint.setTextAlign(Paint.Align.CENTER);
-
-        rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         rainPaint.setStyle(Paint.Style.STROKE);
         rainPaint.setStrokeCap(Paint.Cap.ROUND);
+        rainPaint.setColor(0x8080D4FF);
 
-        leafPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        leafPaint.setStyle(Paint.Style.FILL);
-
-        updateColors();
-
-        for (int a = 0; a < 20; a++) {
-            freeParticles.add(new Particle());
+        try {
+            nativePtr = nativeCreate();
+        } catch (Throwable ignored) {
+            nativePtr = 0;
         }
+
+        ensureSpritesReady();
+        updateColors();
     }
 
     public int getParticleStyle() {
@@ -213,20 +132,22 @@ public class SnowflakesEffect {
     }
 
     public boolean shouldRecreate() {
-        return this.particleStyle != org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleStyle()
-                || Math.abs(this.speedMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSpeed()) > 0.05f
-                || Math.abs(this.sizeMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleSize()) > 0.05f
-                || Math.abs(this.rotationSpeedMult - org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleRotationSpeed()) > 0.05f
-                || this.maxCount != org.telegram.nothing.visuals.NothingVisualsConfig.getChatParticleCount();
+        return this.particleStyle != NothingVisualsConfig.getChatParticleStyle()
+                || Math.abs(this.speedMult - NothingVisualsConfig.getChatParticleSpeed()) > 0.05f
+                || Math.abs(this.sizeMult - NothingVisualsConfig.getChatParticleSize()) > 0.05f
+                || Math.abs(this.rotationSpeedMult - NothingVisualsConfig.getChatParticleRotationSpeed()) > 0.05f
+                || (viewType != 0 && this.maxCount != Math.min(MAX_PARTICLES_CAP, Math.max(10, NothingVisualsConfig.getChatParticleCount())));
     }
 
     public void setForcedColor(int forcedColor) {
         this.forcedColor = forcedColor;
+        lastColorCheckMs = 0;
         updateColors();
     }
 
     public void setColorKey(int key) {
         colorKey = key;
+        lastColorCheckMs = 0;
         updateColors();
     }
 
@@ -241,43 +162,133 @@ public class SnowflakesEffect {
             }
         }
         this.color = targetColor;
-        if (snowflakePaint != null) {
-            snowflakePaint.setColor(targetColor);
+    }
+
+    public void recycle() {
+        long ptr = nativePtr;
+        nativePtr = 0;
+        if (ptr != 0) {
+            try {
+                nativeDestroy(ptr);
+            } catch (Throwable ignored) {
+            }
         }
     }
 
-    private void updateParticles(long dt) {
-        int count = particles.size();
-        for (int a = 0; a < count; a++) {
-            Particle particle = particles.get(a);
-            if (particle.currentTime >= particle.lifeTime) {
-                if (freeParticles.size() < 40) {
-                    freeParticles.add(particle);
-                }
-                particles.remove(a);
-                a--;
-                count--;
-                continue;
+    @Override
+    protected void finalize() throws Throwable {
+        recycle();
+        super.finalize();
+    }
+
+    private static synchronized void ensureSpritesReady() {
+        float d = AndroidUtilities.density;
+        if (cachedSpriteDensity != d) {
+            cachedSpriteDensity = d;
+            snowSprite = null;
+            sakuraSprite = null;
+            matrixGlyphSprites = null;
+            leafSprites = null;
+        }
+
+        if (snowSprite == null) {
+            // Render a single high-detail 6-arm snowflake ONCE into one cached bitmap
+            int half = Math.max(18, dp(9f));
+            int dim = half * 2;
+            snowSpriteHalf = half;
+            Bitmap bmp = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(0xFFFFFFFF);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(Math.max(1.6f, dp(1.25f)));
+            float arm = dp(6.0f);
+            float branchOffset = arm * 0.6f;
+            float branchLen = arm * 0.35f;
+            c.translate(half, half);
+            for (int i = 0; i < 3; i++) {
+                c.drawLine(-arm, 0, arm, 0, p);
+                c.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, branchLen * 0.866f, p);
+                c.drawLine(branchOffset, 0, branchOffset + branchLen * 0.5f, -branchLen * 0.866f, p);
+                c.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, branchLen * 0.866f, p);
+                c.drawLine(-branchOffset, 0, -branchOffset - branchLen * 0.5f, -branchLen * 0.866f, p);
+                c.rotate(60f);
             }
-            if (viewType == 0) {
-                if (particle.currentTime < 200.0f) {
-                    particle.alpha = AndroidUtilities.accelerateInterpolator.getInterpolation(particle.currentTime / 200.0f);
-                } else {
-                    particle.alpha = 1.0f - AndroidUtilities.decelerateInterpolator.getInterpolation((particle.currentTime - 200.0f) / (particle.lifeTime - 200.0f));
-                }
-            } else {
-                if (particle.currentTime < 200.0f) {
-                    particle.alpha = AndroidUtilities.accelerateInterpolator.getInterpolation(particle.currentTime / 200.0f);
-                } else if (particle.lifeTime - particle.currentTime < 2000) {
-                    particle.alpha = AndroidUtilities.decelerateInterpolator.getInterpolation((particle.lifeTime - particle.currentTime) / 2000);
-                }
+            snowSprite = bmp;
+        }
+
+        if (sakuraSprite == null) {
+            int half = Math.max(14, dp(7.5f));
+            int dim = half * 2;
+            sakuraSpriteHalf = half;
+            Bitmap bmp = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFB7C5);
+            float r = dp(5.8f);
+            c.drawOval(half - r, half - r * 0.48f, half + r, half + r * 0.48f, p);
+            sakuraSprite = bmp;
+        }
+
+        if (matrixGlyphSprites == null) {
+            int half = Math.max(16, dp(8.5f));
+            int dim = half * 2;
+            matrixSpriteHalf = half;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(0xFFFFFFFF);
+            p.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(dp(12f));
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float baselineY = half - (fm.ascent + fm.descent) * 0.5f;
+            Bitmap[] arr = new Bitmap[10];
+            for (int digit = 0; digit < 10; digit++) {
+                Bitmap bmp = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                c.drawText(Integer.toString(digit), half, baselineY, p);
+                arr[digit] = bmp;
             }
-            particle.x += particle.vx * particle.velocity * dt / 500.0f;
-            if (particleStyle == STYLE_SAKURA || particleStyle == STYLE_LEAVES) {
-                particle.x += (float) Math.sin(particle.currentTime / 250.0f) * dpf2(0.8f);
+            matrixGlyphSprites = arr;
+        }
+
+        if (leafSprites == null) {
+            int half = Math.max(18, dp(10f));
+            int dim = half * 2;
+            leafSpriteHalf = half;
+            Path leafPath = new Path();
+            leafPath.moveTo(0, -dp(8.0f));
+            leafPath.cubicTo(dp(6.0f), -dp(4.0f), dp(6.0f), dp(4.0f), 0, dp(8.0f));
+            leafPath.cubicTo(-dp(6.0f), dp(4.0f), -dp(6.0f), -dp(4.0f), 0, -dp(8.0f));
+            leafPath.close();
+
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setStyle(Paint.Style.FILL);
+            Bitmap[] arr = new Bitmap[LEAF_COLORS.length];
+            for (int i = 0; i < LEAF_COLORS.length; i++) {
+                Bitmap bmp = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                c.translate(half, half);
+                p.setColor(LEAF_COLORS[i]);
+                c.drawPath(leafPath, p);
+                arr[i] = bmp;
             }
-            particle.y += particle.vy * particle.velocity * dt / 500.0f;
-            particle.currentTime += dt;
+            leafSprites = arr;
+        }
+    }
+
+    private void syncPaintFilter(int tintColor) {
+        if (tintColor == 0) {
+            if (lastFilterColor != 0) {
+                spritePaint.setColorFilter(null);
+                lastFilterColor = 0;
+            }
+            return;
+        }
+        if (lastFilterColor != tintColor) {
+            spritePaint.setColorFilter(new PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN));
+            lastFilterColor = tintColor;
         }
     }
 
@@ -285,66 +296,153 @@ public class SnowflakesEffect {
         if (parent == null || canvas == null || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             return;
         }
-        updateColors(); // cheap (cached), follows theme switches: owners never call it
-
-        final int count = particles.size();
-        for (int a = 0; a < count; a++) {
-            Particle particle = particles.get(a);
-            particle.draw(canvas);
+        // Auto-pause completely when PhotoViewer/video fullscreen is open or window is hidden
+        if (parent.getWindowVisibility() != View.VISIBLE || !parent.isAttachedToWindow()) {
+            lastAnimationTime = 0;
+            return;
+        }
+        if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
+            lastAnimationTime = 0;
+            return;
+        }
+        if (nativePtr == 0) {
+            return;
         }
 
-        int createPerFrame = viewType == 0 ? 1 : 10;
-        if (particles.size() < maxCount) {
-            for (int i = 0; i < createPerFrame; i++) {
-                if (particles.size() < maxCount && Utilities.random.nextFloat() > 0.7f) {
-                    int statusBarHeight = AndroidUtilities.statusBarHeight;
-                    float cx = Utilities.random.nextFloat() * parent.getMeasuredWidth();
-                    float cy;
-                    if (viewType == 0) {
-                        cy = statusBarHeight + Utilities.random.nextFloat() * (parent.getMeasuredHeight() - dp(20) - statusBarHeight);
-                    } else {
-                        cy = Utilities.random.nextFloat() * (parent.getMeasuredHeight());
-                    }
+        long now = System.currentTimeMillis();
+        if (now - lastColorCheckMs > 300L) {
+            lastColorCheckMs = now;
+            updateColors();
+        }
 
-                    int angle = Utilities.random.nextInt(40) - 20 + 90;
-                    float vx = (float) Math.cos(Math.PI / 180.0 * angle);
-                    float vy = (float) Math.sin(Math.PI / 180.0 * angle);
+        float dtMs = lastAnimationTime == 0 ? 16.0f : Math.min(25.0f, Math.max(0.0f, (float) (now - lastAnimationTime)));
+        lastAnimationTime = now;
 
-                    Particle newParticle;
-                    if (!freeParticles.isEmpty()) {
-                        newParticle = freeParticles.get(0);
-                        freeParticles.remove(0);
-                    } else {
-                        newParticle = new Particle();
-                    }
-                    newParticle.x = cx;
-                    newParticle.y = cy;
+        int w = parent.getMeasuredWidth();
+        int h = parent.getMeasuredHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
 
-                    newParticle.vx = vx;
-                    newParticle.vy = vy;
+        int count = nativeStepAndPack(
+                nativePtr, w, h, AndroidUtilities.statusBarHeight,
+                viewType, particleStyle, maxCount,
+                AndroidUtilities.density, speedMult, sizeMult, rotationSpeedMult,
+                dtMs, packedBuffer
+        );
 
-                    newParticle.alpha = 0.0f;
-                    newParticle.currentTime = 0;
+        ensureSpritesReady();
 
-                    newParticle.scale = Utilities.random.nextFloat() * 1.2f * sizeMult;
-                    newParticle.type = Utilities.random.nextInt(2);
-                    newParticle.seed = Utilities.random.nextInt();
+        if (particleStyle == STYLE_RAIN) {
+            rainPaint.setStrokeWidth(dp(1.2f) * Math.max(0.75f, sizeMult));
+            int rainLenBase = dp(14.0f);
+            float dxBase = dp(2.5f);
+            int lineFloats = 0;
+            for (int i = 0; i < count; i++) {
+                int base = i * STRIDE;
+                float alpha = packedBuffer[base + 2];
+                if (alpha <= 0.03f) continue;
+                float x = packedBuffer[base];
+                float y = packedBuffer[base + 1];
+                float scale = packedBuffer[base + 3];
+                float len = rainLenBase * scale * speedMult;
+                float dx = scale * dxBase;
+                rainLines[lineFloats++] = x;
+                rainLines[lineFloats++] = y;
+                rainLines[lineFloats++] = x - dx;
+                rainLines[lineFloats++] = y + len;
+            }
+            if (lineFloats > 0) {
+                rainPaint.setAlpha(155);
+                canvas.drawLines(rainLines, 0, lineFloats, rainPaint);
+            }
+            parent.postInvalidateOnAnimation();
+            return;
+        }
 
-                    if (viewType == 0) {
-                        newParticle.lifeTime = 2000 + Utilities.random.nextInt(100);
-                    } else {
-                        newParticle.lifeTime = 3000 + Utilities.random.nextInt(2000);
-                    }
-                    newParticle.velocity = (20.0f + Utilities.random.nextFloat() * 4.0f) * speedMult;
-                    particles.add(newParticle);
-                }
+        if (particleStyle == STYLE_MATRIX) {
+            int colorChoice = NothingVisualsConfig.getChatMatrixColor();
+            int matrixColor = colorChoice == 1
+                    ? org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED
+                    : (colorChoice == 2 ? 0xFFFFFFFF : 0xFF00FF66);
+            syncPaintFilter(matrixColor);
+            Bitmap[] glyphs = matrixGlyphSprites;
+            float half = matrixSpriteHalf;
+            for (int i = 0; i < count; i++) {
+                int base = i * STRIDE;
+                float alpha = packedBuffer[base + 2];
+                if (alpha <= 0.02f) continue;
+                float x = packedBuffer[base];
+                float y = packedBuffer[base + 1];
+                float scale = Math.max(0.55f, packedBuffer[base + 3]);
+                int variant = ((int) packedBuffer[base + 5]) % glyphs.length;
+                drawMatrix.setTranslate(-half, -half);
+                drawMatrix.postScale(scale, scale);
+                drawMatrix.postTranslate(x, y);
+                spritePaint.setAlpha((int) (255f * alpha));
+                canvas.drawBitmap(glyphs[variant], drawMatrix, spritePaint);
+            }
+        } else if (particleStyle == STYLE_SAKURA) {
+            syncPaintFilter(0);
+            Bitmap sprite = sakuraSprite;
+            float half = sakuraSpriteHalf;
+            for (int i = 0; i < count; i++) {
+                int base = i * STRIDE;
+                float alpha = packedBuffer[base + 2];
+                if (alpha <= 0.02f) continue;
+                float x = packedBuffer[base];
+                float y = packedBuffer[base + 1];
+                float scale = packedBuffer[base + 3];
+                float rot = packedBuffer[base + 4];
+                drawMatrix.setTranslate(-half, -half);
+                drawMatrix.postRotate(rot);
+                drawMatrix.postScale(scale, scale);
+                drawMatrix.postTranslate(x, y);
+                spritePaint.setAlpha((int) (255f * alpha));
+                canvas.drawBitmap(sprite, drawMatrix, spritePaint);
+            }
+        } else if (particleStyle == STYLE_LEAVES) {
+            syncPaintFilter(0);
+            Bitmap[] leaves = leafSprites;
+            float half = leafSpriteHalf;
+            for (int i = 0; i < count; i++) {
+                int base = i * STRIDE;
+                float alpha = packedBuffer[base + 2];
+                if (alpha <= 0.02f) continue;
+                float x = packedBuffer[base];
+                float y = packedBuffer[base + 1];
+                float scale = packedBuffer[base + 3] * 0.85f;
+                float rot = packedBuffer[base + 4];
+                int variant = ((int) packedBuffer[base + 5]) % leaves.length;
+                drawMatrix.setTranslate(-half, -half);
+                drawMatrix.postRotate(rot);
+                drawMatrix.postScale(scale, scale);
+                drawMatrix.postTranslate(x, y);
+                spritePaint.setAlpha((int) (255f * alpha));
+                canvas.drawBitmap(leaves[variant], drawMatrix, spritePaint);
+            }
+        } else {
+            // Snowflakes: 1 single cached Bitmap quad per flake instead of 15 lines
+            syncPaintFilter(color);
+            Bitmap sprite = snowSprite;
+            float half = snowSpriteHalf;
+            for (int i = 0; i < count; i++) {
+                int base = i * STRIDE;
+                float alpha = packedBuffer[base + 2];
+                if (alpha <= 0.02f) continue;
+                float x = packedBuffer[base];
+                float y = packedBuffer[base + 1];
+                float scale = packedBuffer[base + 3] * 0.85f;
+                float rot = packedBuffer[base + 4];
+                drawMatrix.setTranslate(-half, -half);
+                drawMatrix.postRotate(rot);
+                drawMatrix.postScale(scale, scale);
+                drawMatrix.postTranslate(x, y);
+                spritePaint.setAlpha((int) (255f * alpha));
+                canvas.drawBitmap(sprite, drawMatrix, spritePaint);
             }
         }
 
-        long newTime = System.currentTimeMillis();
-        long dt = Math.min(17, newTime - lastAnimationTime);
-        updateParticles(dt);
-        lastAnimationTime = newTime;
-        parent.invalidate();
+        parent.postInvalidateOnAnimation();
     }
 }

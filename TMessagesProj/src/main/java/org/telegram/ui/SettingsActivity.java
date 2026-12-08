@@ -892,8 +892,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (app.exteraless.general.GeneralConfig.showNagramSettings()) {
             items.add(SettingCell.Factory.of(100, 0xFF3CCFFF, 0xFF007AFF, R.drawable.filled_profile_settings, getString(R.string.NekoSettings)));
         }
-        // NothingGram Preferences with authentic Nothing Red and dot icon
-        items.add(SettingCell.Factory.of(-1, 0xFFD71921, 0xFFD71921, R.drawable.nothing_icon_tile, getString(R.string.OpenExteraPreferences), getString(R.string.OpenExteraInfo)));
+        // NothingGram Preferences with authentic Nothing Red, dot icon & NEW badge for current version cycle
+        CharSequence ngPrefTitle = org.telegram.nothing.settings.NothingBadgeHelper.hasAnyNewFeatures()
+                ? TextCell.applyNewSpan(getString(R.string.OpenExteraPreferences))
+                : getString(R.string.OpenExteraPreferences);
+        items.add(SettingCell.Factory.of(-1, 0xFFD71921, 0xFFD71921, R.drawable.nothing_icon_tile, ngPrefTitle, getString(R.string.OpenExteraInfo)));
         items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
         if (walletAbove && getMessagesController().config.walletAvailable.get()) {

@@ -29,6 +29,8 @@ public class NothingSecurityConfig {
     private static final String KEY_SYSTEM_CAMERA_PICKER = "system_camera_in_picker";
     private static final String KEY_VIDEO_GESTURES = "video_player_gestures";
     private static final String KEY_NOTHING_MD3_PLAYER = "nothing_md3_player_style";
+    private static final String KEY_PURE_AMOLED_PORTAL = "nothing_pure_amoled_portal";
+    private static final String KEY_MUSIC_TAB_ENABLED = "nothing_music_bottom_tab";
 
     private static volatile int activePeekSessions = 0;
 
@@ -140,6 +142,49 @@ public class NothingSecurityConfig {
 
     public static void setNothingMd3PlayerStyle(boolean enabled) {
         getPrefs().edit().putBoolean(KEY_NOTHING_MD3_PLAYER, enabled).apply();
+    }
+
+    public static boolean isPureAmoledPortal() {
+        return getPrefs().getBoolean(KEY_PURE_AMOLED_PORTAL, true);
+    }
+
+    public static void setPureAmoledPortal(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_PURE_AMOLED_PORTAL, enabled).apply();
+    }
+
+    public static int getPortalHeroColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF0A0A0D;
+    }
+
+    public static int getPortalCardColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF101014;
+    }
+
+    public static int getPortalTileColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF121216;
+    }
+
+    public static int getPortalPillColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF141418;
+    }
+
+    public static int getPortalSearchColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF0E0E11;
+    }
+
+    public static int getPortalBorderColor(boolean accent) {
+        if (accent) {
+            return isPureAmoledPortal() ? 0x88D71921 : 0x55D71921;
+        }
+        return isPureAmoledPortal() ? 0x30FFFFFF : 0x22FFFFFF;
+    }
+
+    public static boolean isMusicTabEnabled() {
+        return getPrefs().getBoolean(KEY_MUSIC_TAB_ENABLED, true);
+    }
+
+    public static void setMusicTabEnabled(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_MUSIC_TAB_ENABLED, enabled).apply();
     }
 
     public static void beginPeekSession() {

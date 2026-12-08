@@ -69,6 +69,7 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
     private static final int ID_HIDE_CALLS_TAB = -109;
     private static final int ID_HIDE_PROFILE_TAB = -110;
     private static final int ID_ALWAYS_DOWNLOADS = -111;
+    private static final int ID_CUSTOMIZE_BOTTOM_TABS = -112;
 
     /** Кнопка «добавить разделитель». */
     private static final int ID_ADD_DIVIDER = -200;
@@ -174,6 +175,9 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
                     .setChecked(NaConfig.INSTANCE.getMainTabsHideCallsSettings().Bool()));
             items.add(UItem.asCheck(ID_HIDE_PROFILE_TAB, getString(R.string.MainTabsHideProfile))
                     .setChecked(NaConfig.INSTANCE.getMainTabsHideProfile().Bool()));
+            items.add(UItem.asButton(ID_CUSTOMIZE_BOTTOM_TABS,
+                    org.telegram.nothing.NothingLocale.tr("Customize Bottom Tabs (Order & Music)", "Настроить вкладки и Музыку"),
+                    String.valueOf(tw.nekomimi.nekogram.helpers.MainTabsHelper.getFragmentsCount())));
         }
         items.add(UItem.asShadow(null));
 
@@ -378,6 +382,10 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
             update();
             return;
         }
+        if (id == ID_CUSTOMIZE_BOTTOM_TABS) {
+            presentFragment(new org.telegram.nothing.settings.NothingBottomTabsActivity());
+            return;
+        }
         if (id == ID_HIDE_TAB_TITLES || id == ID_HIDE_CONTACTS_TAB
                 || id == ID_HIDE_CALLS_TAB || id == ID_HIDE_PROFILE_TAB) {
             toggleMainTab(mainTabConfig(id));
@@ -520,6 +528,7 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
 
     private void toggleMainTab(ConfigItem item) {
         item.setConfigBool(!item.Bool());
+        tw.nekomimi.nekogram.helpers.MainTabsHelper.notifyTabsChanged(currentAccount);
         update();
         if (getParentLayout() != null) {
             getParentLayout().rebuildFragments(0);

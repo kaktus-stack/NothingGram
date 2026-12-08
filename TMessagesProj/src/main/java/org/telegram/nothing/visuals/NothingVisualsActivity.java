@@ -104,7 +104,10 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell snowMasterCell = new TextCheckCell(context);
         snowMasterCell.setBackgroundColor(0x00000000);
-        snowMasterCell.setTextAndCheck(NothingLocale.tr("Particles behind chats", "Частицы на фоне чатов"), NothingVisualsConfig.isSnowflakesEnabled(), true);
+        CharSequence snowTitle = org.telegram.nothing.settings.NothingBadgeHelper.isNew(org.telegram.nothing.settings.NothingBadgeHelper.KEY_NATIVE_PARTICLES)
+                ? org.telegram.ui.Cells.TextCell.applyNewSpan(NothingLocale.tr("Particles behind chats (C++ Native)", "Частицы на фоне (Нативный C++)"))
+                : NothingLocale.tr("Particles behind chats", "Частицы на фоне чатов");
+        snowMasterCell.setTextAndCheck(snowTitle, NothingVisualsConfig.isSnowflakesEnabled(), true);
         snowCard.addView(snowMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         LinearLayout snowOptionsContainer = new LinearLayout(context);
