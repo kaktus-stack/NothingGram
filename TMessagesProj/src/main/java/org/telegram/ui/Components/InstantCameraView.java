@@ -199,12 +199,13 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
      */
     private final int cameraType = app.exteraless.chats.ChatsConfig.cameraType();
     private final boolean useCameraX = cameraType == app.exteraless.chats.ChatsConfig.CAMERA_TYPE_CAMERA_X;
-    private final boolean useCamera2 = !useCameraX
+    private boolean useCamera2 = !useCameraX
             && (cameraType == app.exteraless.chats.ChatsConfig.CAMERA_TYPE_CAMERA_2
                 || cameraType == app.exteraless.chats.ChatsConfig.CAMERA_TYPE_TELEGRAM
                 || SharedConfig.isUsingCamera2(currentAccount));
     /** Зум у Camera2 и CameraX — кратность (min..max), у Camera1 — доля 0..1. */
-    private final boolean useRatioZoom = useCamera2 || useCameraX;
+    private boolean useRatioZoom = useCamera2 || useCameraX;
+    private boolean pendingCameraInitRetry;
     private CameraSession cameraSession;
     private boolean bothCameras;
     private Camera2Session[] camera2Sessions = new Camera2Session[2];
@@ -874,7 +875,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         iv = null;
         needDrawFlickerStub = true;
 
-        if (!initCamera()) {
+        if (!initCamera(fromPaused)) {
             return;
         }
         if (MediaController.getInstance().getPlayingMessageObject() != null) {
@@ -940,14 +941,34 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                             + ", frontSession=" + (camera2Sessions[0] != null)
                             + ", backSession=" + (camera2Sessions[1] != null));
                 }
-                if (camera2SessionCurrent == null) return;
-            } else {
+                if (camera2SessionCurrent == null) {
+                    bothCameras = false;
+                }
+            }
+            if (camera2SessionCurrent == null) {
+                bothCameras = false;
                 camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, com.exteragram.messenger.utils.system.SystemUtils.getRoundVideoResolution(), com.exteragram.messenger.utils.system.SystemUtils.getRoundVideoResolution());
-                if (camera2SessionCurrent == null) return;
+            }
+            if (camera2SessionCurrent != null) {
                 camera2SessionCurrent.setRecordingVideo(true);
                 previewSize[0] = new Size(camera2SessionCurrent.getPreviewWidth(), camera2SessionCurrent.getPreviewHeight());
+                applyLockedZoomToCamera();
+            } else {
+                // Automatic fallback to legacy Camera1 if Camera2 fails to create a session on this hardware
+                FileLog.e("InstantCamera Camera2Session.create returned null, falling back to Camera1");
+                for (int a = 0; a < 2; ++a) {
+                    if (camera2Sessions[a] != null) {
+                        camera2Sessions[a].destroy(false, null);
+                        camera2Sessions[a] = null;
+                    }
+                }
+                bothCameras = false;
+                useCamera2 = false;
+                useRatioZoom = false;
+                if (!initCamera(fromPaused)) {
+                    return;
+                }
             }
-            applyLockedZoomToCamera();
         }
         textureView = new TextureView(getContext());
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -1442,15 +1463,29 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     }
 
     // Old Camera1 API
-    @Deprecated
     private boolean initCamera() {
+        return initCamera(false);
+    }
+
+    @Deprecated
+    private boolean initCamera(final boolean fromPaused) {
         if (useCamera2 || useCameraX) {
             return true;
         }
         ArrayList<CameraInfo> cameraInfos = CameraController.getInstance().getCameras();
-        if (cameraInfos == null) {
+        if (cameraInfos == null || cameraInfos.isEmpty()) {
+            if (!pendingCameraInitRetry) {
+                pendingCameraInitRetry = true;
+                CameraController.getInstance().initCamera(() -> AndroidUtilities.runOnUIThread(() -> {
+                    pendingCameraInitRetry = false;
+                    if (!cancelled && textureView == null) {
+                        showCamera(fromPaused);
+                    }
+                }));
+            }
             return false;
         }
+        pendingCameraInitRetry = false;
         CameraInfo notFrontface = null;
         for (int a = 0; a < cameraInfos.size(); a++) {
             CameraInfo cameraInfo = cameraInfos.get(a);
@@ -1473,8 +1508,14 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
         ArrayList<Size> previewSizes = selectedCamera.getPreviewSizes();
         ArrayList<Size> pictureSizes = selectedCamera.getPictureSizes();
+        if (previewSizes == null || previewSizes.isEmpty() || pictureSizes == null || pictureSizes.isEmpty()) {
+            return false;
+        }
         previewSize[0] = chooseOptimalSize(previewSizes);
         pictureSize = chooseOptimalSize(pictureSizes);
+        if (previewSize[0] == null || pictureSize == null) {
+            return false;
+        }
         if (previewSize[0].mWidth != pictureSize.mWidth) {
             boolean found = false;
             for (int a = previewSizes.size() - 1; a >= 0; a--) {
@@ -3508,6 +3549,12 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 skippedTime = 0;
 
                 audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
+                if (audioRecorder.getState() != AudioRecord.STATE_INITIALIZED) {
+                    try {
+                        audioRecorder.release();
+                    } catch (Throwable ignore) {}
+                    audioRecorder = new AudioRecord(MediaRecorder.AudioSource.MIC, audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
+                }
                 audioRecorder.startRecording();
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("InstantCamera initied audio record with channels " + audioRecorder.getChannelCount() + " sample rate = " + audioRecorder.getSampleRate() + " bufferSize = " + bufferSize);
@@ -3542,7 +3589,20 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 format.setInteger(MediaFormat.KEY_FRAME_RATE, encoderFrameRate);
                 format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, IFRAME_INTERVAL);
 
-                videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+                try {
+                    videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+                } catch (Exception codecEx) {
+                    FileLog.e(codecEx);
+                    try {
+                        videoEncoder.release();
+                    } catch (Throwable ignore) {}
+                    videoEncoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
+                    encoderFrameRate = FRAME_RATE;
+                    videoBitrate = Math.min(videoBitrate, 1000 * 1024);
+                    format.setInteger(MediaFormat.KEY_BIT_RATE, videoBitrate);
+                    format.setInteger(MediaFormat.KEY_FRAME_RATE, encoderFrameRate);
+                    videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+                }
                 surface = videoEncoder.createInputSurface();
                 videoEncoder.start();
 

@@ -37,6 +37,11 @@ public final class NothingBadgeHelper {
     public static final String KEY_GHOST_HEADER = "ghost_header";
     public static final String KEY_PORTAL_UI = "portal_ui";
 
+    // v0.1.9 (1270) new features — stay marked NEW until v0.2.0 (1271+)
+    public static final String KEY_LIQUID_GLASS_STUDIO = "liquid_glass_studio";
+    public static final String KEY_CHOCOLATE_SETTINGS = "chocolate_settings";
+    public static final String KEY_UPDATED_FONTS = "updated_fonts";
+
     private static final Map<String, Integer> FEATURE_MAX_NEW_CODE = new HashMap<>();
 
     static {
@@ -53,6 +58,11 @@ public final class NothingBadgeHelper {
         FEATURE_MAX_NEW_CODE.put(KEY_HIDDEN_VAULT, v018);
         FEATURE_MAX_NEW_CODE.put(KEY_GHOST_HEADER, v018);
         FEATURE_MAX_NEW_CODE.put(KEY_PORTAL_UI, v018);
+
+        int v019 = 1270;
+        FEATURE_MAX_NEW_CODE.put(KEY_LIQUID_GLASS_STUDIO, v019);
+        FEATURE_MAX_NEW_CODE.put(KEY_CHOCOLATE_SETTINGS, v019);
+        FEATURE_MAX_NEW_CODE.put(KEY_UPDATED_FONTS, v019);
     }
 
     private NothingBadgeHelper() {

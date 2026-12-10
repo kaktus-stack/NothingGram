@@ -351,7 +351,7 @@ public class PlayerSheet extends BottomSheet implements NotificationCenter.Notif
         headerLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         headerLabel.setTypeface(NothingTheme.getNdotFont());
         headerLabel.setLetterSpacing(0.08f);
-        headerLabel.setAllCaps(true);
+        headerLabel.setAllCaps(false);
         headerLabel.setSingleLine(true);
         headerLabel.setEllipsize(TextUtils.TruncateAt.END);
         headerCenter.addView(headerLabel, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));

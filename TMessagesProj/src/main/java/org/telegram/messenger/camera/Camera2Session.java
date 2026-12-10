@@ -697,27 +697,43 @@ public class Camera2Session {
 
 
     public static Size chooseOptimalSize(Size[] choices, int width, int height, boolean notBigger) {
+        if (choices == null || choices.length == 0) {
+            return null;
+        }
         List<Size> bigEnoughWithAspectRatio = new ArrayList<>(choices.length);
         List<Size> bigEnough = new ArrayList<>(choices.length);
+        List<Size> bigEnoughExtended = new ArrayList<>(choices.length);
+        List<Size> smallFallback = new ArrayList<>(choices.length);
+        final long maxReasonableArea = Math.max((long) width * height * 9L, 1920L * 1440L);
         int w = width;
         int h = height;
         for (int a = 0; a < choices.length; a++) {
             Size option = choices[a];
+            if (option == null) continue;
             if (notBigger && (option.getHeight() > height || option.getWidth() > width)) {
                 continue;
             }
+            final long area = (long) option.getHeight() * option.getWidth();
             if (option.getHeight() == option.getWidth() * h / w && option.getWidth() >= width && option.getHeight() >= height) {
                 bigEnoughWithAspectRatio.add(option);
-            } else if (option.getHeight() * option.getWidth() <= width * height * 4 && option.getWidth() >= width && option.getHeight() >= height) {
+            } else if (area <= (long) width * height * 4L && option.getWidth() >= width && option.getHeight() >= height) {
                 bigEnough.add(option);
+            } else if (option.getWidth() >= width && option.getHeight() >= height && area <= maxReasonableArea) {
+                bigEnoughExtended.add(option);
+            } else if (area <= maxReasonableArea) {
+                smallFallback.add(option);
             }
         }
         if (bigEnoughWithAspectRatio.size() > 0) {
             return Collections.min(bigEnoughWithAspectRatio, new CompareSizesByArea());
         } else if (bigEnough.size() > 0) {
             return Collections.min(bigEnough, new CompareSizesByArea());
+        } else if (bigEnoughExtended.size() > 0) {
+            return Collections.min(bigEnoughExtended, new CompareSizesByArea());
+        } else if (smallFallback.size() > 0) {
+            return Collections.max(smallFallback, new CompareSizesByArea());
         } else {
-            return Collections.max(Arrays.asList(choices), new CompareSizesByArea());
+            return Collections.min(Arrays.asList(choices), new CompareSizesByArea());
         }
     }
     static class CompareSizesByArea implements Comparator<Size> {

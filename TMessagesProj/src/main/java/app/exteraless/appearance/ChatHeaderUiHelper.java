@@ -80,12 +80,25 @@ public final class ChatHeaderUiHelper {
     }
 
     public static void setupChatTopFade(ChatActivityFadeView fadeView, ActionBar actionBar, int fadeColor, int actionBarHeight) {
+        final boolean glassActive = org.telegram.messenger.SharedConfig.chatBlurEnabled()
+            && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR);
+        if (glassActive) {
+            // Keep stacked top glass panels free of opaque dark fade curtains above, between, and below them.
+            fadeView.clearTopFadeColor();
+            final int statusEdge = org.telegram.messenger.AndroidUtilities.statusBarHeight + AndroidUtilities.dp(10);
+            fadeView.setFadeZoneTop(actionBar.getVisibility() == ActionBar.VISIBLE ? statusEdge : 0);
+            fadeView.setFadeHeightTop(AndroidUtilities.dp(18));
+            final int softAlpha = org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS) ? 44 : 80;
+            fadeView.setFadeTopAlpha(actionBar.getVisibility() == ActionBar.VISIBLE ? softAlpha : 0);
+            return;
+        }
         fadeView.setFadeTopAlpha(actionBar.getVisibility() == ActionBar.VISIBLE ? 255 : 0);
         final int zone = getChatTopFadeZone(actionBarHeight);
         if (isMaterial3ChatHeaderStyle()) {
             fadeView.setFadeZoneTop(getScaledChatTopFadeZone(actionBar, zone));
             fadeView.setTopFadeColor(fadeColor);
         } else {
+            fadeView.clearTopFadeColor();
             fadeView.setFadeZoneTop(zone);
         }
         fadeView.setFadeHeightTop(getChatTopFadeHeight());
@@ -95,7 +108,7 @@ public final class ChatHeaderUiHelper {
         if (!isMaterial3ChatHeaderStyle() || topPanel == null) {
             return 0.0f;
         }
-        return AndroidUtilities.dp(4.0f) * topPanel.getMetadata().getTotalVisibility();
+        return AndroidUtilities.dp(2.0f) * topPanel.getMetadata().getTotalVisibility();
     }
 
     public static float getFinalTopPanelHeight(float height, ChatActivityTopPanelLayout topPanel) {

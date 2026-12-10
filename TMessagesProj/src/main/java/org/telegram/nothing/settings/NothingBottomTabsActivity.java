@@ -49,7 +49,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle(NothingLocale.tr("[ BOTTOM TABS // EDITOR ]", "[ НИЖНИЕ ВКЛАДКИ ]"));
+        actionBar.setTitle(NothingLocale.tr("Bottom navigation tabs", "Нижняя панель вкладок"));
         actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
         actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
@@ -93,9 +93,9 @@ public class NothingBottomTabsActivity extends BaseFragment {
         previewTop.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView pvHeader = new TextView(context);
-        pvHeader.setText(NothingLocale.tr("LIVE BAR PREVIEW", "ПРЕДПРОСМОТР ПАНЕЛИ"));
+        pvHeader.setText(NothingLocale.tr("Preview", "Предпросмотр панели"));
         pvHeader.setTypeface(NothingTheme.getNdotFont());
-        pvHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+        pvHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         pvHeader.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         previewTop.addView(pvHeader, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
@@ -190,9 +190,9 @@ public class NothingBottomTabsActivity extends BaseFragment {
 
         // 3. Ordered Editable Tabs List
         TextView listHeader = new TextView(context);
-        listHeader.setText("[ " + NothingLocale.tr("TABS ORDER & VISIBILITY", "ПОРЯДОК И СОСТАВ ВКЛАДОК") + " ]");
+        listHeader.setText(NothingLocale.tr("Tabs order and visibility", "Порядок и состав вкладок"));
         listHeader.setTypeface(NothingTheme.getNdotFont());
-        listHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+        listHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
         listHeader.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         listHeader.setPadding(dp(4), 0, dp(4), dp(6));
         root.addView(listHeader);
@@ -214,11 +214,11 @@ public class NothingBottomTabsActivity extends BaseFragment {
         if (modeValueTv == null) return;
         int m = MainTabsLayout.getBottomNavigationMode();
         if (m == MainTabsLayout.BOTTOM_NAVIGATION_MODE_HIDE) {
-            modeValueTv.setText(NothingLocale.tr("HIDDEN", "СКРЫТА"));
+            modeValueTv.setText(NothingLocale.tr("Hidden", "Скрыта"));
         } else if (m == MainTabsLayout.BOTTOM_NAVIGATION_MODE_FLOATING) {
-            modeValueTv.setText(NothingLocale.tr("FLOATING", "ПАРЯЩАЯ"));
+            modeValueTv.setText(NothingLocale.tr("Floating", "Парящая"));
         } else {
-            modeValueTv.setText(NothingLocale.tr("STANDARD", "ОБЫЧНАЯ"));
+            modeValueTv.setText(NothingLocale.tr("Standard", "Обычная"));
         }
     }
 
@@ -305,9 +305,9 @@ public class NothingBottomTabsActivity extends BaseFragment {
 
                 if (mandatory) {
                     TextView lockTag = new TextView(context);
-                    lockTag.setText(NothingLocale.tr("LOCKED", "ЗАКРЕПЛЕНА"));
-                    lockTag.setTypeface(NothingTheme.getNdotFont());
-                    lockTag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f);
+                    lockTag.setText(NothingLocale.tr("Locked", "Закреплена"));
+                    lockTag.setTypeface(NothingTheme.getNtypeFont());
+                    lockTag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
                     lockTag.setTextColor(0xFFAAAAAA);
                     lockTag.setPadding(dp(6), dp(1.5f), dp(6), dp(1.5f));
                     lockTag.setBackground(makeBg(6, 0xFF1A1A1F, 0x33FFFFFF));

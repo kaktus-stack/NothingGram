@@ -164,6 +164,10 @@ public class NothingSecurityConfig {
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF121216;
     }
 
+    public static int getPortalSurfaceColor() {
+        return isPureAmoledPortal() ? 0xFF000000 : 0xFF08080A;
+    }
+
     public static int getPortalPillColor() {
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF141418;
     }

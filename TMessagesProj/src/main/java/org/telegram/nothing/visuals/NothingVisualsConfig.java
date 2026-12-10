@@ -37,6 +37,14 @@ public class NothingVisualsConfig {
     private static final String KEY_MOTION_BLUR_SWIPE = "motion_blur_swipe";
     private static final String KEY_MOTION_BLUR_MENU = "motion_blur_menu";
 
+    // Liquid Glass Tuning configuration
+    private static final String KEY_LIQUID_GLASS_ALPHA = "liquid_glass_alpha";
+    private static final String KEY_LIQUID_GLASS_REFRACTION = "liquid_glass_refraction";
+    private static final String KEY_LIQUID_GLASS_THICKNESS = "liquid_glass_thickness";
+    private static final String KEY_LIQUID_GLASS_INDEX = "liquid_glass_index";
+    private static final String KEY_LIQUID_GLASS_BLUR = "liquid_glass_blur";
+    private static volatile int liquidGlassGeneration = 0;
+
     private static SharedPreferences getPrefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
@@ -206,5 +214,128 @@ public class NothingVisualsConfig {
 
     public static void setMotionBlurMenu(boolean enabled) {
         getPrefs().edit().putBoolean(KEY_MOTION_BLUR_MENU, enabled).apply();
+    }
+
+    // --- Liquid Glass Studio Tuning ---
+
+    public static boolean isChatBlurEnabled() {
+        return org.telegram.messenger.LiteMode.isEnabledSetting(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR);
+    }
+
+    public static void setChatBlurEnabled(boolean enabled) {
+        org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR, enabled);
+        if (!enabled) {
+            org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS, false);
+        }
+        notifyLiquidGlassChanged();
+    }
+
+    public static boolean isLiquidGlassEnabled() {
+        return org.telegram.messenger.LiteMode.isEnabledSetting(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS);
+    }
+
+    public static void setLiquidGlassEnabled(boolean enabled) {
+        if (enabled && !isChatBlurEnabled()) {
+            org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR, true);
+        }
+        org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS, enabled);
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassAlpha() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_ALPHA, 0.72f);
+    }
+
+    public static void setLiquidGlassAlpha(float alpha) {
+        float clamped = Math.max(0.25f, Math.min(0.95f, alpha));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_ALPHA, clamped).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassRefraction() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_REFRACTION, 1.00f);
+    }
+
+    public static void setLiquidGlassRefraction(float mult) {
+        float clamped = Math.max(0.0f, Math.min(2.2f, mult));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_REFRACTION, clamped).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassThickness() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_THICKNESS, 1.00f);
+    }
+
+    public static void setLiquidGlassThickness(float mult) {
+        float clamped = Math.max(0.35f, Math.min(2.2f, mult));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_THICKNESS, clamped).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassIndex() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_INDEX, 1.50f);
+    }
+
+    public static void setLiquidGlassIndex(float ior) {
+        float clamped = Math.max(1.05f, Math.min(2.20f, ior));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_INDEX, clamped).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassBlur() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_BLUR, 1.00f);
+    }
+
+    public static void setLiquidGlassBlur(float mult) {
+        float clamped = Math.max(0.30f, Math.min(2.20f, mult));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_BLUR, clamped).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassGeneration() {
+        return liquidGlassGeneration;
+    }
+
+    public static void applyLiquidGlassPreset(int preset) {
+        SharedPreferences.Editor ed = getPrefs().edit();
+        switch (preset) {
+            case 0: // Crystal Clear
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.42f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.35f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.25f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.65f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 0.85f);
+                break;
+            case 2: // Frosted Matte
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.84f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 0.65f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 0.80f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.35f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.60f);
+                break;
+            case 3: // Obsidian Smoke
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.90f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.15f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.45f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.70f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.10f);
+                break;
+            case 1:
+            default: // Nothing Balance
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.72f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.00f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.00f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.50f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.00f);
+                break;
+        }
+        ed.apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static void notifyLiquidGlassChanged() {
+        liquidGlassGeneration++;
+        org.telegram.utils.glass.GlassEngine.bumpSettingsGeneration();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 }

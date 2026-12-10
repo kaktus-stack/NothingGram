@@ -1309,9 +1309,15 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
                 final RectF body = boundProps.body;
+                final float thicknessMult = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassThickness();
+                final float refractionMult = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRefraction();
+                final float customIor = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassIndex();
+                final int baseThickness = boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness;
                 final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
-                    (int) (Math.min(body.width(), body.height()) / 5)), 1);
+                    Math.round(baseThickness * thicknessMult),
+                    (int) (Math.min(body.width(), body.height()) / 4)), 1);
+                final float intensity = Math.max(0.0f, Math.min(2.0f, boundProps.liquidIntensity * refractionMult));
+                final float index = Math.max(1.02f, Math.min(2.25f, (boundProps.liquidIndex / 1.50f) * customIor));
 
                 if (boundProps.hasArrow()) {
                     // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners
@@ -1330,8 +1336,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     body.left - b.left, body.top - b.top,
                     boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
                     thickness,
-                    boundProps.liquidIntensity,
-                    boundProps.liquidIndex,
+                    intensity,
+                    index,
                     backgroundColor,
                     originX - sL, originY - sT,
                     downsample

@@ -391,6 +391,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        if (Theme.isCurrentThemeDark() && org.telegram.nothing.security.NothingSecurityConfig.isPureAmoledPortal()) {
+            listView.setBackgroundColor(org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK);
+        }
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + miniPlayerPadding);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -509,7 +512,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
-        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
         titleView.setGravity(Gravity.CENTER);
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
@@ -517,14 +520,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        subtitleView.setTypeface(AndroidUtilities.regular());
+        subtitleView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNtypeFont());
         subtitleView.setGravity(Gravity.CENTER);
         subtitleView.setSingleLine();
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 168 - 12, 0, 0));
 
         versionView = new TextView(context);
-        versionView.setTypeface(AndroidUtilities.regular());
+        versionView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNtypeFont());
         versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         ThemeBind.textColor(versionView, Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider());
         versionView.setPadding(dp(21), dp(10), dp(21), dp(10));
@@ -646,7 +649,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         searchItem.updateColor();
 
-        final int navigationBarColor = getThemedColor(Theme.key_windowBackgroundWhite);
+        final boolean amoledDark = Theme.isCurrentThemeDark() && org.telegram.nothing.security.NothingSecurityConfig.isPureAmoledPortal();
+        final int surfaceColor = amoledDark ? org.telegram.nothing.ui.NothingTheme.COLOR_AMOLED_BLACK : getThemedColor(Theme.key_windowBackgroundWhite);
+        if (contentView != null) {
+            contentView.setBackgroundColor(surfaceColor);
+        }
+        if (listView != null && amoledDark) {
+            listView.setBackgroundColor(surfaceColor);
+        }
+
+        final int navigationBarColor = surfaceColor;
         if (navigationBar.getBackground() == null || navigationBarColor != lastNavigationBarColor) {
             lastNavigationBarColor = navigationBarColor;
             navigationBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Theme.multAlpha(navigationBarColor, 0.0f), navigationBarColor }));
@@ -886,17 +898,31 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        // Настройки NagramX по умолчанию спрятаны: у форка свои экраны, а второй
-        // набор тех же настроек рядом только путает. Строку включают на экране
-        // «Other» (GeneralConfig.showNagramSettings).
         if (app.exteraless.general.GeneralConfig.showNagramSettings()) {
             items.add(SettingCell.Factory.of(100, 0xFF3CCFFF, 0xFF007AFF, R.drawable.filled_profile_settings, getString(R.string.NekoSettings)));
         }
-        // NothingGram Preferences with authentic Nothing Red, dot icon & NEW badge for current version cycle
-        CharSequence ngPrefTitle = org.telegram.nothing.settings.NothingBadgeHelper.hasAnyNewFeatures()
-                ? TextCell.applyNewSpan(getString(R.string.OpenExteraPreferences))
-                : getString(R.string.OpenExteraPreferences);
-        items.add(SettingCell.Factory.of(-1, 0xFFD71921, 0xFFD71921, R.drawable.nothing_icon_tile, ngPrefTitle, getString(R.string.OpenExteraInfo)));
+
+        // Unified NothingGram Fork Chocolate Cards
+        CharSequence ngPrefTitle = org.telegram.nothing.settings.NothingBadgeHelper.isNew(org.telegram.nothing.settings.NothingBadgeHelper.KEY_CHOCOLATE_SETTINGS)
+                ? TextCell.applyNewSpan(org.telegram.nothing.NothingLocale.tr("NothingGram Settings", "Настройки NothingGram"))
+                : org.telegram.nothing.NothingLocale.tr("NothingGram Settings", "Настройки NothingGram");
+        items.add(SettingCell.Factory.of(-1, 0xFFD71921, 0xFFD71921, R.drawable.nothing_icon_tile, ngPrefTitle,
+                org.telegram.nothing.NothingLocale.tr("Liquid Glass, visuals, privacy, player & extensions", "Жидкое стекло, оформление, приватность, музыка и дополнения")));
+
+        CharSequence lgTitle = org.telegram.nothing.settings.NothingBadgeHelper.isNew(org.telegram.nothing.settings.NothingBadgeHelper.KEY_LIQUID_GLASS_STUDIO)
+                ? TextCell.applyNewSpan(org.telegram.nothing.NothingLocale.tr("Liquid Glass", "Жидкое стекло"))
+                : org.telegram.nothing.NothingLocale.tr("Liquid Glass", "Жидкое стекло");
+        items.add(SettingCell.Factory.of(-3, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.msg_theme, lgTitle,
+                org.telegram.nothing.NothingLocale.tr("Panel transparency, blur depth and edge refraction", "Прозрачность панелей, глубина размытия и преломление")));
+
+        items.add(SettingCell.Factory.of(-4, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_palette,
+                org.telegram.nothing.NothingLocale.tr("Visuals & fonts", "Внешний вид и шрифты"),
+                org.telegram.nothing.NothingLocale.tr("Background effects, fonts, corners & sticker size", "Фоновые эффекты, выбор шрифта, скругления и стикеры")));
+
+        items.add(SettingCell.Factory.of(-2, 0xFFE83A44, 0xFFD71921, R.drawable.msg_bot,
+                org.telegram.nothing.NothingLocale.tr("Palitra AI Assistant", "Помощник Палитра"),
+                org.telegram.nothing.NothingLocale.tr("Built-in assistant for features, settings & text", "Встроенный помощник по функциям и общению")));
+
         items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
         if (walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -905,15 +931,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
+        items.add(UItem.asHeader(org.telegram.nothing.NothingLocale.tr("Appearance & Chats", "Оформление и чаты")));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
+        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
+        items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         if (NaConfig.INSTANCE.getShowStickersRowToplevel().Bool()) {
             items.add(SettingCell.Factory.of(101, 0xFFF38B31, 0xFFE26314, R.drawable.msg_premium_stickers, getString(R.string.StickersName), getString(R.string.StickersNameInfo2)));
         }
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(org.telegram.nothing.NothingLocale.tr("Privacy & System", "Приватность и система")));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
-        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo), getDevicesCount()));
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), null, LocaleController.getCurrentLanguageName()));
@@ -1123,6 +1153,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case -1: {
                 presentFragment(new NothingPortalSettingsActivity());
+                break;
+            }
+            case -2: {
+                presentFragment(new org.telegram.nothing.ai.NothingMascotChatActivity());
+                break;
+            }
+            case -3: {
+                presentFragment(new org.telegram.nothing.visuals.NothingLiquidGlassActivity());
+                break;
+            }
+            case -4: {
+                presentFragment(new org.telegram.nothing.visuals.NothingVisualsActivity());
                 break;
             }
             case 26: {
@@ -1465,17 +1507,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             textLayout.setOrientation(VERTICAL);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-            titleView.setTypeface(AndroidUtilities.regular());
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
+            titleView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNtypeFont());
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
-            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            subtitleView.setTypeface(AndroidUtilities.regular());
-            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+            subtitleView.setTypeface(org.telegram.nothing.ui.NothingTheme.getSecondaryFont());
+            textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
             valueView = new TextView(context);
-            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
+            valueView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNtypeFont());
             if (LocaleController.isRTL) {
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
@@ -1563,7 +1606,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? (iconBackground.isCircle() ? 64 : 60) : (iconBackground.isCircle() ? 52 : 50)), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 46 : twoLines ? 68 : 54), MeasureSpec.EXACTLY)
             );
         }
 

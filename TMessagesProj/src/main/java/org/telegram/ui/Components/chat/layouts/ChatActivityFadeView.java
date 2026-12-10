@@ -162,6 +162,11 @@ public class ChatActivityFadeView extends View implements Theme.Colorable {
         invalidate();
     }
 
+    public void clearTopFadeColor() {
+        fadeDrawableTop.clearOverrideFadeColor();
+        invalidate();
+    }
+
     public void setIgnoreFastWay(boolean ignoreFastWay) {
         fadeDrawableTop.setIgnoreFastWay(ignoreFastWay);
         fadeDrawableBottom.setIgnoreFastWay(ignoreFastWay);
@@ -186,23 +191,25 @@ public class ChatActivityFadeView extends View implements Theme.Colorable {
     private int compactShaderColor, compactShaderTopHeight, compactShaderBottomHeight, compactShaderHeight;
 
     private void drawCompactFades(Canvas canvas) {
+        final boolean glassActive = SharedConfig.chatBlurEnabled() && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR);
+        final int effectiveFadeTop = glassActive ? Math.min(fadeZoneTop, org.telegram.messenger.AndroidUtilities.statusBarHeight + dp(12)) : fadeZoneTop;
         final int color = Theme.getColor(Theme.key_chat_compact_fadeEdge);
         final int middle = Theme.getColor(Theme.key_chat_compact_fadeMiddle);
         final int h = getMeasuredHeight();
-        if (compactShaderTop == null || compactShaderColor != color || compactShaderMiddle != middle || compactShaderTopHeight != fadeZoneTop || compactShaderBottomHeight != fadeZoneBottom || compactShaderHeight != h) {
+        if (compactShaderTop == null || compactShaderColor != color || compactShaderMiddle != middle || compactShaderTopHeight != effectiveFadeTop || compactShaderBottomHeight != fadeZoneBottom || compactShaderHeight != h) {
             compactShaderColor = color;
             compactShaderMiddle = middle;
-            compactShaderTopHeight = fadeZoneTop;
+            compactShaderTopHeight = effectiveFadeTop;
             compactShaderBottomHeight = fadeZoneBottom;
             compactShaderHeight = h;
             final int[] colors = new int[] { color, middle, ColorUtils.setAlphaComponent(middle, 0) };
-            compactShaderTop = new LinearGradient(0, 0, 0, Math.max(1, fadeZoneTop), colors, new float[] { 0, .557f, 1 }, Shader.TileMode.CLAMP);
+            compactShaderTop = new LinearGradient(0, 0, 0, Math.max(1, effectiveFadeTop), colors, new float[] { 0, .557f, 1 }, Shader.TileMode.CLAMP);
             compactShaderBottom = new LinearGradient(0, h, 0, h - Math.max(1, fadeZoneBottom), colors, new float[] { 0, .557f, 1 }, Shader.TileMode.CLAMP);
         }
-        if (fadeZoneTop > 0 && fadeDrawableTop.getAlpha() > 0) {
+        if (effectiveFadeTop > 0 && fadeDrawableTop.getAlpha() > 0) {
             compactFadePaint.setShader(compactShaderTop);
-            compactFadePaint.setAlpha(fadeDrawableTop.getAlpha());
-            canvas.drawRect(0, 0, getMeasuredWidth(), fadeZoneTop, compactFadePaint);
+            compactFadePaint.setAlpha(glassActive ? Math.min(fadeDrawableTop.getAlpha(), 96) : fadeDrawableTop.getAlpha());
+            canvas.drawRect(0, 0, getMeasuredWidth(), effectiveFadeTop, compactFadePaint);
         }
         if (fadeZoneBottom > 0) {
             compactFadePaint.setShader(compactShaderBottom);

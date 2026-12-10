@@ -624,4 +624,9 @@ public class GlassEngine {
     public static int getGlassSettingsGenerationId() {
         return glassSettingsGenerationId;
     }
+
+    public static void bumpSettingsGeneration() {
+        checkGlassSettings();
+        glassSettingsGenerationId++;
+    }
 }

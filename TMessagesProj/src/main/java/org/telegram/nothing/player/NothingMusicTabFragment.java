@@ -131,7 +131,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         if (!hasMainTabs) {
             actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         }
-        actionBar.setTitle(NothingLocale.tr("[ NOTHING // MUSIC ]", "[ NOTHING // МУЗЫКА ]"));
+        actionBar.setTitle(NothingLocale.tr("Music", "Музыка"));
         actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
         actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
         actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
