@@ -3024,8 +3024,72 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBar.setTitle(actionBarTitleNax, statusDrawable);
         if (dialogStoriesCell != null) {
             dialogStoriesCell.setLogoTitle(actionBarTitleNax, true, false, false);
+            attachNothingTitleSqueeze(dialogStoriesCell.getLogoTitleView());
         }
         updateHeaderDeviceBadge();
+    }
+
+    private int nothingTitleTapCount;
+    private long nothingLastTitleTapMs;
+
+    private void onNothingTitleTapped(View targetView) {
+        if (onlySelect || folderId != 0 || communityId != 0 || initialDialogsType != DIALOGS_TYPE_DEFAULT) {
+            return;
+        }
+        if (targetView != null) {
+            targetView.animate().cancel();
+            targetView.setScaleX(0.88f);
+            targetView.setScaleY(0.82f);
+            targetView.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(240)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(2.6f))
+                    .start();
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - nothingLastTitleTapMs > 2500L) {
+            nothingTitleTapCount = 0;
+        }
+        nothingLastTitleTapMs = now;
+        nothingTitleTapCount++;
+        if (nothingTitleTapCount >= 7 && nothingTitleTapCount < 10) {
+            try {
+                if (fragmentView != null) {
+                    fragmentView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (nothingTitleTapCount >= 10) {
+            nothingTitleTapCount = 0;
+            try {
+                if (fragmentView != null) {
+                    fragmentView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                }
+            } catch (Throwable ignored) {}
+            if (getContext() != null) {
+                org.telegram.nothing.game.NothingSpaceGameActivity.playOiPeep(getContext());
+            }
+            presentFragment(new org.telegram.nothing.game.NothingSpaceGameActivity());
+        }
+    }
+
+    private void attachNothingTitleSqueeze(View titleView) {
+        if (titleView == null || onlySelect || folderId != 0 || communityId != 0 || initialDialogsType != DIALOGS_TYPE_DEFAULT) {
+            return;
+        }
+        titleView.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.animate().cancel();
+                v.animate().scaleX(0.90f).scaleY(0.84f).setDuration(80).start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.animate().cancel();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
+            }
+            return false;
+        });
     }
 
     public void updateHeaderDeviceBadge() {
@@ -3679,6 +3743,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.setClipContent(true);
         //}
         actionBar.setTitleActionRunnable(() -> {
+            onNothingTitleTapped(dialogStoriesCell != null && dialogStoriesCell.getLogoTitleView() != null && dialogStoriesCell.getLogoTitleView().getAlpha() > 0.5f
+                    ? dialogStoriesCell.getLogoTitleView()
+                    : actionBar.getTitleTextView());
             if (initialDialogsType != DIALOGS_TYPE_WIDGET) {
                 hideFloatingButton(false);
             }
@@ -3688,6 +3755,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 scrollToTop(true, true);
             }
         });
+        attachNothingTitleSqueeze(actionBar.getTitleTextView());
 
         if (
             (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) &&

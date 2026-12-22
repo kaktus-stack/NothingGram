@@ -670,6 +670,154 @@ class _VisualsModule:
     def get_sticker_size(self):
         return self.sticker_size
 
+    @property
+    def motion_blur(self):
+        b = _get_bridge()
+        return bool(b.isMotionBlurEnabled()) if b else False
+
+    @motion_blur.setter
+    def motion_blur(self, value):
+        b = _get_bridge()
+        if b:
+            b.setMotionBlurEnabled(bool(value))
+
+    @property
+    def motion_blur_intensity(self):
+        b = _get_bridge()
+        return float(b.getMotionBlurIntensity()) if b else 10.0
+
+    @motion_blur_intensity.setter
+    def motion_blur_intensity(self, value):
+        b = _get_bridge()
+        if b:
+            b.setMotionBlurIntensity(float(value))
+
+    @property
+    def motion_blur_mode(self):
+        b = _get_bridge()
+        return int(b.getMotionBlurMode()) if b else 1
+
+    @motion_blur_mode.setter
+    def motion_blur_mode(self, value):
+        b = _get_bridge()
+        if b:
+            b.setMotionBlurMode(int(value))
+
+    @property
+    def particle_style(self):
+        b = _get_bridge()
+        return int(b.getParticleStyle()) if b else 0
+
+    @particle_style.setter
+    def particle_style(self, value):
+        b = _get_bridge()
+        if b:
+            b.setParticleStyle(int(value))
+
+    @property
+    def particle_count(self):
+        b = _get_bridge()
+        return int(b.getParticleCount()) if b else 120
+
+    @particle_count.setter
+    def particle_count(self, value):
+        b = _get_bridge()
+        if b:
+            b.setParticleCount(int(value))
+
+    @property
+    def particle_speed(self):
+        b = _get_bridge()
+        return float(b.getParticleSpeed()) if b else 1.0
+
+    @particle_speed.setter
+    def particle_speed(self, value):
+        b = _get_bridge()
+        if b:
+            b.setParticleSpeed(float(value))
+
+    @property
+    def particle_size(self):
+        b = _get_bridge()
+        return float(b.getParticleSize()) if b else 1.0
+
+    @particle_size.setter
+    def particle_size(self, value):
+        b = _get_bridge()
+        if b:
+            b.setParticleSize(float(value))
+
+    @property
+    def liquid_glass(self):
+        b = _get_bridge()
+        return bool(b.isLiquidGlassEnabled()) if b else False
+
+    @liquid_glass.setter
+    def liquid_glass(self, value):
+        b = _get_bridge()
+        if b:
+            b.setLiquidGlassEnabled(bool(value))
+
+    @property
+    def glass_alpha(self):
+        b = _get_bridge()
+        return float(b.getLiquidGlassAlpha()) if b else 0.72
+
+    @glass_alpha.setter
+    def glass_alpha(self, value):
+        b = _get_bridge()
+        if b:
+            b.setLiquidGlassAlpha(float(value))
+
+    @property
+    def glass_blur(self):
+        b = _get_bridge()
+        return float(b.getLiquidGlassBlur()) if b else 1.0
+
+    @glass_blur.setter
+    def glass_blur(self, value):
+        b = _get_bridge()
+        if b:
+            b.setLiquidGlassBlur(float(value))
+
+    @property
+    def glass_refraction(self):
+        b = _get_bridge()
+        return float(b.getLiquidGlassRefraction()) if b else 1.0
+
+    @glass_refraction.setter
+    def glass_refraction(self, value):
+        b = _get_bridge()
+        if b:
+            b.setLiquidGlassRefraction(float(value))
+
+    @property
+    def glass_ior(self):
+        b = _get_bridge()
+        return float(b.getLiquidGlassIndex()) if b else 1.5
+
+    @glass_ior.setter
+    def glass_ior(self, value):
+        b = _get_bridge()
+        if b:
+            b.setLiquidGlassIndex(float(value))
+
+    def glass_preset(self, preset_id: int):
+        b = _get_bridge()
+        if b:
+            b.applyLiquidGlassPreset(int(preset_id))
+
+    @property
+    def font_choice(self):
+        b = _get_bridge()
+        return int(b.getFontChoice()) if b else 0
+
+    @font_choice.setter
+    def font_choice(self, value):
+        b = _get_bridge()
+        if b:
+            b.setFontChoice(int(value))
+
 visuals = _VisualsModule()
 
 
@@ -700,7 +848,171 @@ class _ThemeModule:
             Theme = jclass("org.telegram.ui.ActionBar.Theme")
             return int(Theme.getColor(int(key)))
 
+    @property
+    def is_dark(self):
+        b = _get_bridge()
+        return bool(b.isDarkTheme()) if b else True
+
+    def color(self, token):
+        b = _get_bridge()
+        return int(b.getNothingColor(str(token))) if b else 0
+
+    def palette(self):
+        keys = ["bg", "surface", "card", "elevated", "pill", "text", "secondary", "muted", "accent", "border", "divider", "glass"]
+        return {k: self.color(k) for k in keys}
+
+    def dp(self, value):
+        b = _get_bridge()
+        return int(b.dp(float(value))) if b else int(value * 3)
+
+    def sp(self, value):
+        b = _get_bridge()
+        return float(b.sp(float(value))) if b else float(value * 3)
+
+    def round_bg(self, fill_color, radius_dp=14, stroke_color=0, stroke_dp=0):
+        b = _get_bridge()
+        if not b:
+            return None
+        return b.createRoundedDrawable(int(fill_color), float(radius_dp), int(stroke_color), float(stroke_dp))
+
 theme = _ThemeModule()
+
+
+class _TechModule:
+    """Technical, MTProto network tuning, and system state API."""
+    def network_info(self):
+        b = _get_bridge()
+        if not b:
+            return {}
+        try:
+            return json.loads(str(b.getNetworkInfoJson()))
+        except Exception:
+            return {}
+
+    def set_download(self, chunk_kb=512, requests=8, big_mb=5):
+        b = _get_bridge()
+        if b:
+            b.setDownloadTuning(int(chunk_kb), int(requests), int(big_mb))
+
+    def set_upload(self, chunk_kb=256, requests=8, connections=6, buffer_mb=6):
+        b = _get_bridge()
+        if b:
+            b.setUploadTuning(int(chunk_kb), int(requests), int(connections), int(buffer_mb))
+
+    def preset(self, preset_id: int):
+        b = _get_bridge()
+        if b:
+            b.applyNetworkPreset(int(preset_id))
+
+    @property
+    def app_version(self):
+        b = _get_bridge()
+        return str(b.getAppVersion()) if b else "0.2.0"
+
+    @property
+    def android_sdk(self):
+        b = _get_bridge()
+        return int(b.getAndroidSdk()) if b else 0
+
+    @property
+    def is_ghost(self):
+        b = _get_bridge()
+        return bool(b.isGhostModeActive()) if b else False
+
+    @property
+    def is_screen_on(self):
+        b = _get_bridge()
+        return bool(b.isScreenOn()) if b else True
+
+    @property
+    def is_foreground(self):
+        b = _get_bridge()
+        return bool(b.isAppForeground()) if b else True
+
+    def pulse(self, duration_ms=100):
+        b = _get_bridge()
+        if b:
+            b.triggerGlyphPulse(int(duration_ms))
+
+tech = _TechModule()
+
+
+class _ChatModule:
+    """Chat/user inspection and message action helpers."""
+    def info(self, chat_id):
+        b = _get_bridge()
+        if not b:
+            return {}
+        try:
+            return json.loads(str(b.getChatInfoJson(int(chat_id))))
+        except Exception:
+            return {}
+
+    def user(self, user_id):
+        b = _get_bridge()
+        if not b:
+            return {}
+        try:
+            return json.loads(str(b.getUserInfoJson(int(user_id))))
+        except Exception:
+            return {}
+
+    def reply(self, chat_id, reply_to_id, text):
+        b = _get_bridge()
+        if b:
+            b.replyMessage(int(chat_id), int(reply_to_id), str(text))
+
+    def forward(self, from_chat_id, to_chat_id, message_id):
+        b = _get_bridge()
+        if b:
+            b.forwardMessage(int(from_chat_id), int(to_chat_id), int(message_id))
+
+chat = _ChatModule()
+
+
+class _HttpModule:
+    """Simple stdlib HTTP helper (call inside @async_task or background thread)."""
+    def get(self, url, headers=None, timeout=10):
+        import urllib.request
+        req = urllib.request.Request(str(url), headers=headers or {})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+
+    def post_json(self, url, data, headers=None, timeout=10):
+        import urllib.request
+        hdrs = {"Content-Type": "application/json"}
+        if headers:
+            hdrs.update(headers)
+        body = json.dumps(data).encode("utf-8")
+        req = urllib.request.Request(str(url), data=body, headers=hdrs, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+
+http = _HttpModule()
+
+_active_timers = {}
+_timer_counter = 0
+
+def set_interval(func, delay_ms):
+    """Repeats func on UI thread every delay_ms until clear_interval(id) or plugin unload."""
+    global _timer_counter
+    _timer_counter += 1
+    tid = _timer_counter
+    _active_timers[tid] = _active_plugin_id
+    def _tick():
+        if tid not in _active_timers:
+            return
+        try:
+            func()
+        except Exception as e:
+            log(f"Timer {tid} error: {e}")
+        if tid in _active_timers:
+            post_delayed(_tick, int(delay_ms))
+    post_delayed(_tick, int(delay_ms))
+    return tid
+
+def clear_interval(tid):
+    _active_timers.pop(tid, None)
 
 
 # ==========================================
@@ -723,6 +1035,56 @@ class _UiModule:
     def root_view(self):
         bridge = _get_bridge()
         return bridge.getFragmentRootView() if bridge else None
+
+    @property
+    def current_chat_id(self):
+        bridge = _get_bridge()
+        return int(bridge.getCurrentChatId()) if bridge else 0
+
+    def create_card(self, ctx=None, radius_dp=16, pad_dp=14):
+        c = ctx or get_app_context()
+        LL = jclass("android.widget.LinearLayout")
+        card = LL(c)
+        card.setOrientation(LL.VERTICAL)
+        p = theme.dp(pad_dp)
+        card.setPadding(p, p, p, p)
+        bg = theme.round_bg(theme.color("card"), radius_dp, theme.color("border"), 1)
+        if bg:
+            card.setBackground(bg)
+        return card
+
+    def create_text(self, text, size_dp=14, color_token="text", bold=False, ctx=None):
+        c = ctx or get_app_context()
+        TV = jclass("android.widget.TextView")
+        UV = jclass("android.util.TypedValue")
+        tv = TV(c)
+        tv.setText(str(text))
+        tv.setTextSize(UV.COMPLEX_UNIT_DIP, float(size_dp))
+        tv.setTextColor(theme.color(color_token))
+        if bold:
+            TF = jclass("android.graphics.Typeface")
+            tv.setTypeface(TF.DEFAULT_BOLD)
+        return tv
+
+    def create_button(self, text, on_click=None, accent=True, ctx=None):
+        c = ctx or get_app_context()
+        TV = jclass("android.widget.TextView")
+        UV = jclass("android.util.TypedValue")
+        G = jclass("android.view.Gravity")
+        btn = TV(c)
+        btn.setText(str(text))
+        btn.setTextSize(UV.COMPLEX_UNIT_DIP, 13.0)
+        btn.setGravity(G.CENTER)
+        btn.setTextColor(-1 if accent else theme.color("text"))
+        px = theme.dp(14)
+        py = theme.dp(10)
+        btn.setPadding(px, py, px, py)
+        bg = theme.round_bg(theme.color("accent") if accent else theme.color("pill"), 14, 0 if accent else theme.color("border"), 0 if accent else 1)
+        if bg:
+            btn.setBackground(bg)
+        if on_click is not None:
+            btn.setOnClickListener(lambda v: on_click())
+        return btn
 
     def add_overlay(self, view, gravity="bottom_center", width=-1, height=-2, margin_left=0, margin_top=0, margin_right=0, margin_bottom=0):
         bridge = _get_bridge()
@@ -972,7 +1334,9 @@ def unload_plugin(plugin_id):
         except Exception as e:
             log(f"Error in on_unload for '{plugin_id}': {e}")
 
-    # 3. Clean up settings and config
+    # 3. Clean up settings, config, and timers
+    for tid in [k for k, pid in list(_active_timers.items()) if pid == plugin_id]:
+        _active_timers.pop(tid, None)
     _plugin_settings.pop(plugin_id, None)
     _plugin_configs.pop(plugin_id, None)
     log(f"Plugin '{plugin_id}' unloaded.")
@@ -1043,6 +1407,19 @@ def _dispatch_send(chat_id, text, reply_to_id):
             traceback.print_exc()
 
     return msg.text
+
+
+def _dispatch_receive(chat_id, msg_id, text, sender_id, is_outgoing):
+    if not _on_receive_handlers:
+        return
+    msg = Message(chat_id=chat_id, text=text, message_id=msg_id, is_outgoing=bool(is_outgoing))
+    msg.sender_id = sender_id
+    for handler in list(_on_receive_handlers):
+        try:
+            handler(msg)
+        except Exception as e:
+            log(f"Error in on_receive handler {handler.__name__}: {e}")
+            traceback.print_exc()
 
 
 def get_chat_menu_actions():

@@ -71,7 +71,10 @@ public class NothingSshTerminalActivity extends BaseFragment implements NothingS
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_COPY, R.drawable.msg_copy);
@@ -97,7 +100,7 @@ public class NothingSshTerminalActivity extends BaseFragment implements NothingS
         });
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -151,7 +154,7 @@ public class NothingSshTerminalActivity extends BaseFragment implements NothingS
 
         inputEditText = new EditText(context);
         inputEditText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF171717));
-        inputEditText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        inputEditText.setTextColor(NothingTheme.textPrimary());
         inputEditText.setHintTextColor(0x55FFFFFF);
         inputEditText.setHint(NothingLocale.tr("Enter command...", "Введите команду..."));
         inputEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -222,7 +225,7 @@ public class NothingSshTerminalActivity extends BaseFragment implements NothingS
         Context context = row.getContext();
         TextView tv = new TextView(context);
         tv.setText(title);
-        tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        tv.setTextColor(NothingTheme.textPrimary());
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         tv.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
         tv.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(6), 0xFF222222));

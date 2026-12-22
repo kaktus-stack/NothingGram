@@ -132,9 +132,10 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
             actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         }
         actionBar.setTitle(NothingLocale.tr("Music", "Музыка"));
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
-        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
-        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
         actionBar.setCastShadows(false);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -158,7 +159,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // 1. Header Deck + Now Playing Card
         root.addView(buildHeaderSection(context), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -242,7 +243,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         nowTitleView = new TextView(context);
         nowTitleView.setTypeface(NothingTheme.getNtypeFont());
         nowTitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        nowTitleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        nowTitleView.setTextColor(NothingTheme.textPrimary());
         nowTitleView.setSingleLine(true);
         nowTitleView.setEllipsize(TextUtils.TruncateAt.END);
         topTitleRow.addView(nowTitleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -255,7 +256,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         nowSubtitleView = new TextView(context);
         nowSubtitleView.setTypeface(NothingTheme.getSecondaryFont());
         nowSubtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        nowSubtitleView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        nowSubtitleView.setTextColor(NothingTheme.textMuted());
         nowSubtitleView.setSingleLine(true);
         nowSubtitleView.setEllipsize(TextUtils.TruncateAt.END);
         infoCol.addView(nowSubtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
@@ -265,7 +266,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         ImageView shuffleBtn = new ImageView(context);
         shuffleBtn.setImageResource(R.drawable.filled_poll_shuffle_24);
         shuffleBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        shuffleBtn.setColorFilter(NothingTheme.COLOR_TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+        shuffleBtn.setColorFilter(NothingTheme.textMuted(), PorterDuff.Mode.SRC_IN);
         shuffleBtn.setBackground(makeCardBg(14, NothingSecurityConfig.getPortalPillColor(), NothingSecurityConfig.getPortalBorderColor(false)));
         shuffleBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
         shuffleBtn.setOnClickListener(v -> NothingLocalMusicController.playTracks(filteredTracks.isEmpty() ? allTracks : filteredTracks, null, true));
@@ -296,7 +297,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
         // Mini progress track
         nowProgressTrack = new FrameLayout(context);
-        nowProgressTrack.setBackgroundColor(0x22FFFFFF);
+        nowProgressTrack.setBackgroundColor(NothingTheme.divider());
         nowProgressFill = new View(context);
         nowProgressFill.setBackgroundColor(NothingTheme.COLOR_NOTHING_RED);
         nowProgressTrack.addView(nowProgressFill, LayoutHelper.createFrame(0, LayoutHelper.MATCH_PARENT));
@@ -313,14 +314,14 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
         ImageView searchIcon = new ImageView(context);
         searchIcon.setImageResource(R.drawable.outline_header_search);
-        searchIcon.setColorFilter(NothingTheme.COLOR_TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+        searchIcon.setColorFilter(NothingTheme.textMuted(), PorterDuff.Mode.SRC_IN);
         searchRow.addView(searchIcon, LayoutHelper.createLinear(18, 18, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
 
         searchInput = new EditText(context);
         searchInput.setBackground(null);
         searchInput.setHint(NothingLocale.tr("Filter device music, artist, album...", "Поиск трека, исполнителя или папки..."));
         searchInput.setHintTextColor(0xFF6B6B72);
-        searchInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        searchInput.setTextColor(NothingTheme.textPrimary());
         searchInput.setTypeface(NothingTheme.getNtypeFont());
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
         searchInput.setSingleLine(true);
@@ -341,7 +342,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         countBadgeView = new TextView(context);
         countBadgeView.setTypeface(NothingTheme.getNdotFont());
         countBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-        countBadgeView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        countBadgeView.setTextColor(NothingTheme.textMuted());
         searchRow.addView(countBadgeView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 4, 0, 4, 0));
 
         searchClear = new ImageView(context);
@@ -374,7 +375,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
         title.setText(NothingLocale.tr("DEVICE AUDIO ACCESS REQUIRED", "НУЖЕН ДОСТУП К АУДИО УСТРОЙСТВА"));
         title.setTypeface(NothingTheme.getNdotFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         card.addView(title);
 
         TextView sub = new TextView(context);
@@ -383,7 +384,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
                 "Разрешите доступ к аудиофайлам, чтобы слушать музыку с памяти телефона прямо в плеере NothingGram."));
         sub.setTypeface(NothingTheme.getSecondaryFont());
         sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        sub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        sub.setTextColor(NothingTheme.textMuted());
         card.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 14));
 
         TextView grant = new TextView(context);
@@ -442,7 +443,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
             chip.setText(TextUtils.isEmpty(folder) ? NothingLocale.tr("All Device", "Вся музыка") : folder);
             chip.setTypeface(NothingTheme.getNtypeFont());
             chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-            chip.setTextColor(active ? 0xFFFFFFFF : NothingTheme.COLOR_TEXT_MUTED);
+            chip.setTextColor(active ? 0xFFFFFFFF : NothingTheme.textMuted());
             chip.setPadding(dp(12), dp(6), dp(12), dp(6));
             chip.setBackground(makeCardBg(14,
                     active ? NothingTheme.COLOR_NOTHING_RED : NothingSecurityConfig.getPortalPillColor(),
@@ -631,7 +632,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
             cover = new CoverImage(context, 16);
             cover.setRadius(dp(10));
-            cover.setColors(0xFF161619, NothingTheme.COLOR_TEXT_MUTED);
+            cover.setColors(0xFF161619, NothingTheme.textMuted());
             addView(cover, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
             LinearLayout col = new LinearLayout(context);
@@ -647,7 +648,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
             artistTv = new TextView(context);
             artistTv.setTypeface(NothingTheme.getSecondaryFont());
             artistTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-            artistTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            artistTv.setTextColor(NothingTheme.textMuted());
             artistTv.setSingleLine(true);
             artistTv.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(artistTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
@@ -675,7 +676,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
             int mins = track.durationSec / 60;
             int secs = track.durationSec % 60;
             durationTv.setText(String.format(Locale.US, "%d:%02d", mins, secs));
-            durationTv.setTextColor(active ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_TEXT_MUTED);
+            durationTv.setTextColor(active ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted());
 
             cover.setMessage(track.messageObject);
             if (NothingLocalMusicController.getCachedCover(track.path) == null) {

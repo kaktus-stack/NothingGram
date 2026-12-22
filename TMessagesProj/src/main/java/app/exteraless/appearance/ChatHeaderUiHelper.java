@@ -80,28 +80,29 @@ public final class ChatHeaderUiHelper {
     }
 
     public static void setupChatTopFade(ChatActivityFadeView fadeView, ActionBar actionBar, int fadeColor, int actionBarHeight) {
-        final boolean glassActive = org.telegram.messenger.SharedConfig.chatBlurEnabled()
-            && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR);
-        if (glassActive) {
-            // Keep stacked top glass panels free of opaque dark fade curtains above, between, and below them.
-            fadeView.clearTopFadeColor();
-            final int statusEdge = org.telegram.messenger.AndroidUtilities.statusBarHeight + AndroidUtilities.dp(10);
-            fadeView.setFadeZoneTop(actionBar.getVisibility() == ActionBar.VISIBLE ? statusEdge : 0);
-            fadeView.setFadeHeightTop(AndroidUtilities.dp(18));
-            final int softAlpha = org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS) ? 44 : 80;
-            fadeView.setFadeTopAlpha(actionBar.getVisibility() == ActionBar.VISIBLE ? softAlpha : 0);
+        if (fadeView == null || actionBar == null) {
             return;
         }
-        fadeView.setFadeTopAlpha(actionBar.getVisibility() == ActionBar.VISIBLE ? 255 : 0);
-        final int zone = getChatTopFadeZone(actionBarHeight);
-        if (isMaterial3ChatHeaderStyle()) {
-            fadeView.setFadeZoneTop(getScaledChatTopFadeZone(actionBar, zone));
-            fadeView.setTopFadeColor(fadeColor);
-        } else {
-            fadeView.clearTopFadeColor();
-            fadeView.setFadeZoneTop(zone);
+        final boolean glassActive = org.telegram.messenger.SharedConfig.chatBlurEnabled()
+            && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BLUR)
+            && org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.checkBlurEnabled(null);
+        // Never draw an opaque dark fade curtain behind or under the top action bar / pinned / translate glass stack.
+        fadeView.clearTopFadeColor();
+        if (glassActive) {
+            fadeView.setFadeZoneTop(0);
+            fadeView.setFadeHeightTop(AndroidUtilities.dp(1));
+            fadeView.setFadeTopAlpha(0);
+            return;
         }
-        fadeView.setFadeHeightTop(getChatTopFadeHeight());
+        if (actionBar.getVisibility() != ActionBar.VISIBLE) {
+            fadeView.setFadeZoneTop(0);
+            fadeView.setFadeTopAlpha(0);
+            return;
+        }
+        final int statusZone = org.telegram.messenger.AndroidUtilities.statusBarHeight + AndroidUtilities.dp(8);
+        fadeView.setFadeZoneTop(statusZone);
+        fadeView.setFadeHeightTop(AndroidUtilities.dp(14));
+        fadeView.setFadeTopAlpha(64);
     }
 
     public static float getTopPanelActionBarGapOffset(ChatActivityTopPanelLayout topPanel) {

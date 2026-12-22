@@ -164,10 +164,69 @@ public class NothingBridge {
         mainHandler.post(() -> {
             try {
                 int account = UserConfig.selectedAccount;
-                // Use Telegram edit message helper
-                FileLog.d("NothingBridge: editing message " + messageId + " in " + chatId + " to: " + newText);
+                TLRPC.TL_messages_editMessage req = new TLRPC.TL_messages_editMessage();
+                req.peer = MessagesController.getInstance(account).getInputPeer(chatId);
+                if (req.peer == null) return;
+                req.id = messageId;
+                req.message = newText != null ? newText : "";
+                req.flags |= 2048;
+                ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+                    if (error != null) {
+                        FileLog.w("NothingBridge: editMessage error " + error.code + " " + error.text);
+                    }
+                });
             } catch (Throwable t) {
                 FileLog.e("NothingBridge: editMessage failed", t);
+            }
+        });
+    }
+
+    public static void dispatchOnReceiveMessage(int account, long chatId, int msgId, String text, long senderId, boolean isOutgoing) {
+        if (!pythonInitialized) return;
+        try {
+            Python py = Python.getInstance();
+            PyObject module = py.getModule("nothinggram");
+            module.callAttr("_dispatch_receive", chatId, msgId, text != null ? text : "", senderId, isOutgoing);
+        } catch (Throwable t) {
+            FileLog.e("NothingBridge: dispatchOnReceiveMessage failed", t);
+        }
+    }
+
+    public static void replyMessage(long chatId, int replyToId, String text) {
+        mainHandler.post(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                TLRPC.TL_messages_sendMessage req = new TLRPC.TL_messages_sendMessage();
+                req.peer = MessagesController.getInstance(account).getInputPeer(chatId);
+                if (req.peer == null) return;
+                req.message = text != null ? text : "";
+                req.random_id = Utilities.random.nextLong();
+                if (replyToId > 0) {
+                    TLRPC.TL_inputReplyToMessage reply = new TLRPC.TL_inputReplyToMessage();
+                    reply.reply_to_msg_id = replyToId;
+                    req.reply_to = reply;
+                    req.flags |= 1;
+                }
+                ConnectionsManager.getInstance(account).sendRequest(req, null);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: replyMessage failed", t);
+            }
+        });
+    }
+
+    public static void forwardMessage(long fromChatId, long toChatId, int messageId) {
+        mainHandler.post(() -> {
+            try {
+                int account = UserConfig.selectedAccount;
+                TLRPC.TL_messages_forwardMessages req = new TLRPC.TL_messages_forwardMessages();
+                req.from_peer = MessagesController.getInstance(account).getInputPeer(fromChatId);
+                req.to_peer = MessagesController.getInstance(account).getInputPeer(toChatId);
+                if (req.from_peer == null || req.to_peer == null) return;
+                req.id.add(messageId);
+                req.random_id.add(Utilities.random.nextLong());
+                ConnectionsManager.getInstance(account).sendRequest(req, null);
+            } catch (Throwable t) {
+                FileLog.e("NothingBridge: forwardMessage failed", t);
             }
         });
     }
@@ -348,6 +407,283 @@ public class NothingBridge {
 
     public static float getVisualStickerSize() {
         return NothingVisualsConfig.getStickerSize();
+    }
+
+    public static boolean isMotionBlurEnabled() {
+        return NothingVisualsConfig.isMotionBlurEnabled();
+    }
+
+    public static void setMotionBlurEnabled(boolean enabled) {
+        mainHandler.post(() -> NothingVisualsConfig.setMotionBlurEnabled(enabled));
+    }
+
+    public static float getMotionBlurIntensity() {
+        return NothingVisualsConfig.getMotionBlurIntensity();
+    }
+
+    public static void setMotionBlurIntensity(float value) {
+        mainHandler.post(() -> NothingVisualsConfig.setMotionBlurIntensity(value));
+    }
+
+    public static int getMotionBlurMode() {
+        return NothingVisualsConfig.getMotionBlurMode();
+    }
+
+    public static void setMotionBlurMode(int mode) {
+        mainHandler.post(() -> NothingVisualsConfig.setMotionBlurMode(mode));
+    }
+
+    public static int getParticleStyle() {
+        return NothingVisualsConfig.getChatParticleStyle();
+    }
+
+    public static void setParticleStyle(int style) {
+        mainHandler.post(() -> NothingVisualsConfig.setChatParticleStyle(style));
+    }
+
+    public static int getParticleCount() {
+        return NothingVisualsConfig.getChatParticleCount();
+    }
+
+    public static void setParticleCount(int count) {
+        mainHandler.post(() -> NothingVisualsConfig.setChatParticleCount(Math.max(10, Math.min(300, count))));
+    }
+
+    public static float getParticleSpeed() {
+        return NothingVisualsConfig.getChatParticleSpeed();
+    }
+
+    public static void setParticleSpeed(float speed) {
+        mainHandler.post(() -> NothingVisualsConfig.setChatParticleSpeed(speed));
+    }
+
+    public static float getParticleSize() {
+        return NothingVisualsConfig.getChatParticleSize();
+    }
+
+    public static void setParticleSize(float size) {
+        mainHandler.post(() -> NothingVisualsConfig.setChatParticleSize(size));
+    }
+
+    public static boolean isLiquidGlassEnabled() {
+        return NothingVisualsConfig.isLiquidGlassEnabled();
+    }
+
+    public static void setLiquidGlassEnabled(boolean enabled) {
+        mainHandler.post(() -> NothingVisualsConfig.setLiquidGlassEnabled(enabled));
+    }
+
+    public static float getLiquidGlassAlpha() {
+        return NothingVisualsConfig.getLiquidGlassAlpha();
+    }
+
+    public static void setLiquidGlassAlpha(float alpha) {
+        mainHandler.post(() -> NothingVisualsConfig.setLiquidGlassAlpha(alpha));
+    }
+
+    public static float getLiquidGlassBlur() {
+        return NothingVisualsConfig.getLiquidGlassBlur();
+    }
+
+    public static void setLiquidGlassBlur(float blur) {
+        mainHandler.post(() -> NothingVisualsConfig.setLiquidGlassBlur(blur));
+    }
+
+    public static float getLiquidGlassRefraction() {
+        return NothingVisualsConfig.getLiquidGlassRefraction();
+    }
+
+    public static void setLiquidGlassRefraction(float refraction) {
+        mainHandler.post(() -> NothingVisualsConfig.setLiquidGlassRefraction(refraction));
+    }
+
+    public static float getLiquidGlassIndex() {
+        return NothingVisualsConfig.getLiquidGlassIndex();
+    }
+
+    public static void setLiquidGlassIndex(float ior) {
+        mainHandler.post(() -> NothingVisualsConfig.setLiquidGlassIndex(ior));
+    }
+
+    public static void applyLiquidGlassPreset(int preset) {
+        mainHandler.post(() -> NothingVisualsConfig.applyLiquidGlassPreset(preset));
+    }
+
+    public static int getFontChoice() {
+        return NothingVisualsConfig.getFontChoice();
+    }
+
+    public static void setFontChoice(int choice) {
+        mainHandler.post(() -> NothingVisualsConfig.setFontChoice(choice));
+    }
+
+    public static boolean isDarkTheme() {
+        return org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+    }
+
+    public static int getNothingColor(String token) {
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        if (token == null) return NothingTheme.textPrimary();
+        switch (token.toLowerCase(java.util.Locale.ROOT)) {
+            case "bg":
+            case "background": return NothingTheme.bg();
+            case "surface": return NothingTheme.surface();
+            case "card": return NothingTheme.card();
+            case "elevated": return NothingTheme.elevated();
+            case "pill": return NothingTheme.pillBg();
+            case "text":
+            case "primary": return NothingTheme.textPrimary();
+            case "secondary": return NothingTheme.textSecondary();
+            case "muted": return NothingTheme.textMuted();
+            case "accent":
+            case "red": return NothingTheme.COLOR_NOTHING_RED;
+            case "border": return NothingTheme.borderSubtle();
+            case "divider": return NothingTheme.divider();
+            case "glass": return NothingTheme.glassTint();
+            default: return NothingTheme.textPrimary();
+        }
+    }
+
+    public static int dp(float value) {
+        return AndroidUtilities.dp(value);
+    }
+
+    public static float sp(float value) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, ApplicationLoader.applicationContext.getResources().getDisplayMetrics());
+    }
+
+    public static android.graphics.drawable.GradientDrawable createRoundedDrawable(int color, float radiusDp, int strokeColor, float strokeDp) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        gd.setCornerRadius(AndroidUtilities.dp(radiusDp));
+        gd.setColor(color);
+        if (strokeDp > 0f && strokeColor != 0) {
+            gd.setStroke(Math.max(1, AndroidUtilities.dp(strokeDp)), strokeColor);
+        }
+        return gd;
+    }
+
+    public static long getCurrentChatId() {
+        BaseFragment f = LaunchActivity.getLastFragment();
+        if (f instanceof org.telegram.ui.ChatActivity) {
+            return ((org.telegram.ui.ChatActivity) f).getDialogId();
+        }
+        return 0L;
+    }
+
+    // =========================================================================
+    // Technical, Network & System Info API
+    // =========================================================================
+
+    public static String getNetworkInfoJson() {
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject();
+            obj.put("preset", org.telegram.nothing.technical.NothingTechnicalConfig.getNetworkPreset());
+            obj.put("custom", org.telegram.nothing.technical.NothingTechnicalConfig.isCustomNetworkTuning());
+            obj.put("dl_chunk_kb", org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadChunkKb());
+            obj.put("dl_small_chunk_kb", org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadSmallChunkKb());
+            obj.put("dl_requests", org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadMaxRequests());
+            obj.put("dl_big_mb", org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadBigFileFromMb());
+            obj.put("ul_chunk_kb", org.telegram.nothing.technical.NothingTechnicalConfig.getUploadChunkKb());
+            obj.put("ul_requests", org.telegram.nothing.technical.NothingTechnicalConfig.getUploadMaxRequests());
+            obj.put("ul_connections", org.telegram.nothing.technical.NothingTechnicalConfig.getUploadConnectionsCount());
+            obj.put("ul_buffer_mb", org.telegram.nothing.technical.NothingTechnicalConfig.getUploadMaxBufferMb());
+            return obj.toString();
+        } catch (Throwable t) {
+            return "{}";
+        }
+    }
+
+    public static void setDownloadTuning(int chunkKb, int requests, int bigFromMb) {
+        org.telegram.nothing.technical.NothingTechnicalConfig.setDownloadChunkKb(chunkKb);
+        org.telegram.nothing.technical.NothingTechnicalConfig.setDownloadMaxRequests(requests);
+        org.telegram.nothing.technical.NothingTechnicalConfig.setDownloadBigFileFromMb(bigFromMb);
+    }
+
+    public static void setUploadTuning(int chunkKb, int requests, int connections, int bufferMb) {
+        org.telegram.nothing.technical.NothingTechnicalConfig.setUploadChunkKb(chunkKb);
+        org.telegram.nothing.technical.NothingTechnicalConfig.setUploadMaxRequests(requests);
+        org.telegram.nothing.technical.NothingTechnicalConfig.setUploadConnectionsCount(connections);
+        org.telegram.nothing.technical.NothingTechnicalConfig.setUploadMaxBufferMb(bufferMb);
+    }
+
+    public static void applyNetworkPreset(int preset) {
+        org.telegram.nothing.technical.NothingTechnicalConfig.applyNetworkPreset(preset);
+    }
+
+    public static String getAppVersion() {
+        return org.telegram.messenger.BuildConfig.VERSION_NAME + " (" + org.telegram.messenger.BuildConfig.VERSION_CODE + ")";
+    }
+
+    public static int getAndroidSdk() {
+        return android.os.Build.VERSION.SDK_INT;
+    }
+
+    public static boolean isGhostModeActive() {
+        return tw.nekomimi.nekogram.NekoConfig.isGhostModeActive();
+    }
+
+    public static boolean isScreenOn() {
+        return ApplicationLoader.isScreenOn;
+    }
+
+    public static boolean isAppForeground() {
+        return !ApplicationLoader.mainInterfacePaused;
+    }
+
+    public static void triggerGlyphPulse(int durationMs) {
+        mainHandler.post(() -> {
+            try {
+                org.telegram.messenger.AndroidUtilities.vibrateCursor(null);
+            } catch (Throwable ignored) {}
+            try {
+                android.os.Vibrator v = (android.os.Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) {
+                    v.vibrate(Math.max(15, Math.min(500, durationMs)));
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public static String getChatInfoJson(long dialogId) {
+        try {
+            int account = UserConfig.selectedAccount;
+            MessagesController mc = MessagesController.getInstance(account);
+            org.json.JSONObject obj = new org.json.JSONObject();
+            obj.put("id", dialogId);
+            if (dialogId > 0) {
+                TLRPC.User u = mc.getUser(dialogId);
+                obj.put("type", "user");
+                if (u != null) {
+                    obj.put("title", ((u.first_name != null ? u.first_name : "") + " " + (u.last_name != null ? u.last_name : "")).trim());
+                    obj.put("username", u.username != null ? u.username : "");
+                    obj.put("is_bot", u.bot);
+                    obj.put("is_contact", u.contact);
+                    int now = ConnectionsManager.getInstance(account).getCurrentTime();
+                    boolean online = u.status instanceof TLRPC.TL_userStatusOnline && u.status.expires > now;
+                    obj.put("is_online", online);
+                }
+            } else {
+                TLRPC.Chat c = mc.getChat(-dialogId);
+                obj.put("type", "chat");
+                if (c != null) {
+                    obj.put("title", c.title != null ? c.title : "");
+                    obj.put("username", c.username != null ? c.username : "");
+                    obj.put("is_channel", org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(c));
+                    obj.put("participants", c.participants_count);
+                }
+            }
+            TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);
+            obj.put("unread", d != null ? d.unread_count : 0);
+            obj.put("top_message", d != null ? d.top_message : 0);
+            return obj.toString();
+        } catch (Throwable t) {
+            return "{}";
+        }
+    }
+
+    public static String getUserInfoJson(long userId) {
+        return getChatInfoJson(Math.abs(userId));
     }
 
     public static int getThemeKeyByName(String name) {
@@ -594,19 +930,19 @@ public class NothingBridge {
                 BottomSheet.Builder builder = new BottomSheet.Builder(activity, false);
                 LinearLayout container = new LinearLayout(activity);
                 container.setOrientation(LinearLayout.VERTICAL);
-                container.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                container.setBackgroundColor(NothingTheme.bg());
                 container.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(20));
 
                 if (title != null && !title.isEmpty()) {
                     TextView tv = new TextView(activity);
                     tv.setText(title);
-                    tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    tv.setTextColor(NothingTheme.textPrimary());
                     tv.setTypeface(NothingTheme.getNdotFont());
                     tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
                     container.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
                     View div = new View(activity);
-                    div.setBackgroundColor(0x1AFFFFFF);
+                    div.setBackgroundColor(NothingTheme.divider());
                     container.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 12));
                 }
 

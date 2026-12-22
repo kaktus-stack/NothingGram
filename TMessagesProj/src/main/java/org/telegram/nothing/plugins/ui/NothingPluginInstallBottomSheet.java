@@ -169,7 +169,7 @@ public class NothingPluginInstallBottomSheet {
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
 
         LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -184,7 +184,7 @@ public class NothingPluginInstallBottomSheet {
         // 2. Title
         TextView headerTitle = new TextView(context);
         headerTitle.setText("( NOTHING ) INSTALL PLUGIN");
-        headerTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        headerTitle.setTextColor(NothingTheme.textPrimary());
         headerTitle.setTypeface(NothingTheme.getNdotFont());
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         headerTitle.setGravity(Gravity.CENTER);
@@ -212,14 +212,14 @@ public class NothingPluginInstallBottomSheet {
 
         TextView nameText = new TextView(context);
         nameText.setText(record.name);
-        nameText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        nameText.setTextColor(NothingTheme.textPrimary());
         nameText.setTypeface(NothingTheme.getNdotFont());
         nameText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         nameRow.addView(nameText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
 
         TextView versionBadge = new TextView(context);
         versionBadge.setText("v" + record.version);
-        versionBadge.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        versionBadge.setTextColor(NothingTheme.textMuted());
         versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
         versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
@@ -228,7 +228,7 @@ public class NothingPluginInstallBottomSheet {
 
         TextView descText = new TextView(context);
         descText.setText(record.description);
-        descText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        descText.setTextColor(NothingTheme.textMuted());
         descText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         infoCol.addView(descText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
 
@@ -252,7 +252,7 @@ public class NothingPluginInstallBottomSheet {
 
         TextView permsTitle = new TextView(context);
         permsTitle.setText("ПРАВА ДОСТУПА (SENTINEL)");
-        permsTitle.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        permsTitle.setTextColor(NothingTheme.textMuted());
         permsTitle.setTypeface(NothingTheme.getNdotFont());
         permsTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         permsBox.addView(permsTitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
@@ -274,7 +274,7 @@ public class NothingPluginInstallBottomSheet {
                 pBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
 
                 TextView pDesc = new TextView(context);
-                pDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                pDesc.setTextColor(NothingTheme.textMuted());
                 pDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
 
                 if ("art_hooks".equalsIgnoreCase(p)) {
@@ -291,7 +291,7 @@ public class NothingPluginInstallBottomSheet {
                     pDesc.setText("Чтение и запись файлов на накопитель устройства");
                 } else {
                     pBadge.setText("[ 🔑 " + p.toUpperCase() + " ]");
-                    pBadge.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    pBadge.setTextColor(NothingTheme.textPrimary());
                     pDesc.setText("Пользовательское разрешение системы");
                 }
 
@@ -316,14 +316,14 @@ public class NothingPluginInstallBottomSheet {
 
         TextView filesTitle = new TextView(context);
         filesTitle.setText("Файлы в архиве (" + fileList.size() + ")");
-        filesTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        filesTitle.setTextColor(NothingTheme.textPrimary());
         filesTitle.setTypeface(NothingTheme.getNdotFont());
         filesTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         filesHeader.addView(filesTitle, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
         TextView toggleArrow = new TextView(context);
         toggleArrow.setText("▼");
-        toggleArrow.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        toggleArrow.setTextColor(NothingTheme.textMuted());
         toggleArrow.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         filesHeader.addView(toggleArrow, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -343,13 +343,13 @@ public class NothingPluginInstallBottomSheet {
 
             TextView itemName = new TextView(context);
             itemName.setText("• " + item.name);
-            itemName.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            itemName.setTextColor(NothingTheme.textPrimary());
             itemName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             row.addView(itemName, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
             TextView itemSize = new TextView(context);
             itemSize.setText(AndroidUtilities.formatFileSize(item.size));
-            itemSize.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            itemSize.setTextColor(NothingTheme.textMuted());
             itemSize.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             row.addView(itemSize, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -374,7 +374,7 @@ public class NothingPluginInstallBottomSheet {
         aiAuditBtn.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
 
         TextView aiResultText = new TextView(context);
-        aiResultText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        aiResultText.setTextColor(NothingTheme.textPrimary());
         aiResultText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         aiResultText.setBackground(Theme.createRoundRectDrawable(r, 0xFF101010));
         aiResultText.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
@@ -422,7 +422,7 @@ public class NothingPluginInstallBottomSheet {
         // 7. Cancel button
         TextView cancelBtn = new TextView(context);
         cancelBtn.setText(getString(R.string.Cancel));
-        cancelBtn.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        cancelBtn.setTextColor(NothingTheme.textMuted());
         cancelBtn.setTypeface(NothingTheme.getNdotFont());
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         cancelBtn.setGravity(Gravity.CENTER);
@@ -434,7 +434,7 @@ public class NothingPluginInstallBottomSheet {
 
         builder.setCustomView(scrollView);
         BottomSheet sheet = builder.create();
-        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        sheet.setBackgroundColor(NothingTheme.bg());
         sheetHolder[0] = sheet;
         sheet.show();
     }
@@ -518,7 +518,7 @@ public class NothingPluginInstallBottomSheet {
             super(context);
             this.iconBitmap = bitmap;
             this.initials = !TextUtils.isEmpty(name) ? name.substring(0, Math.min(name.length(), 2)).toUpperCase() : "N";
-            textPaint.setColor(NothingTheme.COLOR_PURE_WHITE);
+            textPaint.setColor(NothingTheme.textPrimary());
             textPaint.setTypeface(NothingTheme.getNdotFont());
             textPaint.setTextAlign(Paint.Align.CENTER);
         }

@@ -216,14 +216,22 @@ public class NothingAutoResponderController implements NotificationCenter.Notifi
             if (trigger == NothingConvenienceConfig.TRIGGER_WHEN_AWAY) {
                 boolean screenOn = ApplicationLoader.isScreenOn;
                 boolean appPaused = ApplicationLoader.mainInterfacePaused;
-                boolean isLookingAtChat = isUserViewingChat(dialogId);
-                // If user has screen ON, app in foreground, AND actively viewing this specific chat, we are not away
-                if (screenOn && !appPaused && isLookingAtChat) {
-                    Log.d(TAG, "Skip: user is currently actively viewing this chat (screenOn=" + screenOn + ", appPaused=" + appPaused + ")");
+                // Whenever the user has screen on and NothingGram open in foreground, they are NOT away.
+                if (screenOn && !appPaused) {
+                    Log.d(TAG, "Skip: user is currently active/online in app (screenOn=" + screenOn + ", appPaused=" + appPaused + ")");
                     return;
                 }
             } else if (trigger == NothingConvenienceConfig.TRIGGER_PEER_OFFLINE) {
-                boolean peerOnline = user != null && user.status instanceof TLRPC.TL_userStatusOnline;
+                boolean peerOnline = false;
+                if (user != null) {
+                    int curTime = ConnectionsManager.getInstance(account).getCurrentTime();
+                    if (user.status instanceof TLRPC.TL_userStatusOnline && user.status.expires > curTime) {
+                        peerOnline = true;
+                    } else if (user.status != null && user.status.expires <= 0) {
+                        Integer privacyTs = MessagesController.getInstance(account).onlinePrivacy.get(user.id);
+                        peerOnline = privacyTs != null && privacyTs >= curTime - 30;
+                    }
+                }
                 if (peerOnline) {
                     Log.d(TAG, "Skip: peer is currently online");
                     return;

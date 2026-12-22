@@ -126,7 +126,10 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_BUILD, R.drawable.msg_download);
@@ -146,7 +149,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // Tab strip
         LinearLayout tabBar = new LinearLayout(context);
@@ -219,7 +222,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         aiCard.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
 
         aiBadgeView = new TextView(context);
-        aiBadgeView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        aiBadgeView.setTextColor(NothingTheme.textPrimary());
         aiBadgeView.setTypeface(NothingTheme.getNtypeFont());
         aiBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         aiCard.addView(aiBadgeView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
@@ -273,8 +276,8 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         // Goal input
         goalEdit = new EditText(context);
         goalEdit.setHint(NothingLocale.tr("Describe plugin logic or edits...", "Что должен делать плагин?"));
-        goalEdit.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
-        goalEdit.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        goalEdit.setHintTextColor(NothingTheme.textMuted());
+        goalEdit.setTextColor(NothingTheme.textPrimary());
         goalEdit.setTypeface(NothingTheme.getNtypeFont());
         goalEdit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
         goalEdit.setMinLines(2);
@@ -335,7 +338,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         // Editor
         codeEdit = new EditText(context);
         codeEdit.setTypeface(Typeface.MONOSPACE);
-        codeEdit.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        codeEdit.setTextColor(NothingTheme.textPrimary());
         codeEdit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
         codeEdit.setGravity(Gravity.TOP | Gravity.START);
         codeEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -404,7 +407,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         col.addView(clearBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         buildStatusView = new TextView(context);
-        buildStatusView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        buildStatusView.setTextColor(NothingTheme.textMuted());
         buildStatusView.setTypeface(NothingTheme.getNtypeFont());
         buildStatusView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         col.addView(buildStatusView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -424,7 +427,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         EditText et = new EditText(context);
         et.setHint(hint);
         et.setHintTextColor(0x66FFFFFF);
-        et.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        et.setTextColor(NothingTheme.textPrimary());
         et.setTypeface(NothingTheme.getNtypeFont());
         et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         if (multiline) {
@@ -1037,14 +1040,14 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         EditText keyEt = new EditText(context);
         keyEt.setText(NothingAiClient.getApiKey());
         keyEt.setHint("AIza... / sk-ant-... / sk-or-... / gsk_...");
-        keyEt.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        keyEt.setTextColor(NothingTheme.textPrimary());
         keyEt.setHintTextColor(0x66FFFFFF);
         box.addView(keyEt, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
         EditText baseEt = new EditText(context);
         baseEt.setText(NothingAiClient.getCustomBaseUrl());
         baseEt.setHint("Base URL (Custom)");
-        baseEt.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        baseEt.setTextColor(NothingTheme.textPrimary());
         baseEt.setHintTextColor(0x66FFFFFF);
         box.addView(baseEt, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -1094,7 +1097,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         b.setTitle(NothingLocale.tr("New Project File", "Новый файл проекта"));
         EditText et = new EditText(context);
         et.setHint("helpers.py");
-        et.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        et.setTextColor(NothingTheme.textPrimary());
         et.setHintTextColor(0x66FFFFFF);
         b.setView(et);
         b.setPositiveButton(NothingLocale.tr("Create", "Создать"), (d, w) -> {
@@ -1157,7 +1160,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
     }
 
     private void stylePill(TextView tv, boolean accent) {
-        tv.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+        tv.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(accent ? 0x2BD71921 : 0xFF141416);
         bg.setCornerRadius(AndroidUtilities.dp(8));

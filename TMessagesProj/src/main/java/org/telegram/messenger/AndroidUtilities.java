@@ -3927,6 +3927,63 @@ public class AndroidUtilities {
         return "com.android.providers.media.documents".equals(uri.getAuthority());
     }
 
+    public static File generateCachePicturePath(String ext) {
+        try {
+            File cacheDir = new File(ApplicationLoader.applicationContext.getCacheDir(), "camera_tmp");
+            if (!cacheDir.exists()) {
+                cacheDir.mkdirs();
+            }
+            File noMedia = new File(cacheDir, ".nomedia");
+            if (!noMedia.exists()) {
+                try {
+                    noMedia.createNewFile();
+                } catch (Throwable ignored) {}
+            }
+            return new File(cacheDir, generateFileName(0, ext));
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
+    public static File generateCacheVideoPath() {
+        try {
+            File cacheDir = new File(ApplicationLoader.applicationContext.getCacheDir(), "camera_tmp");
+            if (!cacheDir.exists()) {
+                cacheDir.mkdirs();
+            }
+            File noMedia = new File(cacheDir, ".nomedia");
+            if (!noMedia.exists()) {
+                try {
+                    noMedia.createNewFile();
+                } catch (Throwable ignored) {}
+            }
+            return new File(cacheDir, generateFileName(1, "mp4"));
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
+    public static boolean isAppPrivateCachePath(String path) {
+        if (TextUtils.isEmpty(path) || ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        try {
+            File cacheDir = ApplicationLoader.applicationContext.getCacheDir();
+            if (cacheDir != null && path.startsWith(cacheDir.getAbsolutePath())) {
+                return true;
+            }
+            File extCache = ApplicationLoader.applicationContext.getExternalCacheDir();
+            if (extCache != null && path.startsWith(extCache.getAbsolutePath())) {
+                return true;
+            }
+            return path.contains("/camera_tmp/");
+        } catch (Throwable ignored) {
+            return path.contains("/camera_tmp/");
+        }
+    }
+
     public static File generatePicturePath() {
         return generatePicturePath(false, null);
     }

@@ -225,14 +225,17 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                     }
 
-                    final float alpha = getGlassBgAlpha(0.76f);
-                    final int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
+                    final float alpha = getGlassBgAlpha(0.72f);
+                    int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
+                    if (isDark && (colorBg & 0x00FFFFFF) == 0) {
+                        colorBg = 0xFF16161A;
+                    }
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x22FFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x10FFFFFF)
                 .setStrokeColorFull((r, isDark) -> Theme.getDividerColor(r))
-                .setShadowColor(0x20000000, 0)
+                .setShadowColor(0x10000000, 0)
                 //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
                 .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
                 .build();
@@ -280,8 +283,11 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                 }
 
-                final float alpha = getGlassBgAlpha(0.76f);
-                final int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
+                final float alpha = getGlassBgAlpha(0.72f);
+                int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
+                if (isDark && (colorBg & 0x00FFFFFF) == 0) {
+                    colorBg = 0xFF16161A;
+                }
                 return Theme.multAlpha(colorBg, alpha);
             })
             .setStrokeColorTop(0, 0)

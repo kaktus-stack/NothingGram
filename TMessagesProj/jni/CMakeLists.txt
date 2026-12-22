@@ -188,6 +188,7 @@ add_library(${NATIVE_LIB} SHARED
         secureid_ocr.cpp
         tde2e/bridge.cpp
         nothing_particles.cpp
+        nothing_visuals.cpp
 )
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it

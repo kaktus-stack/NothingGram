@@ -6327,6 +6327,7 @@ public class Theme {
     }
 
     private static void applyNothingThemeOverrides(SparseIntArray colors, boolean isDark) {
+        org.telegram.nothing.ui.NothingTheme.setDarkMode(isDark);
         if (colors == null) return;
         final int nothingRed = org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED;
         final int nothingRedPressed = 0xFFB8141B;

@@ -37,7 +37,10 @@ public class NothingLogsActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -49,7 +52,7 @@ public class NothingLogsActivity extends BaseFragment {
         });
 
         ScrollView mainScrollView = new ScrollView(context);
-        mainScrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        mainScrollView.setBackgroundColor(NothingTheme.bg());
         mainScrollView.setVerticalScrollBarEnabled(false);
         org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(mainScrollView);
 
@@ -64,7 +67,7 @@ public class NothingLogsActivity extends BaseFragment {
 
         LinearLayout switchCard = new LinearLayout(context);
         switchCard.setOrientation(LinearLayout.VERTICAL);
-        switchCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        switchCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         loggingSwitchCell = new TextCheckCell(context);
         loggingSwitchCell.setBackgroundColor(0x00000000);
@@ -80,7 +83,7 @@ public class NothingLogsActivity extends BaseFragment {
 
         TextView switchDesc = new TextView(context);
         switchDesc.setText("Локальная запись журнала отладки, сетевых запросов и трассировок ошибок. Помогает оперативно находить причины сбоев. Данные никуда не отправляются без вашего ведома.");
-        switchDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        switchDesc.setTextColor(NothingTheme.textMuted());
         switchDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         switchDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(switchDesc);
@@ -91,7 +94,7 @@ public class NothingLogsActivity extends BaseFragment {
         LinearLayout crashCardLayout = new LinearLayout(context);
         crashCard = crashCardLayout;
         crashCardLayout.setOrientation(LinearLayout.VERTICAL);
-        crashCardLayout.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        crashCardLayout.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
         crashCardLayout.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         final String crashReport = NothingLogManager.getLastCrashReport();
@@ -99,7 +102,7 @@ public class NothingLogsActivity extends BaseFragment {
         crashTextView = new TextView(context);
         crashTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         crashTextView.setTypeface(AndroidUtilities.mono());
-        crashTextView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        crashTextView.setTextColor(NothingTheme.textPrimary());
         crashTextView.setTextIsSelectable(true);
 
         if (TextUtils.isEmpty(crashReport)) {
@@ -143,13 +146,13 @@ public class NothingLogsActivity extends BaseFragment {
 
         LinearLayout logcatCard = new LinearLayout(context);
         logcatCard.setOrientation(LinearLayout.VERTICAL);
-        logcatCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        logcatCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
         logcatCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         logcatTextView = new TextView(context);
         logcatTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         logcatTextView.setTypeface(AndroidUtilities.mono());
-        logcatTextView.setTextColor(0xFFCCCCCC);
+        logcatTextView.setTextColor(NothingTheme.textSecondary());
         logcatTextView.setTextIsSelectable(true);
         logcatTextView.setText("Загрузка журнала...");
 
@@ -206,12 +209,12 @@ public class NothingLogsActivity extends BaseFragment {
 
         LinearLayout sysCard = new LinearLayout(context);
         sysCard.setOrientation(LinearLayout.VERTICAL);
-        sysCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        sysCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
         sysCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         TextView sysInfoTv = new TextView(context);
         sysInfoTv.setText(NothingLogManager.getDeviceInfoSummary());
-        sysInfoTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        sysInfoTv.setTextColor(NothingTheme.textMuted());
         sysInfoTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         sysInfoTv.setTypeface(AndroidUtilities.mono());
         sysCard.addView(sysInfoTv);
@@ -226,7 +229,7 @@ public class NothingLogsActivity extends BaseFragment {
     private Button createSmallButton(Context context, String label, View.OnClickListener onClickListener) {
         Button btn = new Button(context);
         btn.setText(label);
-        btn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        btn.setTextColor(NothingTheme.textPrimary());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         btn.setTypeface(NothingTheme.getNtypeFont());
         btn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));

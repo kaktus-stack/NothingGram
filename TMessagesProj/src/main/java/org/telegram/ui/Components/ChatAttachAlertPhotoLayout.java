@@ -2277,7 +2277,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 if (!(parentAlert.baseFragment instanceof ChatActivity) || !((ChatActivity) parentAlert.baseFragment).isSecretChat()) {
                     for (int a = 0, size = cameraPhotos.size(); a < size; a++) {
                         MediaController.PhotoEntry entry = (MediaController.PhotoEntry) cameraPhotos.get(a);
-                        if (entry.ttl > 0) {
+                        if (entry.ttl > 0 || AndroidUtilities.isAppPrivateCachePath(entry.path)) {
                             continue;
                         }
                         AndroidUtilities.addMediaToGallery(entry.path);
@@ -2856,7 +2856,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 } else {
                     videoPath = currentPicturePath;
                 }
-                if (!(parentAlert.baseFragment instanceof ChatActivity) || !((ChatActivity) parentAlert.baseFragment).isSecretChat()) {
+                if ((!(parentAlert.baseFragment instanceof ChatActivity) || !((ChatActivity) parentAlert.baseFragment).isSecretChat())
+                        && !AndroidUtilities.isAppPrivateCachePath(currentPicturePath)) {
                     AndroidUtilities.addMediaToGallery(currentPicturePath);
                 }
                 currentPicturePath = null;

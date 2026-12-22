@@ -301,10 +301,14 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        // Ускорение загрузки, три уровня — перенос FileLoadOperation.updateParams
-        // exteraGram (12.9.0, строка 1758). Уровень 2 берёт куски по мегабайту и
-        // двенадцать параллельных запросов.
-        if (app.exteraless.general.GeneralConfig.INSTANCE.downloadSpeedBoost() == 2) {
+        if (org.telegram.nothing.technical.NothingTechnicalConfig.isCustomNetworkTuning() && !forceSmallChunk) {
+            downloadChunkSize = org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadSmallChunkKb() * 1024;
+            downloadChunkSizeBig = org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadChunkKb() * 1024;
+            int reqs = org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadMaxRequests();
+            maxDownloadRequests = reqs;
+            maxDownloadRequestsBig = reqs;
+            bigFileSizeFrom = org.telegram.nothing.technical.NothingTechnicalConfig.getDownloadBigFileFromMb() * 1024 * 1024;
+        } else if (app.exteraless.general.GeneralConfig.INSTANCE.downloadSpeedBoost() == 2) {
             downloadChunkSizeBig = 1024 * 1024;
             maxDownloadRequests = 12;
             maxDownloadRequestsBig = 12;

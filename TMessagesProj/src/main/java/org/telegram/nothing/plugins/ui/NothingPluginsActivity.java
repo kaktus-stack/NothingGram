@@ -127,7 +127,7 @@ public class NothingPluginsActivity extends BaseFragment {
         btn.setText(label);
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(accent ? 0x2BD71921 : 0xFF141416);
         bg.setCornerRadius(AndroidUtilities.dp(8));
@@ -147,7 +147,10 @@ public class NothingPluginsActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_INSTALL, R.drawable.msg_add);
@@ -179,18 +182,18 @@ public class NothingPluginsActivity extends BaseFragment {
 
         LinearLayout outer = new LinearLayout(context);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        outer.setBackgroundColor(NothingTheme.bg());
 
         // Sleek Nothing OS summary & quick-action bar
         LinearLayout topStrip = new LinearLayout(context);
         topStrip.setOrientation(LinearLayout.VERTICAL);
-        topStrip.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        topStrip.setBackgroundColor(NothingTheme.bg());
         topStrip.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
 
         summaryText = new TextView(context);
         summaryText.setTypeface(NothingTheme.getNdotFont());
         summaryText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        summaryText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        summaryText.setTextColor(NothingTheme.textMuted());
         summaryText.setLetterSpacing(0.04f);
         topStrip.addView(summaryText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
         updateSummaryBar();
@@ -217,7 +220,7 @@ public class NothingPluginsActivity extends BaseFragment {
         outer.addView(topDivider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
         FrameLayout root = new FrameLayout(context);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
@@ -251,7 +254,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         TextView title = new TextView(context);
         title.setText(getString(R.string.NothingPluginsEmpty));
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         title.setTypeface(NothingTheme.getNdotFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         title.setGravity(Gravity.CENTER);
@@ -262,7 +265,7 @@ public class NothingPluginsActivity extends BaseFragment {
                 "Tap '+' in the top right to install\nor place .nplug in /NothingGram/plugins/",
                 "Нажмите «+» в правом верхнем углу для установки\nили поместите .nplug в /NothingGram/plugins/"
         ));
-        desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        desc.setTextColor(NothingTheme.textMuted());
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         desc.setGravity(Gravity.CENTER);
         desc.setLineSpacing(AndroidUtilities.dp(2), 1f);
@@ -378,7 +381,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         LinearLayout container = new LinearLayout(getParentActivity());
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        container.setBackgroundColor(NothingTheme.bg());
         int pad = AndroidUtilities.dp(16);
         container.setPadding(pad, AndroidUtilities.dp(14), pad, AndroidUtilities.dp(20));
 
@@ -400,7 +403,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         TextView titleView = new TextView(getParentActivity());
         titleView.setText(plugin.name != null ? plugin.name : plugin.id);
-        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextColor(NothingTheme.textPrimary());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         titleView.setTypeface(NothingTheme.getNdotFont());
         titleView.setSingleLine(true);
@@ -409,7 +412,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         TextView versionBadge = new TextView(getParentActivity());
         versionBadge.setText("v" + (plugin.version != null ? plugin.version : "1.0.0"));
-        versionBadge.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        versionBadge.setTextColor(NothingTheme.textMuted());
         versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
         versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
@@ -420,7 +423,7 @@ public class NothingPluginsActivity extends BaseFragment {
         TextView authorView = new TextView(getParentActivity());
         String authorDisplay = !TextUtils.isEmpty(plugin.author) ? plugin.author : "Community";
         authorView.setText(String.format(getString(R.string.NothingPluginsAuthor), authorDisplay));
-        authorView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        authorView.setTextColor(NothingTheme.textMuted());
         authorView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         headCol.addView(authorView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -429,7 +432,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         // Divider
         View divider = new View(getParentActivity());
-        divider.setBackgroundColor(0x1AFFFFFF);
+        divider.setBackgroundColor(NothingTheme.divider());
         container.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 0, 0, 8));
 
         // Action 0: Настройки плагина (если есть настройки)
@@ -460,7 +463,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         builder.setCustomView(container);
         BottomSheet sheet = builder.create();
-        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        sheet.setBackgroundColor(NothingTheme.bg());
         sheetHolder[0] = sheet;
         sheet.show();
     }
@@ -491,7 +494,7 @@ public class NothingPluginsActivity extends BaseFragment {
         if (!TextUtils.isEmpty(subtitle)) {
             TextView subView = new TextView(context);
             subView.setText(subtitle);
-            subView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            subView.setTextColor(NothingTheme.textMuted());
             subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
@@ -511,7 +514,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         ScrollView scrollView = new ScrollView(getParentActivity());
         scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
 
         LinearLayout container = new LinearLayout(getParentActivity());
         container.setOrientation(LinearLayout.VERTICAL);
@@ -533,14 +536,14 @@ public class NothingPluginsActivity extends BaseFragment {
 
         TextView titleView = new TextView(getParentActivity());
         titleView.setText(plugin.name != null ? plugin.name : plugin.id);
-        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextColor(NothingTheme.textPrimary());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
         titleView.setTypeface(NothingTheme.getNdotFont());
         headCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
 
         TextView versionView = new TextView(getParentActivity());
         versionView.setText("Версия: v" + (plugin.version != null ? plugin.version : "1.0.0"));
-        versionView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        versionView.setTextColor(NothingTheme.textMuted());
         versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         headCol.addView(versionView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -554,11 +557,11 @@ public class NothingPluginsActivity extends BaseFragment {
         container.addView(descHeader);
 
         LinearLayout descCard = new LinearLayout(getParentActivity());
-        descCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        descCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.card()));
         descCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
         TextView descBody = new TextView(getParentActivity());
         descBody.setText(!TextUtils.isEmpty(plugin.description) ? plugin.description : "Описание отсутствует");
-        descBody.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        descBody.setTextColor(NothingTheme.textPrimary());
         descBody.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         descBody.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
         descCard.addView(descBody, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -570,7 +573,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         LinearLayout metaCard = new LinearLayout(getParentActivity());
         metaCard.setOrientation(LinearLayout.VERTICAL);
-        metaCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        metaCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.card()));
         metaCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         addMetaRow(metaCard, "ID пакета:", plugin.id);
@@ -587,7 +590,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         LinearLayout filesCard = new LinearLayout(getParentActivity());
         filesCard.setOrientation(LinearLayout.VERTICAL);
-        filesCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        filesCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.card()));
         filesCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         if (plugin.installDir != null) {
@@ -601,14 +604,14 @@ public class NothingPluginsActivity extends BaseFragment {
 
                     TextView fname = new TextView(getParentActivity());
                     fname.setText(f.getName());
-                    fname.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    fname.setTextColor(NothingTheme.textPrimary());
                     fname.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
                     fname.setTypeface(NothingTheme.getNdotFont());
                     fRow.addView(fname, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
                     TextView fsize = new TextView(getParentActivity());
                     fsize.setText(formatFileSize(f.length()));
-                    fsize.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                    fsize.setTextColor(NothingTheme.textMuted());
                     fsize.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
                     fRow.addView(fsize, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -617,7 +620,7 @@ public class NothingPluginsActivity extends BaseFragment {
             } else {
                 TextView noFiles = new TextView(getParentActivity());
                 noFiles.setText("Папка плагина пуста");
-                noFiles.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                noFiles.setTextColor(NothingTheme.textMuted());
                 noFiles.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
                 filesCard.addView(noFiles);
             }
@@ -627,7 +630,7 @@ public class NothingPluginsActivity extends BaseFragment {
         // Close Button
         TextView closeBtn = new TextView(getParentActivity());
         closeBtn.setText("[ ЗАКРЫТЬ ]");
-        closeBtn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        closeBtn.setTextColor(NothingTheme.textPrimary());
         closeBtn.setBackground(Theme.createRoundRectDrawable(radius, 0xFF1C1C1E));
         closeBtn.setTypeface(NothingTheme.getNdotFont());
         closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -640,7 +643,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         builder.setCustomView(scrollView);
         BottomSheet sheet = builder.create();
-        sheet.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        sheet.setBackgroundColor(NothingTheme.bg());
         sheetHolder[0] = sheet;
         sheet.show();
     }
@@ -662,13 +665,13 @@ public class NothingPluginsActivity extends BaseFragment {
 
         TextView keyView = new TextView(getParentActivity());
         keyView.setText(key);
-        keyView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        keyView.setTextColor(NothingTheme.textMuted());
         keyView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         row.addView(keyView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
 
         TextView valView = new TextView(getParentActivity());
         valView.setText(value);
-        valView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        valView.setTextColor(NothingTheme.textPrimary());
         valView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         row.addView(valView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -726,11 +729,11 @@ public class NothingPluginsActivity extends BaseFragment {
             titleRow.setGravity(Gravity.CENTER_VERTICAL);
 
             statusDot = new View(context);
-            statusDot.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(6), NothingTheme.COLOR_TEXT_MUTED));
+            statusDot.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(6), NothingTheme.textMuted()));
             titleRow.addView(statusDot, LayoutHelper.createLinear(6, 6, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
             titleText = new TextView(context);
-            titleText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            titleText.setTextColor(NothingTheme.textPrimary());
             titleText.setTypeface(NothingTheme.getNdotFont());
             titleText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             titleText.setSingleLine(true);
@@ -738,7 +741,7 @@ public class NothingPluginsActivity extends BaseFragment {
             titleRow.addView(titleText, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
             versionBadge = new TextView(context);
-            versionBadge.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            versionBadge.setTextColor(NothingTheme.textPrimary());
             versionBadge.setTypeface(NothingTheme.getNdotFont());
             versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
             GradientDrawable badgeBg = new GradientDrawable();
@@ -753,7 +756,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
             // Row 2: Description
             descText = new TextView(context);
-            descText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            descText.setTextColor(NothingTheme.textMuted());
             descText.setTypeface(NothingTheme.getNtypeFont());
             descText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             descText.setMaxLines(2);
@@ -774,7 +777,7 @@ public class NothingPluginsActivity extends BaseFragment {
             // Settings gear button (bordered Nothing pill when configurable)
             settingsBtn = new ImageView(context);
             settingsBtn.setImageResource(R.drawable.msg_settings);
-            settingsBtn.setColorFilter(new PorterDuffColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN));
+            settingsBtn.setColorFilter(new PorterDuffColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN));
             GradientDrawable gearBg = new GradientDrawable();
             gearBg.setColor(0xFF161618);
             gearBg.setCornerRadius(AndroidUtilities.dp(9));
@@ -803,7 +806,7 @@ public class NothingPluginsActivity extends BaseFragment {
             card.setBackground(createCardBackground(cardRadius, enabled));
             statusDot.setBackground(Theme.createCircleDrawable(
                     AndroidUtilities.dp(6),
-                    enabled ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_TEXT_MUTED));
+                    enabled ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted()));
         }
 
         public void bind(NothingPluginRecord plugin) {
@@ -832,7 +835,7 @@ public class NothingPluginsActivity extends BaseFragment {
                     }
                 });
             } else {
-                authorLink.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                authorLink.setTextColor(NothingTheme.textMuted());
                 authorLink.setOnClickListener(null);
             }
 
@@ -904,7 +907,7 @@ public class NothingPluginsActivity extends BaseFragment {
 
         public SquircleIconView(Context context) {
             super(context);
-            textPaint.setColor(NothingTheme.COLOR_PURE_WHITE);
+            textPaint.setColor(NothingTheme.textPrimary());
             textPaint.setTypeface(NothingTheme.getNdotFont());
             textPaint.setTextAlign(Paint.Align.CENTER);
         }

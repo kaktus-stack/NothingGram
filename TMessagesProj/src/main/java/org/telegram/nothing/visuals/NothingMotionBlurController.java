@@ -24,6 +24,22 @@ public final class NothingMotionBlurController {
 
     private static final float MIN_ACTIVE_RADIUS = 0.85f;
     private static final WeakHashMap<View, BlurState> STATES = new WeakHashMap<>();
+    private static final ThreadLocal<float[]> NATIVE_PARAMS = ThreadLocal.withInitial(() -> new float[6]);
+    private static volatile boolean nativeAvailable = true;
+
+    private static native void nativeComputeMotionBlur(
+            float instVx,
+            float instVy,
+            float prevVx,
+            float prevVy,
+            float intensity,
+            float stretchCfg,
+            int mode,
+            boolean isSwipe,
+            boolean isPopupPulse,
+            float minRadius,
+            float[] outParams
+    );
 
     private NothingMotionBlurController() {}
 
@@ -145,26 +161,52 @@ public final class NothingMotionBlurController {
         state.isPopupPulse = false;
         state.forceClearing = false;
 
-        // Smooth velocity via EMA to prevent micro-jitter blur spikes
-        state.vx = state.vx * 0.45f + instVx * 0.55f;
-        state.vy = state.vy * 0.45f + instVy * 0.55f;
-
         float intensity = NothingVisualsConfig.getMotionBlurIntensity();
-        float speedX = Math.max(0f, state.vx - 2.2f);
-        float speedY = Math.max(0f, state.vy - 2.2f);
-        float divisor = isSwipe ? 30f : 34f;
-
-        float targetRx = Math.min(48f, (speedX / divisor) * intensity);
-        float targetRy = Math.min(48f, (speedY / divisor) * intensity);
-
+        float stretchCfg = NothingVisualsConfig.getMotionBlurStretch();
         int mode = NothingVisualsConfig.getMotionBlurMode();
-        if (mode == MODE_SOFT_RADIAL) {
-            float maxR = Math.max(targetRx, targetRy);
-            targetRx = maxR * 0.72f;
-            targetRy = maxR * 0.72f;
+        float targetRx;
+        float targetRy;
+
+        if (nativeAvailable) {
+            try {
+                float[] out = NATIVE_PARAMS.get();
+                nativeComputeMotionBlur(instVx, instVy, state.vx, state.vy, intensity, stretchCfg, mode, isSwipe, state.isPopupPulse, MIN_ACTIVE_RADIUS, out);
+                state.vx = out[0];
+                state.vy = out[1];
+                targetRx = out[2];
+                targetRy = out[3];
+            } catch (UnsatisfiedLinkError ignored) {
+                nativeAvailable = false;
+                state.vx = state.vx * 0.45f + instVx * 0.55f;
+                state.vy = state.vy * 0.45f + instVy * 0.55f;
+                float speedX = Math.max(0f, state.vx - 2.2f);
+                float speedY = Math.max(0f, state.vy - 2.2f);
+                float divisor = isSwipe ? 30f : 34f;
+                targetRx = Math.min(48f, (speedX / divisor) * intensity);
+                targetRy = Math.min(48f, (speedY / divisor) * intensity);
+                if (mode == MODE_SOFT_RADIAL) {
+                    float maxR = Math.max(targetRx, targetRy);
+                    targetRx = maxR * 0.72f;
+                    targetRy = maxR * 0.72f;
+                } else if (targetRx >= targetRy) {
+                    targetRy = targetRy >= MIN_ACTIVE_RADIUS ? targetRy : 0f;
+                } else {
+                    targetRx = targetRx >= MIN_ACTIVE_RADIUS ? targetRx : 0f;
+                }
+            }
         } else {
-            // Pure single-axis directional blur unless cross-axis actually reaches threshold
-            if (targetRx >= targetRy) {
+            state.vx = state.vx * 0.45f + instVx * 0.55f;
+            state.vy = state.vy * 0.45f + instVy * 0.55f;
+            float speedX = Math.max(0f, state.vx - 2.2f);
+            float speedY = Math.max(0f, state.vy - 2.2f);
+            float divisor = isSwipe ? 30f : 34f;
+            targetRx = Math.min(48f, (speedX / divisor) * intensity);
+            targetRy = Math.min(48f, (speedY / divisor) * intensity);
+            if (mode == MODE_SOFT_RADIAL) {
+                float maxR = Math.max(targetRx, targetRy);
+                targetRx = maxR * 0.72f;
+                targetRy = maxR * 0.72f;
+            } else if (targetRx >= targetRy) {
                 targetRy = targetRy >= MIN_ACTIVE_RADIUS ? targetRy : 0f;
             } else {
                 targetRx = targetRx >= MIN_ACTIVE_RADIUS ? targetRx : 0f;

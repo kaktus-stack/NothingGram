@@ -129,11 +129,11 @@ public class NothingSecurityConfig {
     }
 
     public static boolean isVideoGesturesEnabled() {
-        return getPrefs().getBoolean(KEY_VIDEO_GESTURES, true);
+        return false;
     }
 
     public static void setVideoGesturesEnabled(boolean enabled) {
-        getPrefs().edit().putBoolean(KEY_VIDEO_GESTURES, enabled).apply();
+        getPrefs().edit().putBoolean(KEY_VIDEO_GESTURES, false).apply();
     }
 
     public static boolean isNothingMd3PlayerStyle() {
@@ -152,34 +152,49 @@ public class NothingSecurityConfig {
         getPrefs().edit().putBoolean(KEY_PURE_AMOLED_PORTAL, enabled).apply();
     }
 
+    public static boolean isDarkTheme() {
+        boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
+        org.telegram.nothing.ui.NothingTheme.setDarkMode(dark);
+        return dark;
+    }
+
     public static int getPortalHeroColor() {
+        if (!isDarkTheme()) return 0xFFFFFFFF;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF0A0A0D;
     }
 
     public static int getPortalCardColor() {
+        if (!isDarkTheme()) return 0xFFFFFFFF;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF101014;
     }
 
     public static int getPortalTileColor() {
+        if (!isDarkTheme()) return 0xFFFFFFFF;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF121216;
     }
 
     public static int getPortalSurfaceColor() {
+        if (!isDarkTheme()) return 0xFFF4F4F6;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF08080A;
     }
 
     public static int getPortalPillColor() {
+        if (!isDarkTheme()) return 0xFFE9E9EE;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF141418;
     }
 
     public static int getPortalSearchColor() {
+        if (!isDarkTheme()) return 0xFFFFFFFF;
         return isPureAmoledPortal() ? 0xFF000000 : 0xFF0E0E11;
     }
 
     public static int getPortalBorderColor(boolean accent) {
+        boolean dark = isDarkTheme();
         if (accent) {
+            if (!dark) return 0x66D71921;
             return isPureAmoledPortal() ? 0x88D71921 : 0x55D71921;
         }
+        if (!dark) return 0x1A000000;
         return isPureAmoledPortal() ? 0x30FFFFFF : 0x22FFFFFF;
     }
 

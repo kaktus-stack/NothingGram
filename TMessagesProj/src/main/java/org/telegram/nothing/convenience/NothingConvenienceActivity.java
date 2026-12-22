@@ -69,7 +69,10 @@ public class NothingConvenienceActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -81,7 +84,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         });
 
         ScrollView scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
         scrollView.setVerticalScrollBarEnabled(false);
         org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
 
@@ -98,7 +101,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         LinearLayout mainCard = new LinearLayout(context);
         mainCard.setOrientation(LinearLayout.VERTICAL);
-        mainCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        mainCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         // Toggle
         autoResponderToggle = new TextCheckCell(context);
@@ -126,7 +129,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         TextView textDesc = new TextView(context);
         textDesc.setText(NothingLocale.tr("Supported variables: {name} — sender name, {time} — current time (19:30), {date} — current date.", "В тексте ответа доступны переменные: {name} — имя собеседника, {time} — текущее время (19:30), {date} — текущая дата."));
-        textDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        textDesc.setTextColor(NothingTheme.textMuted());
         textDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         textDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(textDesc);
@@ -138,14 +141,14 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         LinearLayout triggerCard = new LinearLayout(context);
         triggerCard.setOrientation(LinearLayout.VERTICAL);
-        triggerCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        triggerCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         int currentTrigger = NothingConvenienceConfig.getTriggerCondition();
         String[] triggerTitles = NothingConvenienceConfig.getTriggerTitles();
         String[] triggerDescriptions = NothingConvenienceConfig.getTriggerDescriptions();
         TextView pillHeader = new TextView(context);
         pillHeader.setText(NothingLocale.tr("WHEN TO SEND: ", "КОГДА ОТПРАВЛЯТЬ: ") + triggerTitles[currentTrigger].toUpperCase(java.util.Locale.ROOT));
-        pillHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        pillHeader.setTextColor(NothingTheme.textMuted());
         pillHeader.setTypeface(NothingTheme.getNdotFont());
         pillHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         pillHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
@@ -168,7 +171,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         triggerDescView = new TextView(context);
         triggerDescView.setText(triggerDescriptions[currentTrigger]);
-        triggerDescView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        triggerDescView.setTextColor(NothingTheme.textMuted());
         triggerDescView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         triggerDescView.setPadding(AndroidUtilities.dp(18), 0, AndroidUtilities.dp(18), AndroidUtilities.dp(12));
         triggerCard.addView(triggerDescView);
@@ -209,7 +212,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         LinearLayout targetCard = new LinearLayout(context);
         targetCard.setOrientation(LinearLayout.VERTICAL);
-        targetCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        targetCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         // Target filter (Everyone / Contacts / Non-contacts)
         targetFilterCell = new TextCell(context);
@@ -269,7 +272,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         LinearLayout listsCard = new LinearLayout(context);
         listsCard.setOrientation(LinearLayout.VERTICAL);
-        listsCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        listsCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         // Cooldown
         cooldownCell = new TextCell(context);
@@ -363,8 +366,8 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         final EditText editText = new EditText(context);
         editText.setText(NothingConvenienceConfig.getAutoReplyText());
-        editText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        editText.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        editText.setTextColor(NothingTheme.textPrimary());
+        editText.setHintTextColor(NothingTheme.textMuted());
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         editText.setGravity(Gravity.TOP | Gravity.START);
         editText.setMinLines(3);
@@ -375,7 +378,7 @@ public class NothingConvenienceActivity extends BaseFragment {
 
         TextView hint = new TextView(context);
         hint.setText(NothingLocale.tr("Variables: {name} — name, {time} — time, {date} — date.", "Переменные: {name} — имя, {time} — время, {date} — дата."));
-        hint.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        hint.setTextColor(NothingTheme.textMuted());
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         container.addView(hint);
 
@@ -467,8 +470,8 @@ public class NothingConvenienceActivity extends BaseFragment {
         final EditText editText = new EditText(context);
         editText.setHint("Введите Telegram ID (число)");
         editText.setInputType(InputType.TYPE_CLASS_NUMBER);
-        editText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        editText.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        editText.setTextColor(NothingTheme.textPrimary());
+        editText.setHintTextColor(NothingTheme.textMuted());
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF1C1C1E));
         editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
@@ -562,8 +565,8 @@ public class NothingConvenienceActivity extends BaseFragment {
             pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_NOTHING_RED));
             tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         } else {
-            pill.setBackground(Theme.createRoundRectDrawable(r, 0xFF222222));
-            tv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.pillBg()));
+            tv.setTextColor(NothingTheme.textMuted());
         }
     }
 

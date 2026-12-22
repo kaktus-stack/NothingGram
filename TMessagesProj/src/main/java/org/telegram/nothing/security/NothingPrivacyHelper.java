@@ -71,7 +71,7 @@ public final class NothingPrivacyHelper {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(14), dp(16), dp(16));
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // Header
         LinearLayout header = new LinearLayout(activity);
@@ -90,14 +90,14 @@ public final class NothingPrivacyHelper {
         title.setText(NothingLocale.tr("[ PRIVACY 2.0 // STEALTH ]", "[ PRIVACY 2.0 // СТЕЛС ]"));
         title.setTypeface(NothingTheme.getNdotFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         header.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         TextView badge = new TextView(activity);
         badge.setText(NekoConfig.isGhostModeActive() ? "STEALTH" : "VISIBLE");
         badge.setTypeface(NothingTheme.getNdotFont());
         badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        badge.setTextColor(NekoConfig.isGhostModeActive() ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_TEXT_MUTED);
+        badge.setTextColor(NekoConfig.isGhostModeActive() ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted());
         badge.setPadding(dp(10), dp(4), dp(10), dp(4));
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setCornerRadius(dp(12));
@@ -111,7 +111,7 @@ public final class NothingPrivacyHelper {
             boolean g = NekoConfig.isGhostModeActive();
             dotBg.setColor(g ? NothingTheme.COLOR_NOTHING_RED : 0xFF555558);
             badge.setText(g ? "STEALTH" : "VISIBLE");
-            badge.setTextColor(g ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_TEXT_MUTED);
+            badge.setTextColor(g ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted());
             badgeBg.setStroke(dp(1), g ? NothingTheme.COLOR_NOTHING_RED : 0x26FFFFFF);
             if (onStateChanged != null) {
                 onStateChanged.run();
@@ -202,8 +202,8 @@ public final class NothingPrivacyHelper {
         final EditText input = new EditText(activity);
         input.setHint(NothingLocale.tr("Enter Vault PIN", "Введите ПИН-код Сейфа"));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        input.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        input.setTextColor(NothingTheme.textPrimary());
+        input.setHintTextColor(NothingTheme.textMuted());
         input.setPadding(dp(18), dp(14), dp(18), dp(14));
         builder.setView(input);
         builder.setPositiveButton(NothingLocale.tr("Unlock", "Открыть"), (d, w) -> {
@@ -238,7 +238,7 @@ public final class NothingPrivacyHelper {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(14), dp(16), dp(16));
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         LinearLayout top = new LinearLayout(activity);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -249,7 +249,7 @@ public final class NothingPrivacyHelper {
         title.setText(NothingLocale.tr("[ HIDDEN VAULT ]", "[ СКРЫТЫЙ СЕЙФ ]"));
         title.setTypeface(NothingTheme.getNdotFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         top.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         TextView pinBtn = createActionPill(activity,
@@ -268,7 +268,7 @@ public final class NothingPrivacyHelper {
                 "Совет: введите PIN Сейфа (или /vault без PIN) в поиске чатов для быстрого входа."));
         hint.setTypeface(NothingTheme.getNtypeFont());
         hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        hint.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        hint.setTextColor(NothingTheme.textMuted());
         hint.setPadding(dp(4), 0, dp(4), dp(12));
         root.addView(hint);
 
@@ -279,7 +279,7 @@ public final class NothingPrivacyHelper {
                     "Vault is empty. Long-press any chat -> \"Hide to Vault\".",
                     "Сейф пуст. Удерживайте любой чат -> «Скрыть в Сейф»."));
             empty.setTypeface(NothingTheme.getNtypeFont());
-            empty.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            empty.setTextColor(NothingTheme.textMuted());
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(16), dp(28), dp(16), dp(28));
             root.addView(empty);
@@ -314,7 +314,7 @@ public final class NothingPrivacyHelper {
                 tv.setText(name);
                 tv.setTypeface(NothingTheme.getNtypeFont());
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-                tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                tv.setTextColor(NothingTheme.textPrimary());
                 tv.setSingleLine(true);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
                 row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -364,8 +364,8 @@ public final class NothingPrivacyHelper {
         final EditText input = new EditText(activity);
         input.setHint(NothingLocale.tr("Enter PIN or leave empty to clear", "Введите ПИН или оставьте пустым для сброса"));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-        input.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        input.setTextColor(NothingTheme.textPrimary());
+        input.setHintTextColor(NothingTheme.textMuted());
         input.setPadding(dp(18), dp(14), dp(18), dp(14));
         builder.setView(input);
         builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
@@ -400,7 +400,7 @@ public final class NothingPrivacyHelper {
 
     private static View createDivider(Context context) {
         View v = new View(context);
-        v.setBackgroundColor(0x16FFFFFF);
+        v.setBackgroundColor(NothingTheme.divider());
         v.setLayoutParams(LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
         return v;
     }
@@ -417,14 +417,14 @@ public final class NothingPrivacyHelper {
         title.setText(titleText);
         title.setTypeface(NothingTheme.getNtypeFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         texts.addView(title);
 
         TextView sub = new TextView(context);
         sub.setText(subText);
         sub.setTypeface(NothingTheme.getNtypeFont());
         sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        sub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        sub.setTextColor(NothingTheme.textMuted());
         texts.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         row.addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
@@ -447,7 +447,7 @@ public final class NothingPrivacyHelper {
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         btn.setGravity(Gravity.CENTER);
-        btn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        btn.setTextColor(NothingTheme.textPrimary());
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(23));
         bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : 0xFF1A1A1E);

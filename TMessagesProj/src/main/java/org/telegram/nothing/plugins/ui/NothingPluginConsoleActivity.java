@@ -84,7 +84,10 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_COPY, R.drawable.msg_copy);
@@ -114,7 +117,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // 1. Filter Chips Row
         HorizontalScrollView filterScroll = new HorizontalScrollView(context);
@@ -142,18 +145,18 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         LinearLayout searchContainer = new LinearLayout(context);
         searchContainer.setOrientation(LinearLayout.HORIZONTAL);
         searchContainer.setGravity(Gravity.CENTER_VERTICAL);
-        searchContainer.setBackgroundColor(0xFF141414);
+        searchContainer.setBackgroundColor(NothingTheme.card());
         searchContainer.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(4), AndroidUtilities.dp(14), AndroidUtilities.dp(4));
 
         ImageView searchIcon = new ImageView(context);
         searchIcon.setImageResource(R.drawable.msg_search);
-        searchIcon.setColorFilter(NothingTheme.COLOR_TEXT_MUTED);
+        searchIcon.setColorFilter(NothingTheme.textMuted());
         searchContainer.addView(searchIcon, LayoutHelper.createLinear(18, 18, 0, 0, 10, 0));
 
         searchInput = new EditText(context);
         searchInput.setHint("Поиск по логам...");
         searchInput.setHintTextColor(0xFF666666);
-        searchInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        searchInput.setTextColor(NothingTheme.textPrimary());
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         searchInput.setBackground(null);
         searchInput.setSingleLine(true);
@@ -202,7 +205,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         codeInput = new EditText(context);
         codeInput.setHint("Python REPL (e.g. 2+2 or nothinggram.log('hi'))");
         codeInput.setHintTextColor(0xFF666666);
-        codeInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        codeInput.setTextColor(NothingTheme.textPrimary());
         codeInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         codeInput.setBackground(null);
         codeInput.setSingleLine(true);
@@ -256,7 +259,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
             tab.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         } else {
             tab.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF1C1C1E));
-            tab.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            tab.setTextColor(NothingTheme.textMuted());
         }
     }
 
@@ -370,7 +373,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
             headerRow.addView(badgeText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
 
             tagText = new TextView(context);
-            tagText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            tagText.setTextColor(NothingTheme.textPrimary());
             tagText.setTypeface(Typeface.MONOSPACE);
             tagText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             headerRow.addView(tagText, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
@@ -378,7 +381,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
             addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
 
             msgText = new TextView(context);
-            msgText.setTextColor(0xFFCCCCCC);
+            msgText.setTextColor(NothingTheme.textSecondary());
             msgText.setTypeface(Typeface.MONOSPACE);
             msgText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             msgText.setTextIsSelectable(true);
@@ -421,7 +424,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
                 case NothingPluginLog.TYPE_INFO:
                 default:
                     badgeText.setTextColor(0xFF00E676);
-                    tagText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    tagText.setTextColor(NothingTheme.textPrimary());
                     break;
             }
 

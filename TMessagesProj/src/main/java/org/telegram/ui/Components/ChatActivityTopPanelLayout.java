@@ -104,7 +104,7 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (getMetadata().getTotalVisibility() == 0) return;
+        if (getMetadata().getTotalVisibility() <= 0 || getMetadata().getTotalHeight() <= 0) return;
 
         if (backgroundDrawable != null) {
             backgroundDrawable.draw(canvas);

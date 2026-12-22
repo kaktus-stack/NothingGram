@@ -129,7 +129,10 @@ public class NothingAiSettingsActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -141,7 +144,7 @@ public class NothingAiSettingsActivity extends BaseFragment {
 
         fragmentView = new FrameLayout(context);
         FrameLayout frameLayout = (FrameLayout) fragmentView;
-        frameLayout.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        frameLayout.setBackgroundColor(NothingTheme.bg());
 
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
@@ -554,22 +557,22 @@ public class NothingAiSettingsActivity extends BaseFragment {
             switch (viewType) {
                 case 0:
                     view = new HeaderCell(mContext);
-                    view.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                    view.setBackgroundColor(NothingTheme.bg());
                     break;
                 case 1:
                     view = new TextCheckCell(mContext);
-                    view.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                    view.setBackgroundColor(NothingTheme.bg());
                     break;
                 case 2:
                     view = new ShadowSectionCell(mContext);
                     break;
                 case 3:
                     view = new TextInfoPrivacyCell(mContext);
-                    view.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                    view.setBackgroundColor(NothingTheme.bg());
                     break;
                 default:
                     view = new TextSettingsCell(mContext);
-                    view.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+                    view.setBackgroundColor(NothingTheme.bg());
                     break;
             }
             view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
@@ -582,7 +585,7 @@ public class NothingAiSettingsActivity extends BaseFragment {
             switch (holder.getItemViewType()) {
                 case 0: {
                     HeaderCell header = (HeaderCell) holder.itemView;
-                    header.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                    header.setTextColor(NothingTheme.textPrimary());
                     header.getTextView().setTypeface(NothingTheme.getNdotFont());
                     if (position == providerHeaderRow) {
                         header.setText(org.telegram.nothing.NothingLocale.tr("LLM & API PROVIDER", "НЕЙРОСЕТЬ & API"));

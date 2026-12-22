@@ -434,7 +434,9 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     0f, 0f, layerWidth, layerHeight, layerPaint);
 
             if (drawContent) {
-                canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+                if (Color.alpha(overlayColor) > 0) {
+                    canvas.drawColor(overlayColor);
+                }
                 canvas.save();
                 canvas.scale(1f / LEGACY_DOWNSAMPLE, 1f / LEGACY_DOWNSAMPLE);
                 final float left = bounds.left + getSourceOffsetX();
@@ -564,7 +566,9 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
             final RecordingCanvas canvas = contentNode.beginRecording();
             canvas.saveLayer(0f, 0f, width, height, null);
-            canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+            if (Color.alpha(overlayColor) > 0) {
+                canvas.drawColor(overlayColor);
+            }
             if (useDownsampledSource) {
                 downsampledSource.drawDownsampled(
                         canvas, boundsRelativeRoot, downsample, originX, originY);

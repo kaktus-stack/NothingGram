@@ -71,7 +71,10 @@ public class NothingVisualsActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -83,7 +86,7 @@ public class NothingVisualsActivity extends BaseFragment {
         });
 
         ScrollView scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
         scrollView.setVerticalScrollBarEnabled(false);
         NothingMotionBlurController.attachScrollView(scrollView);
 
@@ -100,7 +103,7 @@ public class NothingVisualsActivity extends BaseFragment {
         glassEntry.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
         android.graphics.drawable.GradientDrawable glassGd = new android.graphics.drawable.GradientDrawable();
         glassGd.setCornerRadius(AndroidUtilities.dp(20));
-        glassGd.setColor(NothingTheme.COLOR_CARD_BLACK);
+        glassGd.setColor(NothingTheme.card());
         glassGd.setStroke(AndroidUtilities.dp(1), 0x66D71921);
         glassEntry.setBackground(glassGd);
         glassEntry.setOnClickListener(v -> presentFragment(new NothingLiquidGlassActivity()));
@@ -111,7 +114,7 @@ public class NothingVisualsActivity extends BaseFragment {
         glassTitle.setText(NothingLocale.tr("Liquid Glass tuning", "Настройки жидкого стекла"));
         glassTitle.setTypeface(NothingTheme.getNtypeFont());
         glassTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
-        glassTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        glassTitle.setTextColor(NothingTheme.textPrimary());
         glassCol.addView(org.telegram.nothing.settings.NothingBadgeHelper.makeTitleRow(context, glassTitle,
                 org.telegram.nothing.settings.NothingBadgeHelper.KEY_LIQUID_GLASS_STUDIO));
 
@@ -119,7 +122,7 @@ public class NothingVisualsActivity extends BaseFragment {
         glassSub.setText(NothingLocale.tr("Customize transparency, blur strength, bevel and refraction", "Прозрачность панелей, сила размытия, грани и преломление"));
         glassSub.setTypeface(NothingTheme.getSecondaryFont());
         glassSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        glassSub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        glassSub.setTextColor(NothingTheme.textMuted());
         glassCol.addView(glassSub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
         glassEntry.addView(glassCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 10, 0));
 
@@ -139,7 +142,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         snowCard = new LinearLayout(context);
         snowCard.setOrientation(LinearLayout.VERTICAL);
-        snowCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        snowCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
 
         TextCheckCell snowMasterCell = new TextCheckCell(context);
         snowMasterCell.setBackgroundColor(0x00000000);
@@ -248,7 +251,7 @@ public class NothingVisualsActivity extends BaseFragment {
         snowDesc.setText(NothingLocale.tr(
                 "Smooth falling effects over chat wallpapers: snowflakes, sakura petals, matrix rain, raindrops and autumn leaves.",
                 "Плавные фоновые эффекты в чатах: снежинки, лепестки сакуры, матрица, капли дождя и осенний листопад."));
-        snowDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        snowDesc.setTextColor(NothingTheme.textMuted());
         snowDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         snowDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(snowDesc);
@@ -260,7 +263,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         motionBlurCard = new LinearLayout(context);
         motionBlurCard.setOrientation(LinearLayout.VERTICAL);
-        motionBlurCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        motionBlurCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
 
         TextCheckCell blurMasterCell = new TextCheckCell(context);
         blurMasterCell.setBackgroundColor(0x00000000);
@@ -367,7 +370,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView blurDesc = new TextView(context);
         blurDesc.setText(NothingLocale.tr("Adds subtle motion smearing while scrolling or swiping quickly, sharpening instantly on stop.", "Добавляет мягкое смазывание во время быстрых свайпов и прокрутки и мгновенно возвращает чёткость при остановке."));
-        blurDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        blurDesc.setTextColor(NothingTheme.textMuted());
         blurDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         blurDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(blurDesc);
@@ -379,7 +382,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         textAnimCard = new LinearLayout(context);
         textAnimCard.setOrientation(LinearLayout.VERTICAL);
-        textAnimCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        textAnimCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
 
         NothingTextAnimationController animCtrl = NothingTextAnimationController.getInstance();
 
@@ -408,7 +411,7 @@ public class NothingVisualsActivity extends BaseFragment {
         EditTextBoldCursor previewInput = new EditTextBoldCursor(context);
         previewInput.setHint(NothingLocale.tr("Tap to type or watch demo...", "Нажмите для ввода или смотрите демо..."));
         previewInput.setHintTextColor(0x66FFFFFF);
-        previewInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        previewInput.setTextColor(NothingTheme.textPrimary());
         previewInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         previewInput.setCursorColor(NothingTheme.COLOR_NOTHING_RED);
         previewInput.setCursorWidth(AndroidUtilities.dp(2));
@@ -420,7 +423,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView previewSub = new TextView(context);
         previewSub.setText(NothingLocale.tr("Characters animate in real-time as you tweak sliders.", "Символы анимируются в реальном времени при изменении ползунков."));
-        previewSub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        previewSub.setTextColor(NothingTheme.textMuted());
         previewSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         previewSub.setPadding(0, AndroidUtilities.dp(6), 0, 0);
         previewCard.addView(previewSub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -696,7 +699,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView animDesc = new TextView(context);
         animDesc.setText(NothingLocale.tr("Smooth letter entrance effects and cursor motion inside all message input fields.", "Плавное появление букв и мягкое скольжение курсора во всех полях ввода."));
-        animDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        animDesc.setTextColor(NothingTheme.textMuted());
         animDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         animDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(animDesc);
@@ -708,7 +711,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         fontCard = new LinearLayout(context);
         fontCard.setOrientation(LinearLayout.VERTICAL);
-        fontCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        fontCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
 
         final String[] FONT_CHOICES = new String[]{
                 "NType 82",
@@ -723,7 +726,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         final TextView fontPreviewText = new TextView(context);
         fontPreviewText.setText(NothingLocale.tr("NothingGram — smooth and clean.\nThe quick brown fox jumps over the lazy dog.", "NothingGram — плавно и стильно.\nСъешь же ещё этих мягких французских булок, ёжик."));
-        fontPreviewText.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        fontPreviewText.setTextColor(NothingTheme.textPrimary());
         fontPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         fontPreviewText.setTypeface(tw.nekomimi.nekogram.helpers.TypefaceHelper.getChosenPrimaryFont());
         fontPreviewText.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
@@ -745,7 +748,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView fontDesc = new TextView(context);
         fontDesc.setText(NothingLocale.tr("NType 82 with harmonized Cyrillic support, Onest, Geist or system default. NDot 55 with lowercase letters is used for headers.", "Фирменный NType 82 с доработанной кириллицей, Onest, Geist или системный шрифт. Точечный NDot 55 с прописными и строчными буквами используется в заголовках."));
-        fontDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        fontDesc.setTextColor(NothingTheme.textMuted());
         fontDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         fontDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(fontDesc);
@@ -757,7 +760,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         radiusCard = new LinearLayout(context);
         radiusCard.setOrientation(LinearLayout.VERTICAL);
-        radiusCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        radiusCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
         radiusCard.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(10));
 
         radiusPreviewBox = new View(context) {
@@ -802,7 +805,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView radiusDesc = new TextView(context);
         radiusDesc.setText(NothingLocale.tr("0 dp for sharp corners, 16-24 dp for softer cards and message bubbles.", "0 dp — строгие прямые углы, 16–24 dp — мягкие скруглённые карточки и сообщения."));
-        radiusDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        radiusDesc.setTextColor(NothingTheme.textMuted());
         radiusDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         radiusDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(radiusDesc);
@@ -814,7 +817,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         stickerCard = new LinearLayout(context);
         stickerCard.setOrientation(LinearLayout.VERTICAL);
-        stickerCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        stickerCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
         stickerCard.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(10));
 
         stickerCard.addView(createSliderRow(
@@ -831,7 +834,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView stickerDesc = new TextView(context);
         stickerDesc.setText(NothingLocale.tr("Adjusts how large stickers appear inside conversations.", "Меняет размер анимированных и обычных стикеров в переписке."));
-        stickerDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        stickerDesc.setTextColor(NothingTheme.textMuted());
         stickerDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         stickerDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(stickerDesc);
@@ -843,7 +846,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         minCard = new LinearLayout(context);
         minCard.setOrientation(LinearLayout.VERTICAL);
-        minCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.COLOR_CARD_BLACK));
+        minCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
 
         TextCheckCell storiesCell = new TextCheckCell(context);
         storiesCell.setBackgroundColor(0x00000000);
@@ -899,7 +902,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView minDesc = new TextView(context);
         minDesc.setText(NothingLocale.tr("Clean interface from visual clutter for uncompromising Nothing minimalism.", "Очистка интерфейса от лишнего визуального шума для бескомпромиссного минимализма Nothing."));
-        minDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        minDesc.setTextColor(NothingTheme.textMuted());
         minDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         minDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(minDesc);
@@ -1058,7 +1061,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextView titleView = new TextView(context);
         titleView.setText(title);
-        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextColor(NothingTheme.textPrimary());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         topRow.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
@@ -1076,7 +1079,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
         SeekBarView seekBar = new SeekBarView(context);
         seekBar.setReportChanges(true);
-        seekBar.setColors(0x33FFFFFF, NothingTheme.COLOR_NOTHING_RED);
+        seekBar.setColors(NothingTheme.isDarkMode() ? 0x33FFFFFF : 0x26000000, NothingTheme.COLOR_NOTHING_RED);
         float progress = (current - min) / (max - min);
         seekBar.setProgress(progress);
         seekBar.setDelegate((stop, p) -> {
@@ -1106,7 +1109,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
     private View createCardDivider(Context context) {
         View v = new View(context);
-        v.setBackgroundColor(0x1AFFFFFF);
+        v.setBackgroundColor(NothingTheme.divider());
         LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1);
         lp.leftMargin = AndroidUtilities.dp(16);
         lp.rightMargin = AndroidUtilities.dp(16);
@@ -1118,13 +1121,13 @@ public class NothingVisualsActivity extends BaseFragment {
 
     private void updateAllCardsRadius(int radiusDp) {
         int r = AndroidUtilities.dp(radiusDp);
-        if (snowCard != null) snowCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (motionBlurCard != null) motionBlurCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (radiusCard != null) radiusCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (textAnimCard != null) textAnimCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
-        if (fontCard != null) fontCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_CARD_BLACK));
+        if (snowCard != null) snowCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (motionBlurCard != null) motionBlurCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (radiusCard != null) radiusCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (stickerCard != null) stickerCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (minCard != null) minCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (textAnimCard != null) textAnimCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
+        if (fontCard != null) fontCard.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
     }
 
     private View createSectionHeader(Context context, String title) {

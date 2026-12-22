@@ -72,7 +72,10 @@ public class NothingMascotChatActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.addItem(MENU_PICK_MODEL, R.drawable.msg_bot);
@@ -96,7 +99,7 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // Top mascot status strip
         LinearLayout topStrip = new LinearLayout(context);
@@ -115,13 +118,13 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         TextView stripTitle = new TextView(context);
         stripTitle.setText(NothingLocale.tr("NOTHINGGRAM GUIDE", "ГИД ПО NOTHINGGRAM"));
-        stripTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        stripTitle.setTextColor(NothingTheme.textPrimary());
         stripTitle.setTypeface(NothingTheme.getNdotFont());
         stripTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         stripInfo.addView(stripTitle);
 
         modelBadge = new TextView(context);
-        modelBadge.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        modelBadge.setTextColor(NothingTheme.textMuted());
         modelBadge.setTypeface(NothingTheme.getNtypeFont());
         modelBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         modelBadge.setSingleLine(true);
@@ -154,7 +157,7 @@ public class NothingMascotChatActivity extends BaseFragment {
                 "Add your API key (Gemini / Claude / OpenRouter / Groq / OpenAI) — model picks automatically.",
                 "Укажи свой API-ключ (Gemini / Claude / OpenRouter / Groq / OpenAI) — быстрая модель подберётся сама."
         ));
-        warnTv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        warnTv.setTextColor(NothingTheme.textPrimary());
         warnTv.setTypeface(NothingTheme.getNtypeFont());
         warnTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         keyWarningCard.addView(warnTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
@@ -212,8 +215,8 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         inputEdit = new EditText(context);
         inputEdit.setHint(NothingLocale.tr("Ask about NothingGram...", "Спроси о функциях NothingGram..."));
-        inputEdit.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
-        inputEdit.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        inputEdit.setHintTextColor(NothingTheme.textMuted());
+        inputEdit.setTextColor(NothingTheme.textPrimary());
         inputEdit.setTypeface(NothingTheme.getNtypeFont());
         inputEdit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         inputEdit.setMaxLines(4);
@@ -410,8 +413,8 @@ public class NothingMascotChatActivity extends BaseFragment {
             EditText et = new EditText(context);
             et.setText(NothingAiClient.getSelectedModel());
             et.setHint("gemini-3.5-flash-lite / claude-haiku-5-5");
-            et.setTextColor(NothingTheme.COLOR_PURE_WHITE);
-            et.setHintTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            et.setTextColor(NothingTheme.textPrimary());
+            et.setHintTextColor(NothingTheme.textMuted());
             b.setView(et);
             b.setPositiveButton(NothingLocale.tr("Save", "Сохранить"), (d, w) -> {
                 String m = et.getText().toString().trim();
@@ -477,7 +480,7 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         TextView keyLbl = new TextView(context);
         keyLbl.setText(NothingLocale.tr("API Key (Gemini / Claude / OpenRouter / Groq / OpenAI):", "API-ключ (определится сам по префиксу):"));
-        keyLbl.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        keyLbl.setTextColor(NothingTheme.textMuted());
         keyLbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         box.addView(keyLbl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
@@ -485,19 +488,19 @@ public class NothingMascotChatActivity extends BaseFragment {
         keyInput.setText(NothingAiClient.getApiKey());
         keyInput.setHint("AIza... / sk-ant-... / sk-or-... / gsk_...");
         keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        keyInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        keyInput.setTextColor(NothingTheme.textPrimary());
         keyInput.setHintTextColor(0x66FFFFFF);
         box.addView(keyInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         TextView baseLbl = new TextView(context);
         baseLbl.setText(NothingLocale.tr("Custom Base URL (only for Custom OpenAI API):", "Custom Base URL (только для своего endpoint):"));
-        baseLbl.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        baseLbl.setTextColor(NothingTheme.textMuted());
         baseLbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         box.addView(baseLbl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
         EditText baseInput = new EditText(context);
         baseInput.setText(NothingAiClient.getCustomBaseUrl());
-        baseInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        baseInput.setTextColor(NothingTheme.textPrimary());
         box.addView(baseInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         b.setView(box);
@@ -593,7 +596,7 @@ public class NothingMascotChatActivity extends BaseFragment {
         btn.setText(label);
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : 0xFF161618);
         bg.setCornerRadius(AndroidUtilities.dp(10));

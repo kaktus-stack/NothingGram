@@ -136,9 +136,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(NothingLocale.tr("NothingGram Settings", "Настройки NothingGram"));
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
-        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
-        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
         actionBar.setCastShadows(false);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -409,7 +410,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
             }
         };
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        logo.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        logo.setBackgroundColor(NothingTheme.bg());
         logo.setImageResource(R.drawable.nothing_icon_foreground);
         logo.setOnClickListener(v -> NothingUpdateController.checkVersion(getParentActivity(), true));
         logo.setOnLongClickListener(v -> {
@@ -429,7 +430,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         heroTitle.setText("NothingGram");
         heroTitle.setTypeface(NothingTheme.getNdotFont());
         heroTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
-        heroTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        heroTitle.setTextColor(NothingTheme.textPrimary());
         heroTitle.setSingleLine(true);
         col.addView(heroTitle);
 
@@ -447,7 +448,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
                 "Нажмите на логотип для проверки обновлений"));
         heroSub.setTypeface(NothingTheme.getSecondaryFont());
         heroSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        heroSub.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        heroSub.setTextColor(NothingTheme.textMuted());
         col.addView(heroSub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
         row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -465,7 +466,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
         ImageView icon = new ImageView(context);
         icon.setImageResource(R.drawable.outline_header_search);
-        icon.setColorFilter(NothingTheme.COLOR_TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+        icon.setColorFilter(NothingTheme.textMuted(), PorterDuff.Mode.SRC_IN);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         bar.addView(icon, LayoutHelper.createLinear(18, 18, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
 
@@ -473,7 +474,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         searchInput.setBackground(null);
         searchInput.setHint(NothingLocale.tr("Search settings, visuals or features...", "Поиск настроек, эффектов или разделов..."));
         searchInput.setHintTextColor(0xFF707078);
-        searchInput.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        searchInput.setTextColor(NothingTheme.textPrimary());
         searchInput.setTypeface(NothingTheme.getNtypeFont());
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         searchInput.setSingleLine(true);
@@ -542,11 +543,11 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
         FrameLayout iconBox = new FrameLayout(context);
-        iconBox.setBackground(createSurfaceDrawable(14, accentBorder ? 0x24D71921 : 0xFF1A1A1F,
-                accentBorder ? 0x66D71921 : 0x22FFFFFF));
+        iconBox.setBackground(createSurfaceDrawable(14, accentBorder ? 0x24D71921 : NothingTheme.pillBg(),
+                accentBorder ? 0x66D71921 : NothingTheme.borderSubtle()));
         ImageView iv = new ImageView(context);
         iv.setImageResource(iconRes);
-        iv.setColorFilter(accentBorder ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN);
+        iv.setColorFilter(accentBorder ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN);
         iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         iconBox.addView(iv, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         topRow.addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
@@ -558,7 +559,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleTv.setText(title);
         titleTv.setTypeface(NothingTheme.getNtypeFont());
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
-        titleTv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleTv.setTextColor(NothingTheme.textPrimary());
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(NothingBadgeHelper.makeTitleRow(context, titleTv, badgeKey));
@@ -567,7 +568,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         descTv.setText(description);
         descTv.setTypeface(NothingTheme.getSecondaryFont());
         descTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
-        descTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        descTv.setTextColor(NothingTheme.textMuted());
         descTv.setMaxLines(2);
         descTv.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(descTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
@@ -578,7 +579,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
             TextView valTv = new TextView(context);
             valTv.setTypeface(NothingTheme.getNtypeFont());
             valTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-            valTv.setTextColor(accentBorder ? NothingTheme.COLOR_NOTHING_RED : 0xFFB0B0B8);
+            valTv.setTextColor(accentBorder ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted());
             valTv.setPadding(dp(10), dp(4), 0, dp(4));
             valTv.setSingleLine(true);
             valTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -606,10 +607,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         defaultChocolateCards.add(card);
 
         FrameLayout iconBox = new FrameLayout(context);
-        iconBox.setBackground(createSurfaceDrawable(14, 0xFF1A1A1F, 0x22FFFFFF));
+        iconBox.setBackground(createSurfaceDrawable(14, NothingTheme.pillBg(), NothingTheme.borderSubtle()));
         ImageView iv = new ImageView(context);
         iv.setImageResource(iconRes);
-        iv.setColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN);
+        iv.setColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN);
         iconBox.addView(iv, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         card.addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
 
@@ -620,14 +621,14 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleTv.setText(title);
         titleTv.setTypeface(NothingTheme.getNtypeFont());
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
-        titleTv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleTv.setTextColor(NothingTheme.textPrimary());
         textCol.addView(titleTv);
 
         TextView descTv = new TextView(context);
         descTv.setText(description);
         descTv.setTypeface(NothingTheme.getSecondaryFont());
         descTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
-        descTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        descTv.setTextColor(NothingTheme.textMuted());
         descTv.setMaxLines(2);
         textCol.addView(descTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
@@ -660,10 +661,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         FrameLayout iconBox = new FrameLayout(context);
-        iconBox.setBackground(createSurfaceDrawable(14, 0xFF1A1A1F, 0x22FFFFFF));
+        iconBox.setBackground(createSurfaceDrawable(14, NothingTheme.pillBg(), NothingTheme.borderSubtle()));
         ImageView iv = new ImageView(context);
         iv.setImageResource(R.drawable.msg_media);
-        iv.setColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN);
+        iv.setColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN);
         iconBox.addView(iv, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         top.addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
 
@@ -674,14 +675,14 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         title.setText(NothingLocale.tr("Music library & player look", "Музыка с телефона и вид плеера"));
         title.setTypeface(NothingTheme.getNtypeFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         textCol.addView(title);
 
         TextView desc = new TextView(context);
         desc.setText(NothingLocale.tr("Play local audio files from your device and customize the Nothing player look", "Проигрывание локальных аудиофайлов и настройка стиля плеера Nothing"));
         desc.setTypeface(NothingTheme.getSecondaryFont());
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
-        desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        desc.setTextColor(NothingTheme.textMuted());
         textCol.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
         top.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -689,7 +690,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         musicValue = new TextView(context);
         musicValue.setTypeface(NothingTheme.getNtypeFont());
         musicValue.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        musicValue.setTextColor(0xFFB0B0B8);
+        musicValue.setTextColor(NothingTheme.textMuted());
         top.addView(musicValue, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
 
         card.addView(top);
@@ -737,7 +738,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         title.setText(NothingLocale.tr("Palitra AI Assistant", "Помощник Палитра"));
         title.setTypeface(NothingTheme.getNdotFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         textCol.addView(title);
 
         TextView desc = new TextView(context);
@@ -746,7 +747,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
                 "Подскажет где находится нужная настройка, объяснит возможности и поможет с текстом"));
         desc.setTypeface(NothingTheme.getSecondaryFont());
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
-        desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        desc.setTextColor(NothingTheme.textMuted());
         textCol.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
         aiModelValue = new TextView(context);
@@ -789,14 +790,6 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
         addCardHairline(card, context);
 
-        videoGesturesSwitch = addQuickSwitchRow(card, context,
-                NothingLocale.tr("Video player swipes & controls", "Свайпы и управление в видео"),
-                NothingLocale.tr("Swipe edges for brightness/volume, horizontal seek, screen lock and 1:1 round crop", "Регулировка яркости и громкости по краям, перемотка и режим кружка"),
-                NothingSecurityConfig.isVideoGesturesEnabled(),
-                (swView, checked) -> NothingSecurityConfig.setVideoGesturesEnabled(checked));
-
-        addCardHairline(card, context);
-
         peekEverywhereSwitch = addQuickSwitchRow(card, context,
                 NothingLocale.tr("Preview chats without reading", "Просмотр чатов без галочек"),
                 NothingLocale.tr("Press and hold any chat row to read messages privately", "Удерживайте любой чат для быстрого просмотра без пометки о прочтении"),
@@ -832,10 +825,10 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         FrameLayout iconBox = new FrameLayout(context);
-        iconBox.setBackground(createSurfaceDrawable(14, 0xFF1A1A1F, 0x22FFFFFF));
+        iconBox.setBackground(createSurfaceDrawable(14, NothingTheme.pillBg(), NothingTheme.borderSubtle()));
         ImageView iv = new ImageView(context);
         iv.setImageResource(R.drawable.msg_plugins);
-        iv.setColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN);
+        iv.setColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN);
         iconBox.addView(iv, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         top.addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
 
@@ -846,14 +839,14 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         title.setText(NothingLocale.tr("Plugins & extensions", "Плагины и дополнения"));
         title.setTypeface(NothingTheme.getNtypeFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         col.addView(title);
 
         TextView desc = new TextView(context);
         desc.setText(NothingLocale.tr("Install custom modules, create scripts, read guides and inspect logs", "Готовые модули, конструктор дополнений, консоль и справка"));
         desc.setTypeface(NothingTheme.getSecondaryFont());
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.2f);
-        desc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        desc.setTextColor(NothingTheme.textMuted());
         col.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
         top.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -861,7 +854,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         pluginsValue = new TextView(context);
         pluginsValue.setTypeface(NothingTheme.getNtypeFont());
         pluginsValue.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        pluginsValue.setTextColor(0xFFB0B0B8);
+        pluginsValue.setTextColor(NothingTheme.textMuted());
         top.addView(pluginsValue, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
 
         card.addView(top);
@@ -952,14 +945,14 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleView.setText(title);
         titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextColor(NothingTheme.textPrimary());
         textCol.addView(titleView);
 
         TextView subView = new TextView(context);
         subView.setText(subtitle);
         subView.setTypeface(NothingTheme.getSecondaryFont());
         subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        subView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        subView.setTextColor(NothingTheme.textMuted());
         textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0));
@@ -1015,7 +1008,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         titleView.setText(title);
         titleView.setTypeface(NothingTheme.getNtypeFont());
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        titleView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titleView.setTextColor(NothingTheme.textPrimary());
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(NothingBadgeHelper.makeTitleRow(context, titleView, newFeatureKey),
@@ -1025,7 +1018,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         valueView.setText(value);
         valueView.setTypeface(NothingTheme.getNtypeFont());
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        valueView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        valueView.setTextColor(NothingTheme.textMuted());
         row.addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -1105,7 +1098,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
             empty.setText(NothingLocale.tr("No settings matched \"" + q + "\"", "Ничего не найдено: \"" + q + "\""));
             empty.setTypeface(NothingTheme.getNtypeFont());
             empty.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
-            empty.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            empty.setTextColor(NothingTheme.textMuted());
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(12), dp(22), dp(12), dp(22));
             card.addView(empty);
@@ -1222,7 +1215,7 @@ public class NothingPortalSettingsActivity extends BaseFragment {
 
     private void addCardHairline(LinearLayout parent, Context context) {
         View line = new View(context);
-        line.setBackgroundColor(0x16FFFFFF);
+        line.setBackgroundColor(NothingTheme.divider());
         parent.addView(line, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
     }
 
@@ -1325,8 +1318,8 @@ public class NothingPortalSettingsActivity extends BaseFragment {
                         dotPaint.setColor(NothingTheme.COLOR_NOTHING_RED);
                         dotPaint.setAlpha((int) (18 + 52 * band));
                     } else {
-                        dotPaint.setColor(0xFFFFFFFF);
-                        dotPaint.setAlpha(12);
+                        dotPaint.setColor(NothingTheme.textPrimary());
+                        dotPaint.setAlpha(NothingTheme.isDarkMode() ? 12 : 18);
                     }
                     canvas.drawCircle(x, y, dp(1.1f), dotPaint);
                 }

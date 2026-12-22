@@ -107,7 +107,11 @@ TokenListPtr appendSlice(TokenList &out, TokenListPtr tail,
       if (node->isSyntax()) {
         const auto &syntax = static_cast<const Syntax &>(*node);
 
-        TokenList children;
+        TokenList children(std::string_view{});
+        delete children.head->next;
+        children.head->next = children.head;
+        children.head->prev = children.head;
+        children.length = 0;
         appendSlice(children, children.head, syntax.children(), pos, start, end,
                     text, offset + (start - from), cursors, depth + 1);
 
@@ -206,11 +210,16 @@ void SyntaxHighlighter::highlightParts(State &state,
   for (const auto &part : parts) {
     auto &syntax = static_cast<Syntax &>(*part.node);
 
-    TokenList children;
+    TokenList children(std::string_view{});
+    delete children.head->next;
+    children.head->next = children.head;
+    children.head->prev = children.head;
+    children.length = 0;
     appendSlice(children, children.head, highlighted, 0, part.start,
                 part.start + syntax.length(), text, part.offset, cursors, 0);
 
-    syntax.m_children.swap(children);
+    std::swap(syntax.m_children.head, children.head);
+    std::swap(syntax.m_children.length, children.length);
   }
 
   parts.clear();

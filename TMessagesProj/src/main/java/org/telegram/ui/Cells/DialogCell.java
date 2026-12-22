@@ -928,11 +928,15 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             return false;
         }
         if (user.status != null && user.status.expires <= 0) {
-            if (MessagesController.getInstance(currentAccount).onlinePrivacy.containsKey(user.id)) {
+            Integer privacyTs = MessagesController.getInstance(currentAccount).onlinePrivacy.get(user.id);
+            int now = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+            if (privacyTs != null && privacyTs >= now - 30) {
                 return true;
             }
+            return false;
         }
-        if (user.status != null && user.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
+        if (user.status instanceof TLRPC.TL_userStatusOnline
+                && user.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
             return true;
         }
         return false;
@@ -5391,12 +5395,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 boolean isOnline = isOnline();
                 wasDrawnOnline = isOnline;
                 int onlineColor = Theme.getColor(Theme.key_chats_onlineCircle, resourcesProvider);
-                if (!isOnline) {
+                if (isOnline) {
                     int color = AndroidUtil.getOnlineColor(user, resourcesProvider);
                     if (color != 0) {
                         onlineColor = color;
-                        isOnline = true;
-                        onlineProgress = 1.0f;
                     }
                 }
                 if (isOnline || onlineProgress != 0) {

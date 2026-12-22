@@ -33,6 +33,74 @@ public class NothingTheme {
     public static final int COLOR_TEXT_MUTED = 0xFF8E8E93;
     public static final int COLOR_BORDER_SUBTLE = 0x22FFFFFF;
 
+    // --- Light Mode Palette (Nothing OS Light) ---
+    public static final int COLOR_LIGHT_BG = 0xFFF4F4F6;
+    public static final int COLOR_LIGHT_CARD = 0xFFFFFFFF;
+    public static final int COLOR_LIGHT_ELEVATED = 0xFFE9E9EE;
+    public static final int COLOR_LIGHT_INK = 0xFF0D0D10;
+    public static final int COLOR_LIGHT_TEXT_SECONDARY = 0xFF3A3A40;
+    public static final int COLOR_LIGHT_TEXT_MUTED = 0xFF66666E;
+    public static final int COLOR_LIGHT_BORDER = 0x1A000000;
+    public static final int COLOR_LIGHT_DIVIDER = 0xFFE2E2E7;
+
+    private static volatile boolean sDarkMode = true;
+
+    public static void setDarkMode(boolean dark) {
+        sDarkMode = dark;
+    }
+
+    public static boolean isDarkMode() {
+        return sDarkMode;
+    }
+
+    public static int bg() {
+        return sDarkMode ? COLOR_AMOLED_BLACK : COLOR_LIGHT_BG;
+    }
+
+    public static int surface() {
+        return sDarkMode ? COLOR_SURFACE_DARK : COLOR_LIGHT_BG;
+    }
+
+    public static int card() {
+        return sDarkMode ? COLOR_CARD_BLACK : COLOR_LIGHT_CARD;
+    }
+
+    public static int elevated() {
+        return sDarkMode ? COLOR_SURFACE_ELEVATED : COLOR_LIGHT_ELEVATED;
+    }
+
+    public static int pillBg() {
+        return sDarkMode ? 0xFF1A1A1E : 0xFFE9E9EE;
+    }
+
+    public static int textPrimary() {
+        return sDarkMode ? COLOR_PURE_WHITE : COLOR_LIGHT_INK;
+    }
+
+    public static int textSecondary() {
+        return sDarkMode ? 0xFFD4D4D8 : COLOR_LIGHT_TEXT_SECONDARY;
+    }
+
+    public static int textMuted() {
+        return sDarkMode ? COLOR_TEXT_MUTED : COLOR_LIGHT_TEXT_MUTED;
+    }
+
+    public static int borderSubtle() {
+        return sDarkMode ? COLOR_BORDER_SUBTLE : COLOR_LIGHT_BORDER;
+    }
+
+    public static int divider() {
+        return sDarkMode ? 0xFF222222 : COLOR_LIGHT_DIVIDER;
+    }
+
+    public static int ripple() {
+        return sDarkMode ? 0x1AFFFFFF : 0x14000000;
+    }
+
+    public static int glassTint() {
+        return sDarkMode ? COLOR_GLASS_TINT : 0xCCF4F4F6;
+    }
+
     // --- Typefaces ---
     private static Typeface ndotTypeface;
     private static Typeface ntypeTypeface;
@@ -136,7 +204,7 @@ public class NothingTheme {
             try {
                 RenderEffect blur = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
                 targetView.setRenderEffect(blur);
-                targetView.setBackgroundColor(COLOR_GLASS_TINT);
+                targetView.setBackgroundColor(glassTint());
             } catch (Throwable ignored) {}
         }
     }

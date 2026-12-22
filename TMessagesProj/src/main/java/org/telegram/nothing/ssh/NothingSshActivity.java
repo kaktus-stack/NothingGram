@@ -49,7 +49,10 @@ public class NothingSshActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -61,7 +64,7 @@ public class NothingSshActivity extends BaseFragment {
         });
 
         ScrollView scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
         scrollView.setVerticalScrollBarEnabled(false);
         org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
 
@@ -76,7 +79,7 @@ public class NothingSshActivity extends BaseFragment {
 
         LinearLayout storageCard = new LinearLayout(context);
         storageCard.setOrientation(LinearLayout.VERTICAL);
-        storageCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), NothingTheme.COLOR_CARD_BLACK));
+        storageCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), NothingTheme.card()));
         storageCard.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         TextView storageTitle = new TextView(context);
@@ -89,7 +92,7 @@ public class NothingSshActivity extends BaseFragment {
         final String path = NothingSshConfig.getStorageDisplayPath();
         TextView pathView = new TextView(context);
         pathView.setText(path);
-        pathView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        pathView.setTextColor(NothingTheme.textPrimary());
         pathView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         pathView.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL));
         pathView.setTextIsSelectable(true);
@@ -121,7 +124,7 @@ public class NothingSshActivity extends BaseFragment {
 
         TextView storageDesc = new TextView(context);
         storageDesc.setText(NothingLocale.tr("All host profiles, private keys, and logs are kept 100% locally on your device. You can place your own .pem / id_ed25519 keys into the keys/ subdirectory.", "Все профили серверов, приватные ключи и логи хранятся на 100% локально на вашем устройстве. Вы можете копировать свои .pem / id_ed25519 ключи напрямую в подпапку keys/."));
-        storageDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        storageDesc.setTextColor(NothingTheme.textMuted());
         storageDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         storageDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(storageDesc);
@@ -181,7 +184,7 @@ public class NothingSshActivity extends BaseFragment {
     private View createServerCard(Context context, NothingSshProfile p) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), NothingTheme.COLOR_CARD_BLACK));
+        card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), NothingTheme.card()));
         card.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
         LinearLayout top = new LinearLayout(context);
@@ -190,7 +193,7 @@ public class NothingSshActivity extends BaseFragment {
 
         TextView nameView = new TextView(context);
         nameView.setText(p.name != null && !p.name.isEmpty() ? p.name : p.host);
-        nameView.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        nameView.setTextColor(NothingTheme.textPrimary());
         nameView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         nameView.setTypeface(NothingTheme.getNdotFont());
         top.addView(nameView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
@@ -208,7 +211,7 @@ public class NothingSshActivity extends BaseFragment {
 
         TextView hostView = new TextView(context);
         hostView.setText(p.username + "@" + p.host + ":" + p.port);
-        hostView.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        hostView.setTextColor(NothingTheme.textMuted());
         hostView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         hostView.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL));
         hostView.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(12));
@@ -247,7 +250,7 @@ public class NothingSshActivity extends BaseFragment {
     private TextView createActionButton(Context context, String title, Runnable action) {
         TextView tv = new TextView(context);
         tv.setText(title);
-        tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        tv.setTextColor(NothingTheme.textPrimary());
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         tv.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
         tv.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF222222));
@@ -341,7 +344,7 @@ public class NothingSshActivity extends BaseFragment {
         EditText et = new EditText(context);
         et.setHint(hint);
         et.setHintTextColor(0x55FFFFFF);
-        et.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        et.setTextColor(NothingTheme.textPrimary());
         et.setText(initial);
         et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         et.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF171717));

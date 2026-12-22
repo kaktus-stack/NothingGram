@@ -232,3 +232,29 @@ View real-time logs via adb:
 ```bash
 adb logcat -s NothingPlugin:V
 ```
+
+
+## SDK v0.2.0 Update — Visuals, UI Helpers, Network, Chat, HTTP & Timers
+
+NothingGram v0.2.0 expands the Python SDK (`import nothinggram`) so plugins can control visuals, light/dark themes, MTProto network tuning, chat inspection, HTTP requests, and timers without manual reflection boilerplate.
+
+### Visuals & Liquid Glass (`nothinggram.visuals`)
+- `motion_blur` (`bool`), `motion_blur_intensity` (`1..50`), `motion_blur_mode` (`0` Directional, `1` Kinetic+Stretch, `2` Soft)
+- `particle_style` (`0` Snow, `1` Sakura, `2` Matrix, `3` Rain, `4` Leaves), `particle_count` (`20..300`), `particle_speed`, `particle_size`
+- `liquid_glass` (`bool`), `glass_alpha`, `glass_blur`, `glass_refraction`, `glass_ior`, `glass_preset(0..3)`
+- `font_choice` (`0` NType 82, `1` Onest, `2` Geist, `3` System)
+
+### Theme & Quick UI (`nothinggram.theme`, `nothinggram.ui`)
+- `theme.is_dark`, `theme.palette()`, `theme.color(token)` (`bg`, `surface`, `card`, `elevated`, `pill`, `text`, `secondary`, `muted`, `accent`, `border`, `divider`, `glass`), `theme.dp(v)`, `theme.sp(v)`, `theme.round_bg(fill, radius_dp, stroke_color, stroke_dp)`.
+- `ui.current_chat_id`, `ui.create_card(...)`, `ui.create_text(...)`, `ui.create_button(...)`.
+
+### Technical & Network (`nothinggram.tech`)
+- `tech.network_info()`, `tech.set_download(chunk_kb, requests, big_mb)`, `tech.set_upload(chunk_kb, requests, connections, buffer_mb)`, `tech.preset(0..4)`
+- `tech.app_version`, `tech.android_sdk`, `tech.is_ghost`, `tech.is_screen_on`, `tech.is_foreground`, `tech.pulse(ms)`
+
+### Chats, HTTP & Timers
+- `nothinggram.edit(chat_id, msg_id, new_text)` now executes a real MTProto `messages.editMessage` call.
+- `@nothinggram.on_receive` is now actively dispatched for incoming messages (`msg.chat_id`, `msg.message_id`, `msg.text`, `msg.sender_id`, `msg.is_outgoing`).
+- `chat.info(chat_id)`, `chat.user(user_id)`, `chat.reply(chat_id, msg_id, text)`, `chat.forward(from_id, to_id, msg_id)`.
+- `http.get(url, headers=None, timeout=10)`, `http.post_json(url, data, headers=None, timeout=10)` (run inside `@async_task`).
+- `tid = set_interval(fn, ms)` / `clear_interval(tid)` (auto-cleared on plugin unload).

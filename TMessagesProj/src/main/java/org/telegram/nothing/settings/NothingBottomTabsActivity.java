@@ -50,9 +50,10 @@ public class NothingBottomTabsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(NothingLocale.tr("Bottom navigation tabs", "Нижняя панель вкладок"));
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
-        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
-        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
         actionBar.setCastShadows(false);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -74,7 +75,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
         });
 
         ScrollView scroll = new ScrollView(context);
-        scroll.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scroll.setBackgroundColor(NothingTheme.bg());
         scroll.setVerticalScrollBarEnabled(false);
         NothingMotionBlurController.attachScrollView(scroll);
 
@@ -106,7 +107,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
         previewCountTv = new TextView(context);
         previewCountTv.setTypeface(NothingTheme.getNdotFont());
         previewCountTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-        previewCountTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        previewCountTv.setTextColor(NothingTheme.textMuted());
         previewTop.addView(previewCountTv);
         previewCard.addView(previewTop, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
@@ -123,7 +124,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
                 "Главная (Чаты) и Настройки закреплены — без них навигация не работает."));
         lockHint.setTypeface(NothingTheme.getSecondaryFont());
         lockHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
-        lockHint.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        lockHint.setTextColor(NothingTheme.textMuted());
         previewCard.addView(lockHint, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
 
         root.addView(previewCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
@@ -143,7 +144,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
         modeTitle.setText(NothingLocale.tr("Bottom Bar Mode", "Режим нижней панели"));
         modeTitle.setTypeface(NothingTheme.getNtypeFont());
         modeTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        modeTitle.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        modeTitle.setTextColor(NothingTheme.textPrimary());
         modeRow.addView(modeTitle, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         modeValueTv = new TextView(context);
@@ -160,7 +161,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
         styleCard.addView(modeRow);
 
         View div = new View(context);
-        div.setBackgroundColor(0x16FFFFFF);
+        div.setBackgroundColor(NothingTheme.divider());
         styleCard.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
         LinearLayout titlesRow = new LinearLayout(context);
@@ -172,7 +173,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
         titlesTv.setText(NothingLocale.tr("Compact Icon-Only Tabs", "Скрыть подписи вкладок"));
         titlesTv.setTypeface(NothingTheme.getNtypeFont());
         titlesTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        titlesTv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        titlesTv.setTextColor(NothingTheme.textPrimary());
         titlesRow.addView(titlesTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         compactTitlesSwitch = new NothingSwitch(context);
@@ -246,7 +247,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
                 ImageView iv = new ImageView(context);
                 iv.setImageResource(getTabIconRes(tabId));
                 iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                iv.setColorFilter(tabId == MainTabsHelper.TAB_CHATS ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN);
+                iv.setColorFilter(tabId == MainTabsHelper.TAB_CHATS ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN);
                 item.addView(iv, LayoutHelper.createLinear(18, 18));
 
                 if (!MainTabsHelper.isMainTabsHideTitleStyle()) {
@@ -254,7 +255,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
                     tv.setText(getTabTitle(tabId));
                     tv.setTypeface(NothingTheme.getNtypeFont());
                     tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f);
-                    tv.setTextColor(tabId == MainTabsHelper.TAB_CHATS ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+                    tv.setTextColor(tabId == MainTabsHelper.TAB_CHATS ? NothingTheme.textPrimary() : NothingTheme.textMuted());
                     tv.setSingleLine(true);
                     tv.setEllipsize(TextUtils.TruncateAt.END);
                     item.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
@@ -274,7 +275,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
 
                 if (i > 0) {
                     View div = new View(context);
-                    div.setBackgroundColor(0x16FFFFFF);
+                    div.setBackgroundColor(NothingTheme.divider());
                     tabsListContainer.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
                 }
 
@@ -285,7 +286,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
 
                 ImageView icon = new ImageView(context);
                 icon.setImageResource(getTabIconRes(tabId));
-                icon.setColorFilter(enabled ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED, PorterDuff.Mode.SRC_IN);
+                icon.setColorFilter(enabled ? NothingTheme.textPrimary() : NothingTheme.textMuted(), PorterDuff.Mode.SRC_IN);
                 icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 row.addView(icon, LayoutHelper.createLinear(20, 20, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
@@ -300,7 +301,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
                 titleTv.setText(getTabTitle(tabId));
                 titleTv.setTypeface(NothingTheme.getNtypeFont());
                 titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-                titleTv.setTextColor(enabled ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_TEXT_MUTED);
+                titleTv.setTextColor(enabled ? NothingTheme.textPrimary() : NothingTheme.textMuted());
                 titleLine.addView(titleTv);
 
                 if (mandatory) {
@@ -308,9 +309,9 @@ public class NothingBottomTabsActivity extends BaseFragment {
                     lockTag.setText(NothingLocale.tr("Locked", "Закреплена"));
                     lockTag.setTypeface(NothingTheme.getNtypeFont());
                     lockTag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
-                    lockTag.setTextColor(0xFFAAAAAA);
+                    lockTag.setTextColor(NothingTheme.textMuted());
                     lockTag.setPadding(dp(6), dp(1.5f), dp(6), dp(1.5f));
-                    lockTag.setBackground(makeBg(6, 0xFF1A1A1F, 0x33FFFFFF));
+                    lockTag.setBackground(makeBg(6, NothingTheme.pillBg(), NothingTheme.borderSubtle()));
                     titleLine.addView(lockTag, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
                 } else if (tabId == MainTabsHelper.TAB_MUSIC && NothingBadgeHelper.isNew(NothingBadgeHelper.KEY_LOCAL_MUSIC_TAB)) {
                     titleLine.addView(NothingBadgeHelper.createNewPill(context), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
@@ -322,7 +323,7 @@ public class NothingBottomTabsActivity extends BaseFragment {
                 subTv.setText(getTabSubtitle(tabId));
                 subTv.setTypeface(NothingTheme.getSecondaryFont());
                 subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
-                subTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                subTv.setTextColor(NothingTheme.textMuted());
                 textCol.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
                 row.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));

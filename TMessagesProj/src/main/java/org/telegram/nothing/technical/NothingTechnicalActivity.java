@@ -27,6 +27,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.SeekBarView;
 import org.telegram.ui.MainTabsLayout;
 
 import tw.nekomimi.nekogram.NekoConfig;
@@ -45,8 +46,10 @@ import xyz.nextalone.nagram.NaConfig;
  */
 public class NothingTechnicalActivity extends BaseFragment {
 
-    private TextCell downloadBoostCell;
-    private TextCheckCell uploadBoostCell;
+    private TextView netSummaryTv;
+    private View[] netPresetPills;
+    private TextView[] netPresetTexts;
+    private final java.util.ArrayList<Runnable> netRefreshers = new java.util.ArrayList<>();
     private TextCheckCell numberRoundingCell;
     private TextCheckCell zalgoCell;
     private TextCheckCell secondsCell;
@@ -94,7 +97,10 @@ public class NothingTechnicalActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -106,7 +112,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         });
 
         ScrollView scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
         scrollView.setVerticalScrollBarEnabled(false);
         org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
 
@@ -116,54 +122,133 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         int cornerRadius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
 
-        // 1. СЕТЬ И ЗАГРУЗКИ
-        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("NETWORK & SPEED", "СЕТЬ И СКОРОСТЬ")));
+        // 1. СЕТЬ И ЗАГРУЗКИ (Гибкая настройка MTProto)
+        contentLayout.addView(createSectionHeader(context, NothingLocale.tr("Network & speed", "Сеть и скорость")));
 
         LinearLayout networkCard = new LinearLayout(context);
         networkCard.setOrientation(LinearLayout.VERTICAL);
-        networkCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        networkCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        networkCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
-        // Download Boost
-        downloadBoostCell = new TextCell(context);
-        downloadBoostCell.setBackgroundColor(0x00000000);
-        int currentDlBoost = Math.max(0, Math.min(2, GeneralConfig.INSTANCE.downloadSpeedBoost()));
-        String[] dlModes = getDownloadBoostModes();
-        downloadBoostCell.setTextAndValueAndIcon(NothingLocale.tr("Download speed boost", "Ускорение скачивания"), dlModes[currentDlBoost], R.drawable.msg_download, true);
-        downloadBoostCell.setOnClickListener(v -> {
-            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-            builder.setTitle(NothingLocale.tr("Download speed boost", "Ускорение скачивания"));
-            builder.setItems(dlModes, (dialog, which) -> {
-                GeneralConfig.downloadSpeedBoost.setConfigInt(which);
-                downloadBoostCell.setTextAndValueAndIcon(NothingLocale.tr("Download speed boost", "Ускорение скачивания"), dlModes[which], R.drawable.msg_download, true);
+        TextView netHeader = new TextView(context);
+        netHeader.setText(NothingLocale.tr("Network acceleration profile", "Профиль ускорения сети"));
+        netHeader.setTextColor(NothingTheme.textPrimary());
+        netHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f);
+        netHeader.setTypeface(NothingTheme.getNtypeFont());
+        networkCard.addView(org.telegram.nothing.settings.NothingBadgeHelper.makeTitleRow(context, netHeader,
+                org.telegram.nothing.settings.NothingBadgeHelper.KEY_FLEX_NET_BOOST));
+
+        netSummaryTv = new TextView(context);
+        netSummaryTv.setTextColor(NothingTheme.textMuted());
+        netSummaryTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+        netSummaryTv.setTypeface(NothingTheme.getSecondaryFont());
+        netSummaryTv.setPadding(0, AndroidUtilities.dp(2), 0, AndroidUtilities.dp(6));
+        networkCard.addView(netSummaryTv);
+
+        String[] netPresets = NothingLocale.isRussian()
+                ? new String[]{"Стандарт", "Баланс", "Быстро", "Ультра", "Макс", "Свои"}
+                : new String[]{"Standard", "Balanced", "Fast", "Ultra", "Max", "Custom"};
+        int curPreset = Math.max(0, Math.min(5, NothingTechnicalConfig.getNetworkPreset()));
+        HorizontalScrollView presetHsv = new HorizontalScrollView(context);
+        presetHsv.setHorizontalScrollBarEnabled(false);
+        presetHsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        presetHsv.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(8));
+        LinearLayout presetRow = new LinearLayout(context);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        netPresetPills = new View[netPresets.length];
+        netPresetTexts = new TextView[netPresets.length];
+        for (int i = 0; i < netPresets.length; i++) {
+            final int idx = i;
+            FrameLayout pill = new FrameLayout(context);
+            pill.setClickable(true);
+            TextView tv = new TextView(context);
+            tv.setText(netPresets[i]);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+            tv.setTypeface(NothingTheme.getNtypeFont());
+            tv.setPadding(AndroidUtilities.dp(13), AndroidUtilities.dp(7), AndroidUtilities.dp(13), AndroidUtilities.dp(7));
+            pill.addView(tv, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+            pill.setOnClickListener(v -> {
+                if (idx != NothingTechnicalConfig.NET_PRESET_CUSTOM) {
+                    NothingTechnicalConfig.applyNetworkPreset(idx);
+                }
+                refreshNetUi();
             });
-            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-            showDialog(builder.create());
-        });
-        networkCard.addView(downloadBoostCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            netPresetPills[i] = pill;
+            netPresetTexts[i] = tv;
+            updatePillStyle(pill, tv, i == curPreset);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.leftMargin = AndroidUtilities.dp(6);
+            presetRow.addView(pill, lp);
+        }
+        presetHsv.addView(presetRow);
+        networkCard.addView(presetHsv);
 
-        // Upload Boost
-        uploadBoostCell = new TextCheckCell(context);
-        uploadBoostCell.setBackgroundColor(0x00000000);
-        uploadBoostCell.setTextAndCheck(NothingLocale.tr("Upload speed boost", "Ускорение отправки"), NekoConfig.uploadBoost.Bool(), false);
-        uploadBoostCell.setOnClickListener(v -> {
-            boolean newVal = !NekoConfig.uploadBoost.Bool();
-            NekoConfig.uploadBoost.setConfigBool(newVal);
-            uploadBoostCell.setChecked(newVal);
-        });
-        networkCard.addView(uploadBoostCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        View netDiv = new View(context);
+        netDiv.setBackgroundColor(NothingTheme.divider());
+        networkCard.addView(netDiv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 4, 0, 8));
 
+        // Download controls
+        addNetDiscreteChoice(networkCard, context,
+                NothingLocale.tr("Download chunk size", "Размер блока скачивания"),
+                NothingTechnicalConfig.DL_CHUNK_OPTIONS_KB, " KB",
+                NothingTechnicalConfig::getDownloadChunkKb,
+                NothingTechnicalConfig::setDownloadChunkKb);
+        addNetSlider(networkCard, context,
+                NothingLocale.tr("Download parallel requests", "Параллельных потоков скачивания"),
+                2, 24,
+                NothingTechnicalConfig::getDownloadMaxRequests,
+                v -> v + "",
+                NothingTechnicalConfig::setDownloadMaxRequests);
+        addNetSlider(networkCard, context,
+                NothingLocale.tr("Fast mode file threshold", "Порог крупного файла"),
+                1, 20,
+                NothingTechnicalConfig::getDownloadBigFileFromMb,
+                v -> v + (NothingLocale.isRussian() ? " МБ" : " MB"),
+                NothingTechnicalConfig::setDownloadBigFileFromMb);
+
+        View ulDiv = new View(context);
+        ulDiv.setBackgroundColor(NothingTheme.divider());
+        networkCard.addView(ulDiv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 8, 0, 8));
+
+        // Upload controls
+        addNetDiscreteChoice(networkCard, context,
+                NothingLocale.tr("Upload chunk size", "Размер блока отправки"),
+                NothingTechnicalConfig.UL_CHUNK_OPTIONS_KB, " KB",
+                NothingTechnicalConfig::getUploadChunkKb,
+                NothingTechnicalConfig::setUploadChunkKb);
+        addNetSlider(networkCard, context,
+                NothingLocale.tr("Upload parallel requests", "Параллельных потоков отправки"),
+                1, 16,
+                NothingTechnicalConfig::getUploadMaxRequests,
+                v -> v + "",
+                NothingTechnicalConfig::setUploadMaxRequests);
+        addNetDiscreteChoice(networkCard, context,
+                NothingLocale.tr("Upload connections", "Соединений для отправки"),
+                NothingTechnicalConfig.UL_CONN_OPTIONS, "",
+                NothingTechnicalConfig::getUploadConnectionsCount,
+                NothingTechnicalConfig::setUploadConnectionsCount);
+        addNetSlider(networkCard, context,
+                NothingLocale.tr("Upload pipeline buffer", "Буфер отправки"),
+                2, 12,
+                NothingTechnicalConfig::getUploadMaxBufferMb,
+                v -> v + (NothingLocale.isRussian() ? " МБ" : " MB"),
+                NothingTechnicalConfig::setUploadMaxBufferMb);
+
+        refreshNetUi();
         contentLayout.addView(networkCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
 
         TextView networkDesc = new TextView(context);
-        networkDesc.setText(NothingLocale.tr("Multi-threaded MTProto pipeline (up to 12 parallel chunks of 1 MB for download and 512 KB for upload) maximizes network bandwidth.", "Многопоточный конвейер MTProto (до 12 параллельных чанков по 1 МБ на скачивание и 512 КБ на отправку) максимально использует пропускную способность сети."));
-        networkDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        networkDesc.setText(NothingLocale.tr("Tune download/upload chunk sizes, concurrent requests, and connections independently. Higher values can boost throughput on fast Wi-Fi/5G, while lower values save battery on unstable networks.", "Настраивайте размер блоков, число параллельных запросов и соединений отдельно для скачивания и отправки. Высокие значения ускоряют загрузку на быстром Wi-Fi/5G, а умеренные стабильнее при слабом сигнале."));
+        networkDesc.setTextColor(NothingTheme.textMuted());
         networkDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        networkDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(networkDesc);
         // 2. ДАННЫЕ И ТЕКСТ
         contentLayout.addView(createSectionHeader(context, NothingLocale.tr("DATA & TEXT", "ДАННЫЕ И ТЕКСТ")));
 
         LinearLayout dataCard = new LinearLayout(context);
         dataCard.setOrientation(LinearLayout.VERTICAL);
-        dataCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        dataCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         // Disable Number Rounding
         numberRoundingCell = new TextCheckCell(context);
@@ -192,7 +277,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         TextView dataDesc = new TextView(context);
         dataDesc.setText(NothingLocale.tr("Shows exact numbers in profiles and channels. Zalgo filter strips malicious diacritics to prevent scroll lag.", "Показ точных чисел в профилях и каналах. Фильтр Zalgo срезает вредоносные нагромождения диакритических знаков, предотвращая фризы скролла."));
-        dataDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        dataDesc.setTextColor(NothingTheme.textMuted());
         dataDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         dataDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(dataDesc);
@@ -202,7 +287,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         LinearLayout timeCard = new LinearLayout(context);
         timeCard.setOrientation(LinearLayout.VERTICAL);
-        timeCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        timeCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         // Show Seconds
         secondsCell = new TextCheckCell(context);
@@ -221,7 +306,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         TextView timeDesc = new TextView(context);
         timeDesc.setText(NothingLocale.tr("Seconds are displayed in message timestamps, chat headers, and sent details.", "Секунды отображаются в метках времени сообщений, заголовках чатов и деталях отправки."));
-        timeDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        timeDesc.setTextColor(NothingTheme.textMuted());
         timeDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         timeDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(timeDesc);
@@ -231,13 +316,13 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         LinearLayout navCard = new LinearLayout(context);
         navCard.setOrientation(LinearLayout.VERTICAL);
-        navCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        navCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         int currentSwipeMode = Math.max(0, Math.min(2, NothingTechnicalConfig.getSwipeBackMode()));
         String[] swipeModes = getSwipeBackModes();
         TextView swipeHeader = new TextView(context);
         swipeHeader.setText(NothingLocale.tr("SWIPE TO GO BACK: ", "СВАЙП «НАЗАД»: ") + swipeModes[currentSwipeMode].toUpperCase(java.util.Locale.ROOT));
-        swipeHeader.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        swipeHeader.setTextColor(NothingTheme.textMuted());
         swipeHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         swipeHeader.setTypeface(NothingTheme.getNdotFont());
         swipeHeader.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
@@ -254,7 +339,7 @@ public class NothingTechnicalActivity extends BaseFragment {
         ));
 
         View divider = new View(context);
-        divider.setBackgroundColor(0xFF222222);
+        divider.setBackgroundColor(NothingTheme.divider());
         navCard.addView(divider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 16, 4, 16, 4));
 
         navigationCell = new TextCell(context);
@@ -275,7 +360,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         TextView navDesc = new TextView(context);
         navDesc.setText(NothingLocale.tr("Swipe back modes: 'From edge' or 'Disabled' prevent accidental screen dismissals during vertical scrolling.", "Режимы свайпа «Назад»: «От края» или «Отключен» полностью предотвращают случайное закрытие экранов при вертикальной прокрутке списков."));
-        navDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        navDesc.setTextColor(NothingTheme.textMuted());
         navDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         navDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(navDesc);
@@ -285,7 +370,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         LinearLayout logCard = new LinearLayout(context);
         logCard.setOrientation(LinearLayout.VERTICAL);
-        logCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.COLOR_CARD_BLACK));
+        logCard.setBackground(Theme.createRoundRectDrawable(cornerRadius, NothingTheme.card()));
 
         loggingCell = new TextCheckCell(context);
         loggingCell.setBackgroundColor(0x00000000);
@@ -307,7 +392,7 @@ public class NothingTechnicalActivity extends BaseFragment {
 
         TextView logDesc = new TextView(context);
         logDesc.setText(NothingLocale.tr("Local event and error report log for debugging. Helps identify why the app crashes or behaves incorrectly.", "Локальный журнал событий и отчетов об ошибках для отладки. Помогает понять, почему приложение крашится или работает некорректно."));
-        logDesc.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        logDesc.setTextColor(NothingTheme.textMuted());
         logDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         logDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
         contentLayout.addView(logDesc);
@@ -375,14 +460,130 @@ public class NothingTechnicalActivity extends BaseFragment {
         return hsv;
     }
 
+    private interface IntSupplier { int get(); }
+    private interface IntConsumer { void accept(int v); }
+    private interface IntFormatter { String format(int v); }
+
+    private void refreshNetUi() {
+        int curPreset = Math.max(0, Math.min(5, NothingTechnicalConfig.getNetworkPreset()));
+        if (netPresetPills != null) {
+            for (int i = 0; i < netPresetPills.length; i++) {
+                updatePillStyle(netPresetPills[i], netPresetTexts[i], i == curPreset);
+            }
+        }
+        if (netSummaryTv != null) {
+            netSummaryTv.setText(NothingLocale.isRussian()
+                    ? String.format(java.util.Locale.US, "Скачивание: %d КБ × %d · Отправка: %d КБ × %d (%d соед.)",
+                        NothingTechnicalConfig.getDownloadChunkKb(), NothingTechnicalConfig.getDownloadMaxRequests(),
+                        NothingTechnicalConfig.getUploadChunkKb(), NothingTechnicalConfig.getUploadMaxRequests(),
+                        NothingTechnicalConfig.getUploadConnectionsCount())
+                    : String.format(java.util.Locale.US, "DL: %d KB × %d · UL: %d KB × %d (%d conns)",
+                        NothingTechnicalConfig.getDownloadChunkKb(), NothingTechnicalConfig.getDownloadMaxRequests(),
+                        NothingTechnicalConfig.getUploadChunkKb(), NothingTechnicalConfig.getUploadMaxRequests(),
+                        NothingTechnicalConfig.getUploadConnectionsCount()));
+        }
+        for (int i = 0; i < netRefreshers.size(); i++) {
+            netRefreshers.get(i).run();
+        }
+    }
+
+    private void addNetDiscreteChoice(LinearLayout parent, Context context, String title, int[] options, String suffix, IntSupplier getter, IntConsumer setter) {
+        TextView label = new TextView(context);
+        label.setText(title);
+        label.setTextColor(NothingTheme.textSecondary());
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        label.setTypeface(NothingTheme.getNtypeFont());
+        label.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
+        parent.addView(label);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        View[] chips = new View[options.length];
+        TextView[] texts = new TextView[options.length];
+        for (int i = 0; i < options.length; i++) {
+            final int val = options[i];
+            FrameLayout chip = new FrameLayout(context);
+            chip.setClickable(true);
+            TextView tv = new TextView(context);
+            tv.setText(val + suffix);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            tv.setTypeface(NothingTheme.getNtypeFont());
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+            chip.addView(tv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+            chip.setOnClickListener(v -> {
+                setter.accept(val);
+                refreshNetUi();
+            });
+            chips[i] = chip;
+            texts[i] = tv;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.leftMargin = AndroidUtilities.dp(5);
+            row.addView(chip, lp);
+        }
+        parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 6));
+        netRefreshers.add(() -> {
+            int cur = getter.get();
+            for (int i = 0; i < options.length; i++) {
+                updatePillStyle(chips[i], texts[i], options[i] == cur);
+            }
+        });
+    }
+
+    private void addNetSlider(LinearLayout parent, Context context, String title, int min, int max, IntSupplier getter, IntFormatter formatter, IntConsumer setter) {
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, AndroidUtilities.dp(4), 0, 0);
+
+        TextView label = new TextView(context);
+        label.setText(title);
+        label.setTextColor(NothingTheme.textSecondary());
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        label.setTypeface(NothingTheme.getNtypeFont());
+        header.addView(label, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView valTv = new TextView(context);
+        valTv.setText(formatter.format(getter.get()));
+        valTv.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        valTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+        valTv.setTypeface(NothingTheme.getNdotFont());
+        header.addView(valTv);
+        parent.addView(header);
+
+        SeekBarView sb = new SeekBarView(context);
+        sb.setReportChanges(true);
+        sb.setColors(NothingTheme.isDarkMode() ? 0x33FFFFFF : 0x26000000, NothingTheme.COLOR_NOTHING_RED);
+        sb.setProgress(Math.max(0f, Math.min(1f, (getter.get() - min) / (float) (max - min))));
+        sb.setDelegate(new SeekBarView.SeekBarViewDelegate() {
+            @Override
+            public void onSeekBarDrag(boolean stop, float progress) {
+                int v = Math.round(min + progress * (max - min));
+                valTv.setText(formatter.format(v));
+                if (stop) {
+                    setter.accept(v);
+                    refreshNetUi();
+                }
+            }
+            @Override
+            public void onSeekBarPressed(boolean pressed) {}
+        });
+        parent.addView(sb, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 34));
+        netRefreshers.add(() -> {
+            int cur = getter.get();
+            valTv.setText(formatter.format(cur));
+            sb.setProgress(Math.max(0f, Math.min(1f, (cur - min) / (float) (max - min))), false);
+        });
+    }
+
     private void updatePillStyle(View pill, TextView tv, boolean selected) {
         int r = AndroidUtilities.dp(20);
         if (selected) {
             pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.COLOR_NOTHING_RED));
             tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         } else {
-            pill.setBackground(Theme.createRoundRectDrawable(r, 0xFF222222));
-            tv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            pill.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.pillBg()));
+            tv.setTextColor(NothingTheme.textMuted());
         }
     }
 

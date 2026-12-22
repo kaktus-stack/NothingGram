@@ -350,7 +350,11 @@ public class FileUploadOperation {
                 if (AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() && totalFileSize > FileLoader.DEFAULT_MAX_FILE_SIZE) {
                     maxUploadParts = MessagesController.getInstance(currentAccount).uploadMaxFilePartsPremium;
                 }
-                uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : isBigFile ? minUploadChunkSizeBig : NekoConfig.uploadBoost.Bool() || isFastUpload() ? minUploadChunkSizeBoost : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
+                final boolean customNet = org.telegram.nothing.technical.NothingTechnicalConfig.isCustomNetworkTuning() && !slowNetwork;
+                int baseChunkKb = customNet
+                        ? org.telegram.nothing.technical.NothingTechnicalConfig.getUploadChunkKb()
+                        : (slowNetwork ? minUploadChunkSlowNetworkSize : isBigFile ? minUploadChunkSizeBig : NekoConfig.uploadBoost.Bool() || isFastUpload() ? minUploadChunkSizeBoost : minUploadChunkSize);
+                uploadChunkSize = (int) Math.max(baseChunkKb, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
                 if (1024 % uploadChunkSize != 0) {
                     int chunkSize = 64;
                     while (uploadChunkSize > chunkSize) {
@@ -358,10 +362,19 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
-                int maxUploadKBytes = slowNetwork ? maxUploadingSlowNetworkKBytes : (NekoConfig.uploadBoost.Bool() ? 1024 * 6 : maxUploadingKBytes);
-                maxRequestsCount = Math.max(1, Math.min(12, maxUploadKBytes / uploadChunkSize));
-                // TDLib uploads premium files over 8 sessions.
-                uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                int maxUploadKBytes = customNet
+                        ? (org.telegram.nothing.technical.NothingTechnicalConfig.getUploadMaxBufferMb() * 1024)
+                        : (slowNetwork ? maxUploadingSlowNetworkKBytes : (NekoConfig.uploadBoost.Bool() ? 1024 * 6 : maxUploadingKBytes));
+                if (customNet) {
+                    int reqCap = org.telegram.nothing.technical.NothingTechnicalConfig.getUploadMaxRequests();
+                    maxRequestsCount = Math.max(1, Math.min(reqCap, Math.max(1, maxUploadKBytes / uploadChunkSize)));
+                    int customConns = org.telegram.nothing.technical.NothingTechnicalConfig.getUploadConnectionsCount();
+                    uploadConnectionsCount = Math.max(2, Math.min(12, customConns));
+                } else {
+                    maxRequestsCount = Math.max(1, Math.min(12, maxUploadKBytes / uploadChunkSize));
+                    // TDLib uploads premium files over 8 sessions.
+                    uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+                }
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);

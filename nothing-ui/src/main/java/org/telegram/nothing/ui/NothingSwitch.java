@@ -34,11 +34,14 @@ public class NothingSwitch extends View {
     private ValueAnimator animator;
     private OnCheckedChangeListener listener;
 
-    private static final int TRACK_OFF = 0xFF161618;
+    private static final int TRACK_OFF_DARK = 0xFF161618;
+    private static final int TRACK_OFF_LIGHT = 0xFFD9D9E0;
     private static final int TRACK_ON = NothingTheme.COLOR_NOTHING_RED;
-    private static final int STROKE_OFF = 0xFF444448;
+    private static final int STROKE_OFF_DARK = 0xFF444448;
+    private static final int STROKE_OFF_LIGHT = 0xFFB8B8C2;
     private static final int STROKE_ON = NothingTheme.COLOR_NOTHING_RED;
-    private static final int THUMB_OFF = 0xFFC7C7CC;
+    private static final int THUMB_OFF_DARK = 0xFFC7C7CC;
+    private static final int THUMB_OFF_LIGHT = 0xFFFFFFFF;
     private static final int THUMB_ON = 0xFFFFFFFF;
 
     private float dp(float value) {
@@ -123,9 +126,10 @@ public class NothingSwitch extends View {
         float bottom = top + drawH - pad * 2f;
         float radius = (bottom - top) / 2f;
 
+        final boolean dark = NothingTheme.isDarkMode();
         trackRect.set(left, top, right, bottom);
-        trackPaint.setColor(ColorUtils.blendARGB(TRACK_OFF, TRACK_ON, progress));
-        strokePaint.setColor(ColorUtils.blendARGB(STROKE_OFF, STROKE_ON, progress));
+        trackPaint.setColor(ColorUtils.blendARGB(dark ? TRACK_OFF_DARK : TRACK_OFF_LIGHT, TRACK_ON, progress));
+        strokePaint.setColor(ColorUtils.blendARGB(dark ? STROKE_OFF_DARK : STROKE_OFF_LIGHT, STROKE_ON, progress));
 
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
         canvas.drawRoundRect(trackRect, radius, radius, strokePaint);
@@ -139,7 +143,7 @@ public class NothingSwitch extends View {
         float cx = startX + (endX - startX) * progress;
         float cy = (top + bottom) / 2f;
 
-        thumbPaint.setColor(ColorUtils.blendARGB(THUMB_OFF, THUMB_ON, progress));
+        thumbPaint.setColor(ColorUtils.blendARGB(dark ? THUMB_OFF_DARK : THUMB_OFF_LIGHT, THUMB_ON, progress));
         canvas.drawCircle(cx, cy, r, thumbPaint);
     }
 }

@@ -1376,6 +1376,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         this.actionBar = actionBar;
     }
 
+    public View getLogoTitleView() {
+        return telegramLogoView;
+    }
+
     public void setLogoTitle(CharSequence title, boolean showStatus, boolean animated, boolean forward) {
         showLogoStatus = showStatus;
         boolean wasFolderName = logoShowsFolderName;

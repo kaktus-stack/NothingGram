@@ -178,8 +178,12 @@ public class ChatActivityFadeView extends View implements Theme.Colorable {
         if (Theme.isCompactMode(resourcesProvider)) {
             drawCompactFades(canvas);
         } else {
-            fadeDrawableTop.draw(canvas);
-            fadeDrawableBottom.draw(canvas);
+            if (fadeZoneTop > 0 && fadeDrawableTop.getAlpha() > 0) {
+                fadeDrawableTop.draw(canvas);
+            }
+            if (fadeZoneBottom > 0) {
+                fadeDrawableBottom.draw(canvas);
+            }
         }
         drawOverlay(canvas);
     }
@@ -206,9 +210,9 @@ public class ChatActivityFadeView extends View implements Theme.Colorable {
             compactShaderTop = new LinearGradient(0, 0, 0, Math.max(1, effectiveFadeTop), colors, new float[] { 0, .557f, 1 }, Shader.TileMode.CLAMP);
             compactShaderBottom = new LinearGradient(0, h, 0, h - Math.max(1, fadeZoneBottom), colors, new float[] { 0, .557f, 1 }, Shader.TileMode.CLAMP);
         }
-        if (effectiveFadeTop > 0 && fadeDrawableTop.getAlpha() > 0) {
+        if (!glassActive && effectiveFadeTop > 0 && fadeDrawableTop.getAlpha() > 0) {
             compactFadePaint.setShader(compactShaderTop);
-            compactFadePaint.setAlpha(glassActive ? Math.min(fadeDrawableTop.getAlpha(), 96) : fadeDrawableTop.getAlpha());
+            compactFadePaint.setAlpha(fadeDrawableTop.getAlpha());
             canvas.drawRect(0, 0, getMeasuredWidth(), effectiveFadeTop, compactFadePaint);
         }
         if (fadeZoneBottom > 0) {

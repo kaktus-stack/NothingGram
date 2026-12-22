@@ -15699,7 +15699,9 @@ public class ChatActivity extends BaseFragment implements
             }
             try {
                 Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                File image = AndroidUtilities.generatePicturePath();
+                File image = org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker()
+                        ? AndroidUtilities.generateCachePicturePath(null)
+                        : AndroidUtilities.generatePicturePath();
                 if (image != null) {
                     if (Build.VERSION.SDK_INT >= 24) {
                         takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", image));
@@ -15782,7 +15784,9 @@ public class ChatActivity extends BaseFragment implements
             }
             try {
                 Intent takeVideoIntent = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
-                File video = AndroidUtilities.generateVideoPath();
+                File video = org.telegram.nothing.security.NothingSecurityConfig.isSystemCameraInPicker()
+                        ? AndroidUtilities.generateCacheVideoPath()
+                        : AndroidUtilities.generateVideoPath();
                 if (video != null) {
                     if (Build.VERSION.SDK_INT >= 24) {
                         takeVideoIntent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", video));

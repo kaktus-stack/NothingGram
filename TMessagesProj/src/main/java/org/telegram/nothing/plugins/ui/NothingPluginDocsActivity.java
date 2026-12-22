@@ -68,10 +68,11 @@ public class NothingPluginDocsActivity extends BaseFragment {
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
         }
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
-        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
-        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
-        actionBar.setItemsBackgroundColor(0x1AFFFFFF, false);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
+        actionBar.setItemsBackgroundColor(NothingTheme.ripple(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
         langItem = menu.addItem(MENU_LANG, isRussian ? "RU / EN" : "EN / RU");
@@ -94,10 +95,13 @@ public class NothingPluginDocsActivity extends BaseFragment {
                     renderDocument(context);
                 } else if (id == MENU_GITHUB) {
                     if (getParentActivity() != null) {
-                        String url = isRussian
-                                ? "https://github.com/kaktus-nothing/NothingGram/blob/main/PLUGINS_RU.md"
-                                : "https://github.com/kaktus-nothing/NothingGram/blob/main/PLUGINS_EN.md";
-                        Browser.openUrl(getParentActivity(), url);
+                if (isRussian) {
+                    String url = "https://github.com/kaktus-stack/NothingGram/blob/rebase-13.2.2/PLUGINS_RU.md";
+                    Browser.openUrl(getParentActivity(), url);
+                } else {
+                    String url = "https://github.com/kaktus-stack/NothingGram/blob/rebase-13.2.2/PLUGINS_EN.md";
+                    Browser.openUrl(getParentActivity(), url);
+                }
                     }
                 }
             }
@@ -105,12 +109,12 @@ public class NothingPluginDocsActivity extends BaseFragment {
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        root.setBackgroundColor(NothingTheme.bg());
 
         // 1. Quick Navigation Bar (Horizontal chips)
         HorizontalScrollView navScroll = new HorizontalScrollView(context);
         navScroll.setHorizontalScrollBarEnabled(false);
-        navScroll.setBackgroundColor(0xFF0A0A0A);
+        navScroll.setBackgroundColor(NothingTheme.surface());
         navScroll.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
 
         navChipsLayout = new LinearLayout(context);
@@ -121,7 +125,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
 
         // 2. Main Scroll Content
         scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
+        scrollView.setBackgroundColor(NothingTheme.bg());
         scrollView.setVerticalScrollBarEnabled(false);
         org.telegram.nothing.visuals.NothingMotionBlurController.attachScrollView(scrollView);
 
@@ -150,7 +154,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
         if (content == null || content.isEmpty()) {
             TextView err = new TextView(context);
             err.setText("Документация не найдена в приложении");
-            err.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+            err.setTextColor(NothingTheme.textMuted());
             contentLayout.addView(err);
             return;
         }
@@ -201,7 +205,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
             if (line.startsWith("# ")) {
                 TextView h1 = new TextView(context);
                 h1.setText(line.substring(2));
-                h1.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                h1.setTextColor(NothingTheme.textPrimary());
                 h1.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
                 h1.setTypeface(NothingTheme.getNdotFont());
                 contentLayout.addView(h1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 16, 0, 8));
@@ -209,7 +213,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 String heading = line.substring(3).trim();
                 TextView h2 = new TextView(context);
                 h2.setText(heading);
-                h2.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+                h2.setTextColor(NothingTheme.textPrimary());
                 h2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
                 h2.setTypeface(NothingTheme.getNdotFont());
 
@@ -242,7 +246,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
 
                 TextView text = new TextView(context);
                 text.setText(formatInlineMarkdown(line.substring(2)));
-                text.setTextColor(0xFFD4D4D4);
+                text.setTextColor(NothingTheme.textSecondary());
                 text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
                 text.setTypeface(NothingTheme.getSecondaryFont());
                 text.setLineSpacing(AndroidUtilities.dp(2), 1f);
@@ -253,12 +257,12 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 // Callout quote
                 LinearLayout quoteBox = new LinearLayout(context);
                 quoteBox.setOrientation(LinearLayout.VERTICAL);
-                quoteBox.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF141414));
+                quoteBox.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), NothingTheme.elevated()));
                 quoteBox.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
 
                 TextView quoteText = new TextView(context);
                 quoteText.setText(formatInlineMarkdown(line.substring(2)));
-                quoteText.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+                quoteText.setTextColor(NothingTheme.textMuted());
                 quoteText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
                 quoteText.setTypeface(NothingTheme.getSecondaryFont());
                 quoteBox.addView(quoteText);
@@ -268,7 +272,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
                 // Normal paragraph
                 TextView p = new TextView(context);
                 p.setText(formatInlineMarkdown(line));
-                p.setTextColor(0xFFCCCCCC);
+                p.setTextColor(NothingTheme.textSecondary());
                 p.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
                 p.setTypeface(NothingTheme.getSecondaryFont());
                 p.setLineSpacing(AndroidUtilities.dp(3), 1f);
@@ -292,11 +296,11 @@ public class NothingPluginDocsActivity extends BaseFragment {
             chipText = chipText.substring(chipText.indexOf('.') + 1).trim();
         }
         chip.setText("[ " + chipText + " ]");
-        chip.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        chip.setTextColor(NothingTheme.textPrimary());
         chip.setTypeface(NothingTheme.getNdotFont());
         chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         int r = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
-        chip.setBackground(Theme.createRoundRectDrawable(r, 0xFF1C1C1E));
+        chip.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.elevated()));
         chip.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(6), AndroidUtilities.dp(12), AndroidUtilities.dp(6));
         chip.setOnClickListener(v -> {
             if (scrollView != null && targetView != null) {
@@ -323,7 +327,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
         LinearLayout tableCard = new LinearLayout(context);
         tableCard.setOrientation(LinearLayout.VERTICAL);
         int radius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
-        tableCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.COLOR_CARD_BLACK));
+        tableCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.card()));
         tableCard.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
 
         boolean isHeader = true;
@@ -358,7 +362,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
                     cell.setTypeface(NothingTheme.getNdotFont());
                     cell.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
                 } else {
-                    cell.setTextColor(i == 0 ? NothingTheme.COLOR_PURE_WHITE : 0xFFCCCCCC);
+                    cell.setTextColor(i == 0 ? NothingTheme.textPrimary() : NothingTheme.textSecondary());
                     cell.setTypeface(i == 0 ? Typeface.MONOSPACE : NothingTheme.getSecondaryFont());
                     cell.setTextSize(TypedValue.COMPLEX_UNIT_DIP, i == 0 ? 11.5f : 12f);
                 }
@@ -370,7 +374,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
 
             if (isHeader) {
                 View div = new View(context);
-                div.setBackgroundColor(0x22FFFFFF);
+                div.setBackgroundColor(NothingTheme.divider());
                 tableCard.addView(div, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 0, 4, 0, 4));
             }
         }
@@ -382,7 +386,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
         LinearLayout codeCard = new LinearLayout(context);
         codeCard.setOrientation(LinearLayout.VERTICAL);
         int radius = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
-        codeCard.setBackground(Theme.createRoundRectDrawable(radius, 0xFF141414));
+        codeCard.setBackground(Theme.createRoundRectDrawable(radius, NothingTheme.card()));
         codeCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         // Top bar of code box (Language tag + Copy button)
@@ -399,7 +403,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
 
         TextView copyBtn = new TextView(context);
         copyBtn.setText("[ КОПИРОВАТЬ ]");
-        copyBtn.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        copyBtn.setTextColor(NothingTheme.textPrimary());
         copyBtn.setTypeface(NothingTheme.getNdotFont());
         copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         copyBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
@@ -419,7 +423,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
         TextView tv = new TextView(context);
         tv.setText(code);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        tv.setTextColor(0xFFE2E2E2);
+        tv.setTextColor(NothingTheme.textPrimary());
         tv.setTypeface(Typeface.MONOSPACE);
         tv.setLineSpacing(AndroidUtilities.dp(2), 1f);
 
@@ -454,7 +458,7 @@ public class NothingPluginDocsActivity extends BaseFragment {
                         int bStart = ssb.length();
                         ssb.append(bPart);
                         ssb.setSpan(new StyleSpan(Typeface.BOLD), bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        ssb.setSpan(new ForegroundColorSpan(NothingTheme.COLOR_PURE_WHITE), bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(NothingTheme.textPrimary()), bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } else {
                         ssb.append(bPart);
                     }

@@ -354,3 +354,55 @@ if loader:
 | `@nothinggram.async_task` | Декоратор фонового выполнения | `@nothinggram.async_task def bg(): ...` |
 | `nothinggram.run_on_ui(func)` | Вызов функции в UI потоке Android | `nothinggram.run_on_ui(update_widget)` |
 | `nothinggram.log(text)` | Вывод в Android Logcat `[NothingPlugin]` | `nothinggram.log('Debug info')` |
+
+
+## Обновление SDK v0.2.0 — Визуалы, UI-хелперы, Сеть, Чаты, HTTP и Таймеры
+
+В версии NothingGram v0.2.0 Python SDK (`import nothinggram`) существенно расширен — теперь доступны прямые вызовы для визуальных плагинов, светлой/тёмной темы и технических/сетевых инструментов без сложных JNI/рефлекшн обходов.
+
+### Визуалы и Жидкое стекло (`nothinggram.visuals`)
+| Свойство / метод | Тип | Описание |
+|---|---|---|
+| `visuals.motion_blur` | `bool` | Включить / выключить Motion Blur (C++ расчёт + RenderEffect) |
+| `visuals.motion_blur_intensity` | `float` | Сила размытия (1–50) |
+| `visuals.motion_blur_mode` | `int` | `0` Направленный, `1` Кинетика + Stretch, `2` Мягкий |
+| `visuals.particle_style` | `int` | `0` Снег, `1` Сакура, `2` Матрица, `3` Дождь, `4` Листья |
+| `visuals.particle_count` | `int` | Количество частиц (20–300) |
+| `visuals.particle_speed` / `particle_size` | `float` | Множители скорости и размера |
+| `visuals.liquid_glass` | `bool` | Включить / выключить оптический шейдер стекла |
+| `visuals.glass_alpha` / `glass_blur` / `glass_refraction` / `glass_ior` | `float` | Параметры жидкого стекла |
+| `visuals.glass_preset(id)` | `int` | `0` Кристалл, `1` Баланс, `2` Матовое, `3` Дым |
+| `visuals.font_choice` | `int` | `0` NType 82, `1` Onest, `2` Geist, `3` Системный |
+
+### Тема и быстрые UI-компоненты (`nothinggram.theme`, `nothinggram.ui`)
+```python
+import nothinggram
+
+@nothinggram.on_chat_menu("Инфо и стиль")
+def show_info(chat_id):
+    info = nothinggram.chat.info(chat_id)
+    card = nothinggram.ui.create_card()
+    card.addView(nothinggram.ui.create_text(info.get("title", "Чат"), size_dp=16, bold=True))
+    card.addView(nothinggram.ui.create_text(
+        f"Тема: {'тёмная' if nothinggram.theme.is_dark else 'светлая'}",
+        size_dp=13, color_token="muted"
+    ))
+    card.addView(nothinggram.ui.create_button("Включить стекло Кристалл", lambda: nothinggram.visuals.glass_preset(0)))
+    nothinggram.ui.show_bottom_sheet("NothingGram v0.2.0", card)
+```
+
+Доступные токены `theme.color(token)`: `"bg"`, `"surface"`, `"card"`, `"elevated"`, `"pill"`, `"text"`, `"secondary"`, `"muted"`, `"accent"`, `"border"`, `"divider"`, `"glass"`. Также доступны `theme.dp(v)`, `theme.sp(v)` и `theme.round_bg(fill, radius_dp, stroke_color, stroke_dp)`.
+
+### Технические, сеть и MTProto (`nothinggram.tech`)
+- `tech.network_info()` — словарь с текущими настройками скачивания/отправки.
+- `tech.set_download(chunk_kb=512, requests=8, big_mb=5)` — тонкая настройка загрузки.
+- `tech.set_upload(chunk_kb=256, requests=8, connections=6, buffer_mb=6)` — тонкая настройка отправки.
+- `tech.preset(0..4)` — пресеты (Стандарт / Баланс / Быстро / Ультра / Макс).
+- `tech.app_version`, `tech.android_sdk`, `tech.is_ghost`, `tech.is_screen_on`, `tech.is_foreground`, `tech.pulse(ms)`.
+
+### Чаты, редактирование, пересылка, HTTP и таймеры
+- `nothinggram.edit(chat_id, msg_id, new_text)` — теперь реально редактирует сообщение через MTProto!
+- `nothinggram.chat.info(chat_id)` / `chat.user(user_id)` / `chat.reply(chat_id, msg_id, text)` / `chat.forward(from_id, to_id, msg_id)`.
+- `@nothinggram.on_receive` — теперь вызывается на все входящие сообщения (`msg.chat_id`, `msg.message_id`, `msg.text`, `msg.sender_id`, `msg.is_outgoing`).
+- `nothinggram.http.get(url)` / `http.post_json(url, data)` — вызывать внутри `@nothinggram.async_task`.
+- `tid = nothinggram.set_interval(fn, ms)` / `nothinggram.clear_interval(tid)` — автоматически останавливается при выгрузке плагина.

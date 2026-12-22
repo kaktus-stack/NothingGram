@@ -1210,6 +1210,20 @@ public class NotificationsController extends BaseController implements Notificat
 
         if (messageObjects != null && !messageObjects.isEmpty()) {
             org.telegram.nothing.convenience.NothingAutoResponderController.getInstance().onNewMessages(messageObjects, currentAccount);
+            for (int i = 0; i < messageObjects.size(); i++) {
+                MessageObject mo = messageObjects.get(i);
+                if (mo != null && mo.messageOwner != null) {
+                    CharSequence txt = mo.messageText;
+                    org.telegram.nothing.plugins.NothingBridge.dispatchOnReceiveMessage(
+                            currentAccount,
+                            mo.getDialogId(),
+                            mo.getId(),
+                            txt != null ? txt.toString() : "",
+                            mo.getSenderId(),
+                            mo.isOut()
+                    );
+                }
+            }
         }
 
         if (isLast) {

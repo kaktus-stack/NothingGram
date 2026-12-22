@@ -62,9 +62,10 @@ public class NothingLiquidGlassActivity extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(NothingLocale.tr("Liquid Glass", "Жидкое стекло"));
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setBackgroundColor(NothingTheme.COLOR_AMOLED_BLACK);
-        actionBar.setItemsColor(NothingTheme.COLOR_PURE_WHITE, false);
-        actionBar.setTitleColor(NothingTheme.COLOR_PURE_WHITE);
+        org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
+        actionBar.setBackgroundColor(NothingTheme.bg());
+        actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setItemsColor(NothingTheme.textPrimary(), false);
         actionBar.setCastShadows(false);
         if (actionBar.getTitleTextView() != null) {
             actionBar.getTitleTextView().setTypeface(NothingTheme.getNdotFont());
@@ -118,7 +119,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
                 "Преломление света на гранях работает на Android 13+, а прозрачность и сила размытия действуют на любом устройстве. Изменения применяются сразу во всех чатах и меню."));
         note.setTypeface(NothingTheme.getSecondaryFont());
         note.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        note.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        note.setTextColor(NothingTheme.textMuted());
         note.setPadding(dp(4), 0, dp(4), 0);
         root.addView(note);
 
@@ -213,7 +214,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
         presetHintTv = new TextView(context);
         presetHintTv.setTypeface(NothingTheme.getSecondaryFont());
         presetHintTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        presetHintTv.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        presetHintTv.setTextColor(NothingTheme.textMuted());
         presetHintTv.setText(NothingLocale.tr("Tap a preset to quickly adjust glass clarity and edge refraction.", "Выберите готовый вариант или настройте ползунками ниже."));
         card.addView(presetHintTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 0, 4, 10));
 
@@ -233,7 +234,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
             chip.setText(names[i]);
             chip.setTypeface(NothingTheme.getNtypeFont());
             chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-            chip.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+            chip.setTextColor(NothingTheme.textPrimary());
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
             chip.setEllipsize(TextUtils.TruncateAt.END);
@@ -361,7 +362,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
         title.setText(label);
         title.setTypeface(NothingTheme.getNtypeFont());
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
-        title.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        title.setTextColor(NothingTheme.textPrimary());
         header.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         TextView valTv = new TextView(context);
@@ -374,7 +375,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
 
         SeekBarView seekBar = new SeekBarView(context);
         seekBar.setReportChanges(true);
-        seekBar.setColors(0x33FFFFFF, NothingTheme.COLOR_NOTHING_RED);
+        seekBar.setColors(NothingTheme.isDarkMode() ? 0x33FFFFFF : 0x26000000, NothingTheme.COLOR_NOTHING_RED);
         float initProgress = Math.max(0f, Math.min(1f, (getter.get() - min) / (max - min)));
         seekBar.setProgress(initProgress);
         seekBar.setDelegate(new SeekBarView.SeekBarViewDelegate() {
@@ -412,7 +413,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
         t.setText(title);
         t.setTypeface(NothingTheme.getNtypeFont());
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f);
-        t.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        t.setTextColor(NothingTheme.textPrimary());
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(NothingBadgeHelper.makeTitleRow(context, t, badgeKey));
@@ -421,7 +422,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
         s.setText(subtitle);
         s.setTypeface(NothingTheme.getSecondaryFont());
         s.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
-        s.setTextColor(NothingTheme.COLOR_TEXT_MUTED);
+        s.setTextColor(NothingTheme.textMuted());
         col.addView(s, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
         row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0));
@@ -519,7 +520,7 @@ public class NothingLiquidGlassActivity extends BaseFragment {
 
     private void addHairline(LinearLayout parent, Context context) {
         View line = new View(context);
-        line.setBackgroundColor(0x16FFFFFF);
+        line.setBackgroundColor(NothingTheme.divider());
         parent.addView(line, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
     }
 

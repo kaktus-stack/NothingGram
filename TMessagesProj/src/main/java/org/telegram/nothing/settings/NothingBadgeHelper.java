@@ -37,10 +37,15 @@ public final class NothingBadgeHelper {
     public static final String KEY_GHOST_HEADER = "ghost_header";
     public static final String KEY_PORTAL_UI = "portal_ui";
 
-    // v0.1.9 (1270) new features — stay marked NEW until v0.2.0 (1271+)
+    // v0.1.9 (1270) new features — automatically retire on v0.2.0 (1271+)
     public static final String KEY_LIQUID_GLASS_STUDIO = "liquid_glass_studio";
     public static final String KEY_CHOCOLATE_SETTINGS = "chocolate_settings";
     public static final String KEY_UPDATED_FONTS = "updated_fonts";
+
+    // v0.2.0 (1271) new features — stay marked NEW until v0.2.1 (1272+)
+    public static final String KEY_FLEX_NET_BOOST = "flex_net_boost";
+    public static final String KEY_LIGHT_THEME_UI = "light_theme_ui";
+    public static final String KEY_RETRO_GAME = "retro_space_game";
 
     private static final Map<String, Integer> FEATURE_MAX_NEW_CODE = new HashMap<>();
 
@@ -60,9 +65,14 @@ public final class NothingBadgeHelper {
         FEATURE_MAX_NEW_CODE.put(KEY_PORTAL_UI, v018);
 
         int v019 = 1270;
-        FEATURE_MAX_NEW_CODE.put(KEY_LIQUID_GLASS_STUDIO, v019);
-        FEATURE_MAX_NEW_CODE.put(KEY_CHOCOLATE_SETTINGS, v019);
-        FEATURE_MAX_NEW_CODE.put(KEY_UPDATED_FONTS, v019);
+        FEATURE_MAX_NEW_CODE.put("liquid_glass_studio", v019);
+        FEATURE_MAX_NEW_CODE.put("chocolate_settings", v019);
+        FEATURE_MAX_NEW_CODE.put("updated_fonts", v019);
+
+        int v020 = 1271;
+        FEATURE_MAX_NEW_CODE.put(KEY_FLEX_NET_BOOST, v020);
+        FEATURE_MAX_NEW_CODE.put(KEY_LIGHT_THEME_UI, v020);
+        FEATURE_MAX_NEW_CODE.put(KEY_RETRO_GAME, v020);
     }
 
     private NothingBadgeHelper() {
