@@ -369,7 +369,7 @@ public class FileUploadOperation {
                     int reqCap = org.telegram.nothing.technical.NothingTechnicalConfig.getUploadMaxRequests();
                     maxRequestsCount = Math.max(1, Math.min(reqCap, Math.max(1, maxUploadKBytes / uploadChunkSize)));
                     int customConns = org.telegram.nothing.technical.NothingTechnicalConfig.getUploadConnectionsCount();
-                    uploadConnectionsCount = Math.max(2, Math.min(12, customConns));
+                    uploadConnectionsCount = Math.max(2, Math.min(uploadRequestsPerConnection.length, customConns));
                 } else {
                     maxRequestsCount = Math.max(1, Math.min(12, maxUploadKBytes / uploadChunkSize));
                     // TDLib uploads premium files over 8 sessions.
@@ -602,9 +602,10 @@ public class FileUploadOperation {
         } else {
             // Like TDLib's SessionMultiProxy: the connection with the fewest parts in flight, so a slow
             // connection gets fewer parts instead of every Nth one holding up the whole upload.
-            int connectionNum = requestNumFinal % uploadConnectionsCount;
-            for (int a = 1; a < uploadConnectionsCount; a++) {
-                int num = (requestNumFinal + a) % uploadConnectionsCount;
+            final int safeConns = Math.max(1, Math.min(uploadConnectionsCount, uploadRequestsPerConnection.length));
+            int connectionNum = requestNumFinal % safeConns;
+            for (int a = 1; a < safeConns; a++) {
+                int num = (requestNumFinal + a) % safeConns;
                 if (uploadRequestsPerConnection[num] < uploadRequestsPerConnection[connectionNum]) {
                     connectionNum = num;
                 }

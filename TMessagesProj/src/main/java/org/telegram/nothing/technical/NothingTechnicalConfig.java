@@ -38,7 +38,7 @@ public class NothingTechnicalConfig {
 
     public static final int[] DL_CHUNK_OPTIONS_KB = {64, 128, 256, 512, 1024};
     public static final int[] UL_CHUNK_OPTIONS_KB = {64, 128, 256, 512};
-    public static final int[] UL_CONN_OPTIONS = {2, 4, 6, 8, 12};
+    public static final int[] UL_CONN_OPTIONS = {2, 4, 6, 8};
 
     public static final int SWIPE_BACK_DISABLED = 0;
     public static final int SWIPE_BACK_EDGE = 1;
@@ -81,7 +81,7 @@ public class NothingTechnicalConfig {
     }
 
     public static int getUploadConnectionsCount() {
-        return Math.max(2, Math.min(12, getPrefs().getInt(KEY_UL_CONNECTIONS, 4)));
+        return Math.max(2, Math.min(8, getPrefs().getInt(KEY_UL_CONNECTIONS, 4)));
     }
 
     public static int getUploadMaxBufferMb() {
@@ -125,7 +125,7 @@ public class NothingTechnicalConfig {
     }
 
     public static void setUploadConnectionsCount(int count) {
-        getPrefs().edit().putInt(KEY_UL_CONNECTIONS, Math.max(2, Math.min(12, count)))
+        getPrefs().edit().putInt(KEY_UL_CONNECTIONS, Math.max(2, Math.min(8, count)))
                 .putBoolean(KEY_NET_CUSTOM_ENABLED, true)
                 .putInt(KEY_NET_PRESET, NET_PRESET_CUSTOM).apply();
     }
@@ -196,7 +196,7 @@ public class NothingTechnicalConfig {
                         .putInt(KEY_DL_BIG_FROM_MB, 1)
                         .putInt(KEY_UL_CHUNK_KB, 512)
                         .putInt(KEY_UL_REQUESTS, 16)
-                        .putInt(KEY_UL_CONNECTIONS, 12)
+                        .putInt(KEY_UL_CONNECTIONS, 8)
                         .putInt(KEY_UL_BUFFER_MB, 12);
                 app.exteraless.general.GeneralConfig.downloadSpeedBoost.setConfigInt(2);
                 tw.nekomimi.nekogram.NekoConfig.uploadBoost.setConfigBool(true);
