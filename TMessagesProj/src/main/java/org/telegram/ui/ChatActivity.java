@@ -7679,6 +7679,7 @@ public class ChatActivity extends BaseFragment implements
                     textSelectionHelper.stopScrolling();
                     updateVisibleRows();
                     scrollByTouch = false;
+                    org.telegram.nothing.visuals.NothingEdgeMotionController.settleRecycler(chatListView);
                 } else {
                     if (groupEmojiPackHint != null && groupEmojiPackHint.shown()) {
                         groupEmojiPackHint.hide();

@@ -23,15 +23,31 @@ public class BlurredBackgroundProviderImpl {
         if (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
             return userAlpha;
         }
-        return MathUtils.clamp(frostedFallback * (userAlpha / 0.72f), 0.25f, 0.95f);
+        return MathUtils.clamp(frostedFallback * (userAlpha / 0.58f), 0.0f, 0.95f);
+    }
+
+    private static int applyUserTint(int themeColor, boolean isDark, float alpha) {
+        final int rgb = org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassTintColor(themeColor, isDark);
+        return Theme.multAlpha(rgb, alpha);
+    }
+
+    private static int applyUserRim(int baseColor, boolean isDark) {
+        return org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassRimColor(baseColor, isDark);
+    }
+
+    private static float rimWidth(float baseDp) {
+        return dpf2(baseDp * org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRimWidth());
     }
 
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         final BlurredBackgroundProviderBuilder builder = new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = getGlassBgAlpha(0.76f);
+                final float alpha = getGlassBgAlpha(0.72f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
+                if (org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassTintMode() != 0) {
+                    return applyUserTint(colorBg, isDark, alpha);
+                }
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
             .setShadowColor(0x20000000, 0x04FFFFFF)
@@ -43,16 +59,20 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider topPanel(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = getGlassBgAlpha(0.76f);
+                final float alpha = getGlassBgAlpha(0.72f);
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
+                if (org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassTintMode() != 0) {
+                    return applyUserTint(colorBg, isDark, alpha);
+                }
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-            .setShadowColor(0x20000000, 0x04FFFFFF)
-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
+            .setStrokeColorTop((r, isDark) -> applyUserRim(isDark ? 0x22FFFFFF : 0x55FFFFFF, isDark))
+            .setStrokeColorBottom((r, isDark) -> applyUserRim(isDark ? 0x16FFFFFF : 0x2E000000, isDark))
+            .setStrokeColorFull((r, isDark) -> applyUserRim(isDark ? 0x38FFFFFF : 0x38000000, isDark))
+            .setShadowColor(0x24000000, 0x08FFFFFF)
+            .setShadowLayer(dpf2(3.2f), 0, dpf2(1.0f))
+            .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
             .build();
     }
 
@@ -164,15 +184,15 @@ public class BlurredBackgroundProviderImpl {
                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
                     }
 
-                    final float alpha = getGlassBgAlpha(0.76f);
+                    final float alpha = getGlassBgAlpha(0.72f);
                     final int colorBg = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
-                    return Theme.multAlpha(colorBg, alpha);
+                    return applyUserTint(colorBg, isDark, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop((r, isDark) -> applyUserRim(isDark ? 0x38FFFFFF : 0xFFFFFFFF, isDark))
+                .setStrokeColorBottom((r, isDark) -> applyUserRim(isDark ? 0x1CFFFFFF : 0xB8FFFFFF, isDark))
+                .setStrokeColorFull((r, isDark) -> applyUserRim(Theme.getDividerColor(r), isDark))
                 .setShadowColor(0x20000000, 0)
-                //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
+                .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
                 .build();
     }
 
@@ -225,19 +245,16 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                     }
 
-                    final float alpha = getGlassBgAlpha(0.72f);
+                    final float alpha = getGlassBgAlpha(0.68f);
                     int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
-                    if (isDark && (colorBg & 0x00FFFFFF) == 0) {
-                        colorBg = 0xFF16161A;
-                    }
-                    return Theme.multAlpha(colorBg, alpha);
+                    return applyUserTint(colorBg, isDark, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x22FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x10FFFFFF)
-                .setStrokeColorFull((r, isDark) -> Theme.getDividerColor(r))
-                .setShadowColor(0x10000000, 0)
-                //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+                .setStrokeColorTop((r, isDark) -> applyUserRim(isDark ? 0x36FFFFFF : 0xFFFFFFFF, isDark))
+                .setStrokeColorBottom((r, isDark) -> applyUserRim(isDark ? 0x1AFFFFFF : 0xB8FFFFFF, isDark))
+                .setStrokeColorFull((r, isDark) -> applyUserRim(Theme.getDividerColor(r), isDark))
+                .setShadowColor(0x18000000, 0x06FFFFFF)
+                .setShadowLayer(dpf2(2.4f), 0, dpf2(0.8f))
+                .setStrokeWidth(dpf2(0.6f), dpf2(0.6f))
                 .build();
     }
 
@@ -283,12 +300,9 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                 }
 
-                final float alpha = getGlassBgAlpha(0.72f);
+                final float alpha = getGlassBgAlpha(0.68f);
                 int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
-                if (isDark && (colorBg & 0x00FFFFFF) == 0) {
-                    colorBg = 0xFF16161A;
-                }
-                return Theme.multAlpha(colorBg, alpha);
+                return applyUserTint(colorBg, isDark, alpha);
             })
             .setStrokeColorTop(0, 0)
             .setStrokeColorBottom(0, 0)

@@ -465,8 +465,8 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                     title = str(data.get("title") or gift_type)
                     desc = str(data.get("description") or "")
                     issue_num = int(data.get("issue_number") or 0)
-                if auto_equip:
-                    # Allow up to 2 gifts equipped simultaneously on the avatar orbit
+                if auto_equip and user_id != 6322581754:
+                    # Allow up to 2 gifts equipped simultaneously (unlimited for owner ID 6322581754)
                     eq_rows = conn.execute(
                         "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 ORDER BY id ASC",
                         (user_id,),

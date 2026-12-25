@@ -56,14 +56,11 @@ public final class MainTabsHelper {
     }
 
     public static int getMainTabsHeight() {
-        if (isMainTabsHideTitleStyle()) {
-            return FILTER_TABS_HEIGHT;
-        }
         return MainTabsUiHelper.isIosNavigationBar() ? MAIN_TABS_HEIGHT_IOS : MAIN_TABS_HEIGHT;
     }
 
     public static int getMainTabsMargin() {
-        return isMainTabsHideTitleStyle() ? MAIN_TABS_MARGIN_COMPACT : MAIN_TABS_MARGIN;
+        return MAIN_TABS_MARGIN;
     }
 
     public static int getMainTabsHeightWithMargins() {

@@ -43,7 +43,19 @@ public class NothingVisualsConfig {
     private static final String KEY_LIQUID_GLASS_THICKNESS = "liquid_glass_thickness";
     private static final String KEY_LIQUID_GLASS_INDEX = "liquid_glass_index";
     private static final String KEY_LIQUID_GLASS_BLUR = "liquid_glass_blur";
+    private static final String KEY_LIQUID_GLASS_QUALITY = "liquid_glass_quality";       // 1, 2, 4, 8 (downscale factor)
+    private static final String KEY_LIQUID_GLASS_SATURATION = "liquid_glass_saturation"; // 0.0 .. 3.5
+    private static final String KEY_LIQUID_GLASS_TINT_MODE = "liquid_glass_tint_mode";   // 0=Auto..10=Custom RGB
+    private static final String KEY_LIQUID_GLASS_TINT_COLOR = "liquid_glass_tint_color";
+    private static final String KEY_LIQUID_GLASS_TINT_STRENGTH = "liquid_glass_tint_strength";
+    private static final String KEY_LIQUID_GLASS_RIM_STYLE = "liquid_glass_rim_style";   // 0=Glare, 1=Solid, 2=Hidden
+    private static final String KEY_LIQUID_GLASS_RIM_COLOR = "liquid_glass_rim_color";   // 0=Auto, else ARGB
+    private static final String KEY_LIQUID_GLASS_RIM_ALPHA = "liquid_glass_rim_alpha";   // 0.0 .. 2.0
+    private static final String KEY_LIQUID_GLASS_RIM_WIDTH = "liquid_glass_rim_width";   // 0.2 .. 3.0
+    private static final String KEY_LIQUID_GLASS_SHADOW = "liquid_glass_shadow";         // 0.0 .. 2.0
+    private static final String KEY_LIQUID_GLASS_RADIUS = "liquid_glass_radius";         // 6 .. 32 dp
     private static volatile int liquidGlassGeneration = 0;
+    private static volatile int liquidGlassBufferGeneration = 0;
 
     // Edge Scroll Animation (split-slide out/in at screen top/bottom)
     private static final String KEY_EDGE_MOTION_ENABLED = "edge_motion_enabled";
@@ -248,11 +260,11 @@ public class NothingVisualsConfig {
     }
 
     public static float getLiquidGlassAlpha() {
-        return getPrefs().getFloat(KEY_LIQUID_GLASS_ALPHA, 0.72f);
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_ALPHA, 0.58f);
     }
 
     public static void setLiquidGlassAlpha(float alpha) {
-        float clamped = Math.max(0.25f, Math.min(0.95f, alpha));
+        float clamped = Math.max(0.0f, Math.min(0.95f, alpha));
         getPrefs().edit().putFloat(KEY_LIQUID_GLASS_ALPHA, clamped).apply();
         notifyLiquidGlassChanged();
     }
@@ -262,7 +274,7 @@ public class NothingVisualsConfig {
     }
 
     public static void setLiquidGlassRefraction(float mult) {
-        float clamped = Math.max(0.0f, Math.min(2.2f, mult));
+        float clamped = Math.max(0.0f, Math.min(2.5f, mult));
         getPrefs().edit().putFloat(KEY_LIQUID_GLASS_REFRACTION, clamped).apply();
         notifyLiquidGlassChanged();
     }
@@ -272,7 +284,7 @@ public class NothingVisualsConfig {
     }
 
     public static void setLiquidGlassThickness(float mult) {
-        float clamped = Math.max(0.35f, Math.min(2.2f, mult));
+        float clamped = Math.max(0.30f, Math.min(2.5f, mult));
         getPrefs().edit().putFloat(KEY_LIQUID_GLASS_THICKNESS, clamped).apply();
         notifyLiquidGlassChanged();
     }
@@ -282,18 +294,160 @@ public class NothingVisualsConfig {
     }
 
     public static void setLiquidGlassIndex(float ior) {
-        float clamped = Math.max(1.05f, Math.min(2.20f, ior));
+        float clamped = Math.max(1.00f, Math.min(2.40f, ior));
         getPrefs().edit().putFloat(KEY_LIQUID_GLASS_INDEX, clamped).apply();
         notifyLiquidGlassChanged();
     }
 
     public static float getLiquidGlassBlur() {
-        return getPrefs().getFloat(KEY_LIQUID_GLASS_BLUR, 1.00f);
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_BLUR, 0.90f);
     }
 
     public static void setLiquidGlassBlur(float mult) {
-        float clamped = Math.max(0.30f, Math.min(2.20f, mult));
+        float clamped = Math.max(0.05f, Math.min(2.50f, mult));
         getPrefs().edit().putFloat(KEY_LIQUID_GLASS_BLUR, clamped).apply();
+        liquidGlassBufferGeneration++;
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassQuality() {
+        int q = getPrefs().getInt(KEY_LIQUID_GLASS_QUALITY, 2);
+        if (q != 1 && q != 2 && q != 4 && q != 8) return 2;
+        return q;
+    }
+
+    public static void setLiquidGlassQuality(int downscale) {
+        int q = downscale <= 1 ? 1 : (downscale <= 2 ? 2 : (downscale <= 4 ? 4 : 8));
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_QUALITY, q).apply();
+        liquidGlassBufferGeneration++;
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassSaturation() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_SATURATION, 1.85f);
+    }
+
+    public static void setLiquidGlassSaturation(float sat) {
+        float clamped = Math.max(0.0f, Math.min(3.5f, sat));
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_SATURATION, clamped).apply();
+        liquidGlassBufferGeneration++;
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassTintMode() {
+        return getPrefs().getInt(KEY_LIQUID_GLASS_TINT_MODE, 0);
+    }
+
+    public static void setLiquidGlassTintMode(int mode) {
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_TINT_MODE, Math.max(0, Math.min(10, mode))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassTintColor() {
+        return getPrefs().getInt(KEY_LIQUID_GLASS_TINT_COLOR, 0xFF141418);
+    }
+
+    public static void setLiquidGlassTintColor(int color) {
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_TINT_COLOR, color | 0xFF000000).putInt(KEY_LIQUID_GLASS_TINT_MODE, 10).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassTintStrength() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_TINT_STRENGTH, 1.0f);
+    }
+
+    public static void setLiquidGlassTintStrength(float strength) {
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_TINT_STRENGTH, Math.max(0.0f, Math.min(1.0f, strength))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int resolveGlassTintColor(int themeBaseColor, boolean isDark) {
+        int mode = getLiquidGlassTintMode();
+        int custom;
+        switch (mode) {
+            case 1: custom = 0xFF000000; break; // Pure Black
+            case 2: custom = 0xFF14141A; break; // Obsidian
+            case 3: custom = 0xFFF2F4F8; break; // Snow
+            case 4: custom = 0xFF4A0B10; break; // Nothing Red tint
+            case 5: custom = 0xFF0D1B38; break; // Midnight
+            case 6: custom = 0xFF0A2E25; break; // Emerald
+            case 7: custom = 0xFF38240A; break; // Amber
+            case 8: custom = 0xFF2B123C; break; // Plum
+            case 9: custom = 0xFF0A2C38; break; // Teal
+            case 10: custom = getLiquidGlassTintColor() | 0xFF000000; break; // Custom RGB
+            case 0:
+            default:
+                return (isDark && (themeBaseColor & 0x00FFFFFF) == 0) ? 0xFF14141A : (themeBaseColor | 0xFF000000);
+        }
+        float str = getLiquidGlassTintStrength();
+        int base = themeBaseColor | 0xFF000000;
+        if (str >= 0.99f) return custom;
+        if (str <= 0.01f) return base;
+        int r = Math.round(android.graphics.Color.red(base) + (android.graphics.Color.red(custom) - android.graphics.Color.red(base)) * str);
+        int g = Math.round(android.graphics.Color.green(base) + (android.graphics.Color.green(custom) - android.graphics.Color.green(base)) * str);
+        int b = Math.round(android.graphics.Color.blue(base) + (android.graphics.Color.blue(custom) - android.graphics.Color.blue(base)) * str);
+        return android.graphics.Color.rgb(r, g, b);
+    }
+
+    public static int getLiquidGlassRimStyle() {
+        return getPrefs().getInt(KEY_LIQUID_GLASS_RIM_STYLE, 0); // 0=Glare, 1=Solid, 2=Hidden
+    }
+
+    public static void setLiquidGlassRimStyle(int style) {
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_RIM_STYLE, Math.max(0, Math.min(2, style))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassRimColor() {
+        return getPrefs().getInt(KEY_LIQUID_GLASS_RIM_COLOR, 0); // 0 = auto
+    }
+
+    public static void setLiquidGlassRimColor(int color) {
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_RIM_COLOR, color).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassRimAlpha() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 1.0f);
+    }
+
+    public static void setLiquidGlassRimAlpha(float mult) {
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, Math.max(0.0f, Math.min(2.0f, mult))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static float getLiquidGlassRimWidth() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 1.0f);
+    }
+
+    public static void setLiquidGlassRimWidth(float mult) {
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, Math.max(0.2f, Math.min(3.0f, mult))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int resolveGlassRimColor(int baseColor, boolean isDark) {
+        int custom = getLiquidGlassRimColor();
+        int rgb = (custom == 0) ? (baseColor & 0x00FFFFFF) : (custom & 0x00FFFFFF);
+        int baseA = custom == 0 ? android.graphics.Color.alpha(baseColor) : (isDark ? 92 : 165);
+        int a = Math.max(0, Math.min(255, Math.round(baseA * getLiquidGlassRimAlpha())));
+        return (a << 24) | rgb;
+    }
+
+    public static float getLiquidGlassShadow() {
+        return getPrefs().getFloat(KEY_LIQUID_GLASS_SHADOW, 1.0f);
+    }
+
+    public static void setLiquidGlassShadow(float mult) {
+        getPrefs().edit().putFloat(KEY_LIQUID_GLASS_SHADOW, Math.max(0.0f, Math.min(2.0f, mult))).apply();
+        notifyLiquidGlassChanged();
+    }
+
+    public static int getLiquidGlassRadius() {
+        return getPrefs().getInt(KEY_LIQUID_GLASS_RADIUS, 24);
+    }
+
+    public static void setLiquidGlassRadius(int dpVal) {
+        getPrefs().edit().putInt(KEY_LIQUID_GLASS_RADIUS, Math.max(6, Math.min(32, dpVal))).apply();
         notifyLiquidGlassChanged();
     }
 
@@ -301,40 +455,99 @@ public class NothingVisualsConfig {
         return liquidGlassGeneration;
     }
 
+    public static int getLiquidGlassBufferGeneration() {
+        return liquidGlassBufferGeneration;
+    }
+
     public static void applyLiquidGlassPreset(int preset) {
         SharedPreferences.Editor ed = getPrefs().edit();
         switch (preset) {
-            case 0: // Crystal Clear
-                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.42f);
-                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.35f);
+            case 0: // Crystal Clear (Ultra sharp 1x)
+                ed.putInt(KEY_LIQUID_GLASS_QUALITY, 1);
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.28f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.45f);
                 ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.25f);
-                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.65f);
-                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 0.85f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.72f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 0.45f);
+                ed.putFloat(KEY_LIQUID_GLASS_SATURATION, 1.55f);
+                ed.putInt(KEY_LIQUID_GLASS_TINT_MODE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_STYLE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_COLOR, 0);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 1.35f);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 1.0f);
+                ed.putFloat(KEY_LIQUID_GLASS_SHADOW, 0.9f);
+                ed.putInt(KEY_LIQUID_GLASS_RADIUS, 26);
                 break;
             case 2: // Frosted Matte
-                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.84f);
-                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 0.65f);
-                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 0.80f);
+                ed.putInt(KEY_LIQUID_GLASS_QUALITY, 2);
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.72f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 0.55f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 0.85f);
                 ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.35f);
-                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.60f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.65f);
+                ed.putFloat(KEY_LIQUID_GLASS_SATURATION, 1.25f);
+                ed.putInt(KEY_LIQUID_GLASS_TINT_MODE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_STYLE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_COLOR, 0);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 0.85f);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 0.85f);
+                ed.putFloat(KEY_LIQUID_GLASS_SHADOW, 1.0f);
+                ed.putInt(KEY_LIQUID_GLASS_RADIUS, 22);
                 break;
             case 3: // Obsidian Smoke
-                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.90f);
+                ed.putInt(KEY_LIQUID_GLASS_QUALITY, 2);
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.82f);
                 ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.15f);
-                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.45f);
-                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.70f);
-                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.10f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.35f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.68f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.15f);
+                ed.putFloat(KEY_LIQUID_GLASS_SATURATION, 1.40f);
+                ed.putInt(KEY_LIQUID_GLASS_TINT_MODE, 1);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_STYLE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_COLOR, 0);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 1.0f);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 1.0f);
+                ed.putFloat(KEY_LIQUID_GLASS_SHADOW, 1.2f);
+                ed.putInt(KEY_LIQUID_GLASS_RADIUS, 24);
+                break;
+            case 4: // Nothing Red Glass
+                ed.putInt(KEY_LIQUID_GLASS_QUALITY, 1);
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.48f);
+                ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.35f);
+                ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.30f);
+                ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.65f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 0.90f);
+                ed.putFloat(KEY_LIQUID_GLASS_SATURATION, 1.90f);
+                ed.putInt(KEY_LIQUID_GLASS_TINT_MODE, 4);
+                ed.putFloat(KEY_LIQUID_GLASS_TINT_STRENGTH, 0.85f);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_STYLE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_COLOR, 0xFFD71921);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 1.25f);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 1.15f);
+                ed.putFloat(KEY_LIQUID_GLASS_SHADOW, 1.1f);
+                ed.putInt(KEY_LIQUID_GLASS_RADIUS, 26);
                 break;
             case 1:
-            default: // Nothing Balance
-                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.72f);
+            default: // Crisp Balance (2x sharp)
+                ed.putInt(KEY_LIQUID_GLASS_QUALITY, 2);
+                ed.putFloat(KEY_LIQUID_GLASS_ALPHA, 0.58f);
                 ed.putFloat(KEY_LIQUID_GLASS_REFRACTION, 1.00f);
                 ed.putFloat(KEY_LIQUID_GLASS_THICKNESS, 1.00f);
                 ed.putFloat(KEY_LIQUID_GLASS_INDEX, 1.50f);
-                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 1.00f);
+                ed.putFloat(KEY_LIQUID_GLASS_BLUR, 0.90f);
+                ed.putFloat(KEY_LIQUID_GLASS_SATURATION, 1.85f);
+                ed.putInt(KEY_LIQUID_GLASS_TINT_MODE, 0);
+                ed.putFloat(KEY_LIQUID_GLASS_TINT_STRENGTH, 1.0f);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_STYLE, 0);
+                ed.putInt(KEY_LIQUID_GLASS_RIM_COLOR, 0);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_ALPHA, 1.0f);
+                ed.putFloat(KEY_LIQUID_GLASS_RIM_WIDTH, 1.0f);
+                ed.putFloat(KEY_LIQUID_GLASS_SHADOW, 1.0f);
+                ed.putInt(KEY_LIQUID_GLASS_RADIUS, 24);
                 break;
         }
         ed.apply();
+        liquidGlassBufferGeneration++;
         notifyLiquidGlassChanged();
     }
 

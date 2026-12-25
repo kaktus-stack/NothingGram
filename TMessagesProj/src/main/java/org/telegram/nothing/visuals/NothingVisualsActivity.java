@@ -133,7 +133,45 @@ public class NothingVisualsActivity extends BaseFragment {
         glassVal.setTextColor(NothingTheme.COLOR_NOTHING_RED);
         glassEntry.addView(glassVal);
 
-        contentLayout.addView(glassEntry, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 14));
+        contentLayout.addView(glassEntry, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 10));
+
+        // Compact AMOLED + Bottom Tabs card so everything visual lives cleanly under Visuals
+        LinearLayout quickVisCard = new LinearLayout(context);
+        quickVisCard.setOrientation(LinearLayout.VERTICAL);
+        quickVisCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
+
+        TextCheckCell amoledCell = new TextCheckCell(context);
+        amoledCell.setBackgroundColor(0x00000000);
+        amoledCell.setTextAndCheck(
+                NothingLocale.tr("Pure AMOLED black (#000000)", "Чистый чёрный AMOLED #000000"),
+                org.telegram.nothing.security.NothingSecurityConfig.isPureAmoledPortal(),
+                true);
+        amoledCell.setOnClickListener(v -> {
+            boolean nv = !org.telegram.nothing.security.NothingSecurityConfig.isPureAmoledPortal();
+            org.telegram.nothing.security.NothingSecurityConfig.setPureAmoledPortal(nv);
+            amoledCell.setChecked(nv);
+        });
+        quickVisCard.addView(amoledCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        org.telegram.ui.Cells.TextCell tabsCell = new org.telegram.ui.Cells.TextCell(context);
+        tabsCell.setBackgroundColor(0x00000000);
+        tabsCell.setTextAndValue(
+                NothingLocale.tr("Bottom navigation tabs", "Нижняя панель вкладок"),
+                String.valueOf(tw.nekomimi.nekogram.helpers.MainTabsHelper.getFragmentsCount()),
+                true);
+        tabsCell.setOnClickListener(v -> presentFragment(new org.telegram.nothing.settings.NothingBottomTabsActivity()));
+        quickVisCard.addView(tabsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        org.telegram.ui.Cells.TextCell extAppearCell = new org.telegram.ui.Cells.TextCell(context);
+        extAppearCell.setBackgroundColor(0x00000000);
+        extAppearCell.setTextAndValue(
+                NothingLocale.tr("Detailed appearance", "Детали оформления чатов"),
+                "",
+                false);
+        extAppearCell.setOnClickListener(v -> presentFragment(new app.exteraless.settings.OpenExteraAppearanceActivity()));
+        quickVisCard.addView(extAppearCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        contentLayout.addView(quickVisCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 0, 14, 12));
 
         // ==========================================
         // 1. ФОНОВЫЕ ЧАСТИЦЫ В ЧАТАХ (Falling Chat Particles)
@@ -967,13 +1005,26 @@ public class NothingVisualsActivity extends BaseFragment {
 
         TextCheckCell dividersCell = new TextCheckCell(context);
         dividersCell.setBackgroundColor(0x00000000);
-        dividersCell.setTextAndCheck(NothingLocale.tr("Hide list dividers", "Скрыть полоски между строками"), NaConfig.INSTANCE.getHideDividers().Bool(), false);
+        dividersCell.setTextAndCheck(NothingLocale.tr("Hide list dividers", "Скрыть полоски между строками"), NaConfig.INSTANCE.getHideDividers().Bool(), true);
         dividersCell.setOnClickListener(v -> {
             boolean newVal = !NaConfig.INSTANCE.getHideDividers().Bool();
             NaConfig.INSTANCE.getHideDividers().setConfigBool(newVal);
             dividersCell.setChecked(newVal);
         });
         minCard.addView(dividersCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell ownAvatarCell = new TextCheckCell(context);
+        ownAvatarCell.setBackgroundColor(0x00000000);
+        ownAvatarCell.setTextAndCheck(
+                NothingLocale.tr("Show my avatar in chats", "Показывать мою аватарку в чатах"),
+                org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats(),
+                false);
+        ownAvatarCell.setOnClickListener(v -> {
+            boolean newVal = !org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats();
+            org.telegram.nothing.gifts.NothingGiftManager.setShowOwnAvatarInChats(newVal);
+            ownAvatarCell.setChecked(newVal);
+        });
+        minCard.addView(ownAvatarCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(minCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
 

@@ -29,6 +29,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.glass.GlassTabView;
 
 import app.exteraless.appearance.MainTabsUiHelper;
+import tw.nekomimi.nekogram.helpers.MainTabsHelper;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -193,13 +194,15 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             }
         }
 
-        if (MainTabsUiHelper.isMaterial3NavigationBar() && visibleChildCount > 0) {
+        if ((MainTabsUiHelper.isMaterial3NavigationBar() || MainTabsHelper.isMainTabsHideTitleStyle()) && visibleChildCount > 0) {
             final float share = (float) maxTotalWidthForTabs / visibleChildCount;
             boolean fitsEqually = true;
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                if (isViewVisible(getChildAt(a)) && tabsTextWidth[a] + tabPadding * 2 > share) {
-                    fitsEqually = false;
-                    break;
+            if (!MainTabsHelper.isMainTabsHideTitleStyle()) {
+                for (int a = 0, N = getChildCount(); a < N; a++) {
+                    if (isViewVisible(getChildAt(a)) && tabsTextWidth[a] + tabPadding * 2 > share) {
+                        fitsEqually = false;
+                        break;
+                    }
                 }
             }
             if (fitsEqually) {

@@ -1086,6 +1086,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         attachedToWindow = true;
         cornerProgress = 0.0f;
         setTranslationX(0);
+        super.setTranslationX(0);
         setTranslationY(0);
         if (emojiStatus != null && attachedToWindow) {
             emojiStatus.attach();
@@ -4013,6 +4014,22 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     public boolean isDrawArchive() {
         return drawArchive && (currentDialogFolderId != 0 || isTopic && forumTopic != null && forumTopic.id == 1) && translationX == 0 && archivedChatsDrawable != null;
+    }
+
+    /** Hardware-only horizontal shift for scroll-edge animations without triggering swipe actions or breaking hidden archive clipping. */
+    public void setEdgeTranslationX(float value) {
+        if (super.getTranslationX() != value) {
+            super.setTranslationX(value);
+        }
+    }
+
+    public float getEdgeTranslationX() {
+        return super.getTranslationX();
+    }
+
+    public boolean isHiddenArchiveRow() {
+        return (drawArchive && (currentDialogFolderId != 0 || isTopic && forumTopic != null && forumTopic.id == 1) && archivedChatsDrawable != null)
+                || (currentDialogFolderId != 0 && parentFragment != null && parentFragment.hasHiddenArchive());
     }
 
     private GradientDrawable archiveFadeGradientDrawable;

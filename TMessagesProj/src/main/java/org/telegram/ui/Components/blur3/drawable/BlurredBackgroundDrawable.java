@@ -353,28 +353,35 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             ((BlurredBackgroundColorProviderThemed) colorProvider).updateColors();
         }
 
-        final GlassOutlineStyle outlineStyle = GlassOutlineStyle.current();
+        final int userRimStyle = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRimStyle();
+        final GlassOutlineStyle outlineStyle = userRimStyle == 2
+                ? GlassOutlineStyle.HIDDEN
+                : (userRimStyle == 1 ? GlassOutlineStyle.SOLID : GlassOutlineStyle.current());
         final boolean glare = outlineStyle == GlassOutlineStyle.GLARE;
         final boolean solid = outlineStyle == GlassOutlineStyle.SOLID;
+        final float rimWidthMult = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRimWidth();
+        final float userShadowMult = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassShadow();
 
         backgroundColor = colorProvider.getBackgroundColor();
-        shadowColor = glare ? colorProvider.getShadowColor() : 0;
+        shadowColor = glare && userShadowMult > 0.01f ? colorProvider.getShadowColor() : 0;
         strokeColorTop = glare ? colorProvider.getStrokeColorTop() : 0;
         strokeColorBottom = glare ? colorProvider.getStrokeColorBottom() : 0;
         strokeColorFull = solid ? colorProvider.getStrokeColorFull() : 0;
+        boundProps.strokeWidthFull = Math.max(0.5f, rimWidthMult);
         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
-        outlineShadowColor = glare ? colorProvider.getOutlineShadowColor() : 0;
+        outlineShadowColor = glare && userShadowMult > 0.01f ? colorProvider.getOutlineShadowColor() : 0;
         outlineColor = glare ? colorProvider.getOutlineColor() : 0;
-        outlineWidth = colorProvider.getOutlineWidth();
-        if (!glare) {
+        outlineWidth = colorProvider.getOutlineWidth() * rimWidthMult;
+        shadowAlpha = userShadowMult;
+        if (!glare || userShadowMult <= 0.01f) {
             setShadowParams(0, 0, 0);
         } else if (colorProvider instanceof BlurredBackgroundProvider) {
             final BlurredBackgroundProvider provider = (BlurredBackgroundProvider) colorProvider;
-            setShadowParams(provider.getShadowRadius(), provider.getShadowDx(), provider.getShadowDy());
+            setShadowParams(provider.getShadowRadius() * userShadowMult, provider.getShadowDx(), provider.getShadowDy() * userShadowMult);
         } else if (colorProvider.getShadowRadiusOverride() >= 0) {
-            setShadowParams(colorProvider.getShadowRadiusOverride(), 0, colorProvider.getShadowDyOverride());
+            setShadowParams(colorProvider.getShadowRadiusOverride() * userShadowMult, 0, colorProvider.getShadowDyOverride() * userShadowMult);
         } else if (defaultShadowRadius >= 0) {
-            setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
+            setShadowParams(defaultShadowRadius * userShadowMult, defaultShadowDx, defaultShadowDy * userShadowMult);
         }
         rimFromColors = null;
         if (renderNodeImpl != null) {
@@ -426,21 +433,22 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (rim != null) {
             return rim;
         }
+        final float rimW = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRimWidth();
         if (rimFromColors == null && strokeColorFull != 0) {
             rimFromColors = GlassRim.evenOf(
-                boundProps.strokeWidthFull, strokeColorFull,
-                boundProps.strokeWidthFull, strokeColorFull,
+                boundProps.strokeWidthFull * rimW, strokeColorFull,
+                boundProps.strokeWidthFull * rimW, strokeColorFull,
                 0, 0);
         }
         if (rimFromColors == null) {
             rimFromColors = evenRim
                 ? GlassRim.evenOf(
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
+                    boundProps.strokeWidthTop * rimW, strokeColorTop,
+                    boundProps.strokeWidthBottom * rimW, strokeColorBottom,
                     outlineWidth, outlineColor)
                 : GlassRim.of(lightAngle,
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
+                    boundProps.strokeWidthTop * rimW, strokeColorTop,
+                    boundProps.strokeWidthBottom * rimW, strokeColorBottom,
                     outlineWidth, outlineColor);
         }
         return rimFromColors;
@@ -1316,8 +1324,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 final int thickness = Math.max(Math.min(
                     Math.round(baseThickness * thicknessMult),
                     (int) (Math.min(body.width(), body.height()) / 4)), 1);
-                final float intensity = Math.max(0.0f, Math.min(2.0f, boundProps.liquidIntensity * refractionMult));
-                final float index = Math.max(1.02f, Math.min(2.25f, (boundProps.liquidIndex / 1.50f) * customIor));
+                final float intensity = Math.max(0.0f, Math.min(2.4f, boundProps.liquidIntensity * refractionMult));
+                final float index = Math.max(1.00f, Math.min(2.40f, (boundProps.liquidIndex / 1.50f) * customIor));
 
                 if (boundProps.hasArrow()) {
                     // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners

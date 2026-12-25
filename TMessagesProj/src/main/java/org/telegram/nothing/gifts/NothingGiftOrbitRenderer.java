@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
@@ -35,6 +36,8 @@ public final class NothingGiftOrbitRenderer {
     private static final Paint BMP_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final Paint ADD_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final Paint SMOKE_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private static final Paint PATTERN_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Path PATTERN_PATH = new Path();
     private static final Camera CAMERA = new Camera();
     private static final Matrix CAM_MATRIX = new Matrix();
     private static final RectF TMP_RECT = new RectF();
@@ -181,20 +184,22 @@ public final class NothingGiftOrbitRenderer {
             int slot,
             float[] out
     ) {
-        // Distinct interlocking orbits for Slot 0 and Slot 1!
-        float dir = (slot == 0) ? 1f : -1f;
-        float speed = (slot == 0) ? 1.24f : 1.06f;
-        float baseTiltX = (slot == 0) ? 0.58f : -0.68f;
-        float baseRollZ = (slot == 0) ? -0.46f : 0.54f;
-        float phaseOff = (slot == 0) ? 0f : (float) Math.PI * 0.92f;
+        // Distinct interlocking 3D orbits generalized for arbitrary slot count (0, 1, 2, 3...)
+        float dir = ((slot & 1) == 0) ? 1f : -1f;
+        float speed = 1.24f - (slot % 4) * 0.09f;
+        float baseTiltX = 0.58f * dir + (slot / 2) * 0.34f * ((slot % 3 == 0) ? 1f : -1f);
+        float baseRollZ = -0.46f * dir + (slot % 5) * 0.28f;
+        // Golden-angle phase separation keeps multiple gifts nicely spaced
+        float phaseOff = slot * 2.399963f;
 
         float theta = t * speed * dir + seed + phaseOff;
         // Slow 3D nodal precession so the orbit naturally glides top/bottom/diagonal/side-to-side
-        float precessY = seed * 0.45f + t * (slot == 0 ? 0.24f : -0.19f);
+        float precessY = seed * 0.45f + t * (0.24f - (slot % 3) * 0.05f) * dir + slot * 0.72f;
         float tiltX = baseTiltX + (float) Math.sin(t * 0.33f + seed + slot * 2.1f) * 0.48f;
         float rollZ = baseRollZ + (float) Math.cos(t * 0.27f + seed * 0.7f + slot * 1.4f) * 0.55f;
 
-        float orbitR = r * ((slot == 0 ? 1.22f : 1.32f) + 0.08f * (float) Math.sin(t * 0.71f + slot * 1.9f));
+        float tier = 1.22f + (slot % 4) * 0.08f;
+        float orbitR = r * (tier + 0.08f * (float) Math.sin(t * 0.71f + slot * 1.9f));
 
         // 1. Circle in local XZ plane
         float x = (float) Math.cos(theta) * orbitR;
@@ -240,7 +245,7 @@ public final class NothingGiftOrbitRenderer {
             return false;
         }
         boolean drew = false;
-        int n = Math.min(NothingGiftManager.MAX_ORBIT_SLOTS, gifts.size());
+        int n = gifts.size();
         for (int s = 0; s < n; s++) {
             if (drawSingleOrbit(canvas, gifts.get(s), avatarCx, avatarCy, avatarRadius, phaseSeed, s, frontPass)) {
                 drew = true;
@@ -384,6 +389,13 @@ public final class NothingGiftOrbitRenderer {
             CAM_MATRIX.preTranslate(-gw * 0.5f, -gh * 0.5f);
             CAM_MATRIX.postTranslate(px, py);
 
+            // Background pattern behind the orbiting gift (back arc)
+            if (gift.isEchoPattern()) {
+                drawOrbitEchoDuplicates(canvas, giftBmp, px, py, size, t, seed, slot, false);
+            } else if (!gift.isNoPattern()) {
+                drawOrbitPatternSymbols(canvas, gift, px, py, size, t, seed, slot, false);
+            }
+
             BMP_PAINT.setAlpha(headFront ? 255 : 205);
             canvas.save();
             canvas.concat(CAM_MATRIX);
@@ -391,6 +403,13 @@ public final class NothingGiftOrbitRenderer {
             canvas.drawBitmap(giftBmp, null, TMP_RECT, BMP_PAINT);
             canvas.restore();
             BMP_PAINT.setAlpha(255);
+
+            // Background pattern in front of the orbiting gift (front arc)
+            if (gift.isEchoPattern()) {
+                drawOrbitEchoDuplicates(canvas, giftBmp, px, py, size, t, seed, slot, true);
+            } else if (!gift.isNoPattern()) {
+                drawOrbitPatternSymbols(canvas, gift, px, py, size, t, seed, slot, true);
+            }
 
             // Crisp optical glint shimmering off the leading corner
             float leadTw = (float) Math.pow(0.5 + 0.5 * Math.sin(t * 7.2f + seed + slot * 3.1f), 1.8);
@@ -405,5 +424,140 @@ public final class NothingGiftOrbitRenderer {
         ADD_PAINT.setAlpha(255);
         SMOKE_PAINT.setAlpha(255);
         return true;
+    }
+
+    /** Mega-rare echo pattern: miniature gift duplicates swirling around the orbiting gift. */
+    private static void drawOrbitEchoDuplicates(
+            Canvas canvas,
+            Bitmap bmp,
+            float cx,
+            float cy,
+            float giftSize,
+            float t,
+            float seed,
+            int slot,
+            boolean frontArc
+    ) {
+        int count = 3;
+        float rx = giftSize * 0.86f;
+        float ry = giftSize * 0.44f;
+        float miniBase = Math.max(6f, giftSize * 0.34f);
+        float aspect = bmp.getWidth() / (float) Math.max(1, bmp.getHeight());
+        for (int i = 0; i < count; i++) {
+            float angle = t * 2.25f + seed + slot * 1.3f + i * (float) (Math.PI * 2.0 / count);
+            float sinA = (float) Math.sin(angle);
+            boolean isFront = sinA >= 0f;
+            if (isFront != frontArc) continue;
+            float mx = cx + (float) Math.cos(angle) * rx;
+            float my = cy + sinA * ry;
+            float depth = 0.65f + (sinA + 1f) * 0.22f;
+            float mw, mh;
+            if (aspect >= 1f) {
+                mw = miniBase * depth * 1.08f;
+                mh = mw / aspect;
+            } else {
+                mh = miniBase * depth * 1.08f;
+                mw = mh * aspect;
+            }
+            BMP_PAINT.setAlpha(isFront ? 232 : 135);
+            TMP_RECT.set(mx - mw * 0.5f, my - mh * 0.5f, mx + mw * 0.5f, my + mh * 0.5f);
+            canvas.drawBitmap(bmp, null, TMP_RECT, BMP_PAINT);
+        }
+        BMP_PAINT.setAlpha(255);
+    }
+
+    /** Collectible background pattern symbols floating around the orbiting gift (no card bg). */
+    private static void drawOrbitPatternSymbols(
+            Canvas canvas,
+            NothingGift gift,
+            float cx,
+            float cy,
+            float giftSize,
+            float t,
+            float seed,
+            int slot,
+            boolean frontArc
+    ) {
+        int count = 5;
+        float rx = giftSize * 0.90f;
+        float ry = giftSize * 0.60f;
+        float symSize = Math.max(4.5f, giftSize * 0.22f);
+        int rimCol = gift.getGlowRimColor();
+        boolean isBlack = NothingGift.GLOW_BLACK.equals(gift.glow);
+        PATTERN_PAINT.setStyle(Paint.Style.FILL);
+
+        for (int i = 0; i < count; i++) {
+            float phase = i * 1.2566f + seed * 0.7f + slot * 1.1f;
+            float ang = t * (1.25f + (i % 2) * 0.35f) + phase;
+            float sinA = (float) Math.sin(ang);
+            boolean isFront = sinA >= 0f;
+            if (isFront != frontArc) continue;
+
+            float radScale = 0.85f + (i % 2) * 0.22f + (float) Math.sin(t * 2.4f + phase) * 0.08f;
+            float px = cx + (float) Math.cos(ang) * rx * radScale;
+            float py = cy + sinA * ry * radScale;
+            float twinkle = 0.45f + 0.55f * (0.5f + 0.5f * (float) Math.sin(t * 4.5f + phase * 2f));
+            int alpha = (int) ((isFront ? 235 : 135) * twinkle);
+            int baseCol = (i % 2 == 0 && !isBlack) ? rimCol : (isBlack ? 0xFFDCE2EE : 0xFFFFFFFF);
+            PATTERN_PAINT.setColor((baseCol & 0x00FFFFFF) | (alpha << 24));
+
+            canvas.save();
+            canvas.translate(px, py);
+            String pattern = gift.pattern;
+            if (NothingGift.PATTERN_LIGHTNING.equals(pattern)) {
+                canvas.rotate(-12f + (float) Math.sin(t * 2.6f + phase) * 16f);
+                PATTERN_PATH.reset();
+                float s = symSize * 0.92f;
+                PATTERN_PATH.moveTo(s * 0.2f, -s);
+                PATTERN_PATH.lineTo(-s * 0.48f, s * 0.08f);
+                PATTERN_PATH.lineTo(s * 0.05f, s * 0.08f);
+                PATTERN_PATH.lineTo(-s * 0.22f, s);
+                PATTERN_PATH.lineTo(s * 0.5f, -s * 0.12f);
+                PATTERN_PATH.lineTo(-s * 0.04f, -s * 0.12f);
+                PATTERN_PATH.close();
+                canvas.drawPath(PATTERN_PATH, PATTERN_PAINT);
+            } else if (NothingGift.PATTERN_STARS.equals(pattern)) {
+                canvas.rotate(t * 42f + i * 28f);
+                PATTERN_PATH.reset();
+                float s = symSize * 0.88f;
+                float k = s * 0.26f;
+                PATTERN_PATH.moveTo(0, -s);
+                PATTERN_PATH.lineTo(k, -k);
+                PATTERN_PATH.lineTo(s, 0);
+                PATTERN_PATH.lineTo(k, k);
+                PATTERN_PATH.lineTo(0, s);
+                PATTERN_PATH.lineTo(-k, k);
+                PATTERN_PATH.lineTo(-s, 0);
+                PATTERN_PATH.lineTo(-k, -k);
+                PATTERN_PATH.close();
+                canvas.drawPath(PATTERN_PATH, PATTERN_PAINT);
+            } else if (NothingGift.PATTERN_DIAMONDS.equals(pattern)) {
+                canvas.rotate(45f + t * 32f + i * 18f);
+                float s = symSize * 0.52f;
+                canvas.drawRoundRect(-s, -s, s, s, s * 0.22f, s * 0.22f, PATTERN_PAINT);
+            } else if (NothingGift.PATTERN_HEARTS.equals(pattern)) {
+                float s = symSize * 0.72f;
+                PATTERN_PATH.reset();
+                PATTERN_PATH.moveTo(0, s * 0.7f);
+                PATTERN_PATH.cubicTo(-s * 1.15f, s * 0.05f, -s * 0.9f, -s * 0.95f, 0, -s * 0.22f);
+                PATTERN_PATH.cubicTo(s * 0.9f, -s * 0.95f, s * 1.15f, s * 0.05f, 0, s * 0.7f);
+                canvas.drawPath(PATTERN_PATH, PATTERN_PAINT);
+            } else if (NothingGift.PATTERN_SNOW.equals(pattern)) {
+                float s = symSize * 0.70f;
+                PATTERN_PAINT.setStyle(Paint.Style.STROKE);
+                PATTERN_PAINT.setStrokeWidth(Math.max(1.2f, s * 0.24f));
+                PATTERN_PAINT.setStrokeCap(Paint.Cap.ROUND);
+                for (int k = 0; k < 3; k++) {
+                    canvas.save();
+                    canvas.rotate(k * 60f + t * 28f + i * 12f);
+                    canvas.drawLine(0, -s, 0, s, PATTERN_PAINT);
+                    canvas.restore();
+                }
+                PATTERN_PAINT.setStyle(Paint.Style.FILL);
+            } else {
+                canvas.drawCircle(0, 0, symSize * 0.36f, PATTERN_PAINT);
+            }
+            canvas.restore();
+        }
     }
 }

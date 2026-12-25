@@ -340,6 +340,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             miniPlayer.update(true);
         }
         blur3_updateColors();
+        refreshTabsGlassLater();
         checkContactsTabBadge();
         checkUnreadCount(true);
 
@@ -462,6 +463,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             @Override
             public void onViewAttachedToWindow(@NonNull View v) {
                 v.getViewTreeObserver().addOnPreDrawListener(miniPlayerAnchorListener);
+                refreshTabsGlassLater();
             }
 
             @Override
@@ -1189,7 +1191,49 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         } else if (id == NotificationCenter.contactsPermissionBadgeCheck) {
             checkContactsTabBadge();
+        } else if (id == NotificationCenter.didSetNewWallpapper) {
+            blur3_updateColors();
+            refreshTabsGlassNow();
         }
+    }
+
+    private void refreshTabsGlassNow() {
+        if (tabsViewBackground != null) {
+            tabsViewBackground.updateColors();
+            tabsViewBackground.invalidateDisplayList();
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (iBlur3SourceTabGlass != null) {
+                iBlur3SourceTabGlass.invalidateRenderer();
+                iBlur3SourceTabGlass.invalidateDisplayListForDrawables();
+            }
+            if (iBlur3SourceTabFrosted != null) {
+                iBlur3SourceTabFrosted.invalidateRenderer();
+                iBlur3SourceTabFrosted.invalidateDisplayListForDrawables();
+            }
+            blur3_invalidateBlur();
+        }
+        if (tabsView != null) {
+            tabsView.invalidate();
+        }
+        if (tabsViewWrapper != null) {
+            tabsViewWrapper.invalidate();
+        }
+    }
+
+    private void refreshTabsGlassLater() {
+        if (tabsView == null) {
+            refreshTabsGlassNow();
+            return;
+        }
+        tabsView.post(() -> {
+            refreshTabsGlassNow();
+            if (tabsView != null) {
+                tabsView.postDelayed(this::refreshTabsGlassNow, 120);
+                tabsView.postDelayed(this::refreshTabsGlassNow, 340);
+                tabsView.postDelayed(this::refreshTabsGlassNow, 750);
+            }
+        });
     }
 
     private NotificationCenter.ObserversGroup observersGroup;
@@ -1210,7 +1254,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             .add(NotificationCenter.contactsPermissionBadgeCheck)
             .addGlobal(NotificationCenter.appUpdateAvailable)
             .addGlobal(NotificationCenter.appUpdateLoading)
-            .addGlobal(NotificationCenter.needSetDayNightTheme);
+            .addGlobal(NotificationCenter.needSetDayNightTheme)
+            .addGlobal(NotificationCenter.didSetNewWallpapper);
 
         return super.onFragmentCreate();
     }

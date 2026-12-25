@@ -151,9 +151,13 @@ public class DownscaleScrollableNoiseSuppressor {
         public void setPrimaryEffectBlur(float radius) {
             final float downsampledRadiusX = downscaleRadius(radius, scaleX);
             final float downsampledRadiusY = downscaleRadius(radius, scaleY);
+            if (downsampledRadiusX <= 0.1f && downsampledRadiusY <= 0.1f) {
+                setPrimaryEffect(null);
+                return;
+            }
             setPrimaryEffect(RenderEffect.createBlurEffect(
-                downsampledRadiusX,
-                downsampledRadiusY,
+                Math.max(0.5f, downsampledRadiusX),
+                Math.max(0.5f, downsampledRadiusY),
                 Shader.TileMode.CLAMP
             ));
         }
@@ -161,10 +165,13 @@ public class DownscaleScrollableNoiseSuppressor {
         public void setPrimaryEffectBlur(float radius, RenderEffect secondEffect) {
             final float downsampledRadiusX = downscaleRadius(radius, scaleX);
             final float downsampledRadiusY = downscaleRadius(radius, scaleY);
-
+            if (downsampledRadiusX <= 0.1f && downsampledRadiusY <= 0.1f) {
+                setPrimaryEffect(secondEffect);
+                return;
+            }
             setPrimaryEffect(RenderEffect.createChainEffect(RenderEffect.createBlurEffect(
-                downsampledRadiusX,
-                downsampledRadiusY,
+                Math.max(0.5f, downsampledRadiusX),
+                Math.max(0.5f, downsampledRadiusY),
                 Shader.TileMode.CLAMP
             ), secondEffect));
         }
@@ -383,7 +390,26 @@ public class DownscaleScrollableNoiseSuppressor {
     private final RectF tmpRectF = new RectF();
     private final Blur3HashImpl builder = new Blur3HashImpl();
 
+    private int appliedBufferGeneration = -1;
+
+    private void refreshSettingsIfChanged() {
+        final int curGen = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassBufferGeneration();
+        if (appliedBufferGeneration == curGen) {
+            return;
+        }
+        appliedBufferGeneration = curGen;
+        for (int a = 0; a < rectRenderNodes.size(); a++) {
+            final SourcePart sp = rectRenderNodes.get(a);
+            sp.applyUserGlassSettings();
+            sp.lastHash = -1;
+            if (sp.renderNodesForGlass != null) sp.renderNodesForGlass.lastHash = -1;
+            sp.renderNodesForBlur.lastHash = -1;
+        }
+        lastHash = -1;
+    }
+
     public boolean invalidateResultRenderNodes(IBlur3Capture capture, int width, int height) {
+        refreshSettingsIfChanged();
         int updatedCount = 0;
         for (int a = 0; a < rectRenderNodesCount; a++) {
             final SourcePart sourcePart = rectRenderNodes.get(a);
@@ -428,28 +454,45 @@ public class DownscaleScrollableNoiseSuppressor {
             if (isLiquidGlassEnabled) {
                 if (simpleMode) {
                     renderNodesForGlass = new DownscaledRenderNode("glass", 0, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f), RenderNodeEffects.getSaturationX3RenderEffect());
                 } else {
                     renderNodesForGlass = new DownscaledRenderNode("glass", 1, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f));
-                    renderNodesForGlass.setSecondaryEffect(0, RenderNodeEffects.getSaturationX3RenderEffect());
                 }
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
-                renderNodesForBlur.setScale(8, 8);
-                renderNodesForBlur.setPrimaryEffectBlur(dpf2(40 - 1.66f));
             } else if (simpleMode) {
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
-                renderNodesForBlur.setScale(allowNoiseSuppress ? 16 : 8, allowNoiseSuppress ? 16 : 8);
-                renderNodesForBlur.setPrimaryEffectBlur(dpf2(40), RenderNodeEffects.getSaturationX3RenderEffect());
                 renderNodesForGlass = null;
             } else {
                 renderNodesForBlur = new DownscaledRenderNode("blur", 1);
-                renderNodesForBlur.setScale(8, 8);
-                renderNodesForBlur.setPrimaryEffectBlur(dpf2(40));
-                renderNodesForBlur.setSecondaryEffect(0, RenderNodeEffects.getSaturationX3RenderEffect());
                 renderNodesForGlass = null;
+            }
+            applyUserGlassSettings();
+        }
+
+        void applyUserGlassSettings() {
+            final int glassScale = Math.max(1, org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassQuality());
+            final int blurScale = Math.max(1, Math.min(4, glassScale <= 1 ? 1 : (glassScale == 2 ? 2 : 4)));
+            final float blurMult = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassBlur();
+            final float sat = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassSaturation();
+            final RenderEffect satEffect = RenderNodeEffects.createSaturationXRenderEffect(sat);
+
+            if (isLiquidGlassEnabled && renderNodesForGlass != null) {
+                renderNodesForGlass.setScale(glassScale, glassScale);
+                final float glassBlurR = dpf2(Math.max(0.5f, 4.5f * blurMult));
+                if (simpleMode) {
+                    renderNodesForGlass.setPrimaryEffectBlur(glassBlurR, satEffect);
+                } else {
+                    renderNodesForGlass.setPrimaryEffectBlur(glassBlurR);
+                    renderNodesForGlass.setSecondaryEffect(0, satEffect);
+                }
+                renderNodesForBlur.setScale(blurScale, blurScale);
+                renderNodesForBlur.setPrimaryEffectBlur(dpf2(Math.max(1f, 22f * blurMult)));
+            } else if (simpleMode) {
+                renderNodesForBlur.setScale(blurScale, blurScale);
+                renderNodesForBlur.setPrimaryEffectBlur(dpf2(Math.max(1f, 24f * blurMult)), satEffect);
+            } else {
+                renderNodesForBlur.setScale(blurScale, blurScale);
+                renderNodesForBlur.setPrimaryEffectBlur(dpf2(Math.max(1f, 24f * blurMult)));
+                renderNodesForBlur.setSecondaryEffect(0, satEffect);
             }
         }
 

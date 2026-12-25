@@ -989,6 +989,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private final android.graphics.Path glassCapPath = new android.graphics.Path();
         private final Paint glassCapBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+        private void drawHeaderLiquidGlassCapsule(Canvas canvas, int l, int t, int r, int b, float cornerR) {
+            if (headerGlassDrawable != null && r > l + dp(8) && b > t + dp(8)) {
+                headerGlassDrawable.setBounds(l, t, r, b);
+                headerGlassDrawable.setRadius(cornerR);
+                headerGlassDrawable.setPadding(0);
+                headerGlassDrawable.setAlpha(255);
+                headerGlassDrawable.draw(canvas);
+                return;
+            }
+            // Fallback before layout creates drawable
+            glassCapRect.set(l, t, r, b);
+            glassCapPath.rewind();
+            glassCapPath.addRoundRect(glassCapRect, cornerR, cornerR, android.graphics.Path.Direction.CW);
+            final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
+            final int fill = org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassTintColor(
+                    getThemedColor(Theme.key_windowBackgroundWhite), !isThemeLight);
+            final float userAlpha = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassAlpha();
+            glassCapBorderPaint.setStyle(Paint.Style.FILL);
+            glassCapBorderPaint.setColor(Theme.multAlpha(fill, Math.max(0.25f, Math.min(0.92f, userAlpha))));
+            canvas.drawRoundRect(glassCapRect, cornerR, cornerR, glassCapBorderPaint);
+        }
+
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
@@ -996,45 +1018,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
 
-            final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
-            final float userGlassAlpha = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassAlpha();
-            final int blurAlpha = isThemeLight
-                    ? Math.round(255f * Math.max(0.45f, Math.min(0.90f, userGlassAlpha * 0.96f)))
-                    : Math.round(255f * Math.max(0.32f, Math.min(0.86f, userGlassAlpha * 0.88f)));
-
             final float capsuleT = top ? (1f - Math.max(Math.max(0f, searchAnimationProgress), progressToActionMode)) : 0f;
-            if (top && capsuleT > 0.01f && rectTmp.height() > dp(24)) {
+            if (top && capsuleT > 0.05f && rectTmp.height() > dp(24)) {
                 final float insetX = dp(10) * capsuleT;
                 final float insetTop = Math.max(dp(4), AndroidUtilities.statusBarHeight - dp(2)) * capsuleT;
                 final float insetBot = dp(3) * capsuleT;
-                final float l = rectTmp.left + insetX;
-                final float r = rectTmp.right - insetX;
-                final float t = Math.min(rectTmp.top + insetTop, rectTmp.bottom - dp(38));
-                final float b = rectTmp.bottom - insetBot;
-                final float cornerR = Math.min(dp(26), Math.min(r - l, b - t) * 0.5f) * capsuleT;
-
-                glassCapRect.set(l, t, r, b);
-                glassCapPath.rewind();
-                glassCapPath.addRoundRect(glassCapRect, cornerR, cornerR, android.graphics.Path.Direction.CW);
-
-                canvas.save();
-                canvas.clipPath(glassCapPath);
-                canvas.save();
-                canvas.translate(0, -y);
-                iBlur3SourceGlassFrosted.draw(canvas, l, t + y, r, b + y);
-                canvas.restore();
-
-                final int oldScrimAlpha = blurScrimPaint.getAlpha();
-                blurScrimPaint.setAlpha(blurAlpha);
-                canvas.drawRoundRect(glassCapRect, cornerR, cornerR, blurScrimPaint);
-                blurScrimPaint.setAlpha(oldScrimAlpha);
-
-                // Subtle specular sheen across the upper bevel of the liquid glass capsule
-                glassCapBorderPaint.setStyle(Paint.Style.STROKE);
-                glassCapBorderPaint.setStrokeWidth(AndroidUtilities.dpf2(0.85f));
-                glassCapBorderPaint.setColor(isThemeLight ? 0x99FFFFFF : 0x2EFFFFFF);
-                canvas.drawRoundRect(glassCapRect, cornerR, cornerR, glassCapBorderPaint);
-                canvas.restore();
+                final int l = Math.round(rectTmp.left + insetX);
+                final int r = Math.round(rectTmp.right - insetX);
+                final int t = Math.round(Math.min(rectTmp.top + insetTop, rectTmp.bottom - dp(40)));
+                final int b = Math.round(rectTmp.bottom - insetBot);
+                final float maxR = Math.min(r - l, b - t) * 0.5f;
+                final float cornerR = Math.min(dp(org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius()), maxR) * capsuleT;
+                drawHeaderLiquidGlassCapsule(canvas, l, t, r, b, cornerR);
                 return;
             }
 
@@ -1043,6 +1038,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
             canvas.restore();
 
+            final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
+            final float userGlassAlpha = org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassAlpha();
+            final int blurAlpha = isThemeLight
+                    ? Math.round(255f * Math.max(0.42f, Math.min(0.92f, userGlassAlpha * 0.96f)))
+                    : Math.round(255f * Math.max(0.30f, Math.min(0.88f, userGlassAlpha * 0.90f)));
             final int oldScrimAlpha = blurScrimPaint.getAlpha();
             blurScrimPaint.setAlpha(blurAlpha);
             canvas.drawRect(rectTmp, blurScrimPaint);
@@ -4833,6 +4833,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (newState == RecyclerView.SCROLL_STATE_IDLE) {
                         wasManualScroll = false;
                         disableActionBarScrolling = false;
+                        org.telegram.nothing.visuals.NothingEdgeMotionController.settleRecycler(recyclerView);
                         if (waitingForScrollFinished) {
                             waitingForScrollFinished = false;
                             if (updatePullAfterScroll) {
@@ -5509,6 +5510,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (fragmentSearchField != null) {
             fragmentSearchField.setupBlurredBackground(iBlur3FactoryLiquidGlass.create(fragmentSearchField, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
         }
+        headerGlassDrawable = iBlur3FactoryLiquidGlass.create(contentView, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+        headerGlassDrawable.setRadius(dp(org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius()));
+        headerGlassDrawable.setPadding(0);
 
         dialogStoriesCell = new DialogStoriesCell(context, this, currentAccount, isArchive() ? DialogStoriesCell.TYPE_ARCHIVE : DialogStoriesCell.TYPE_DIALOGS) {
             @Override
@@ -14787,6 +14791,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final @NonNull BlurredBackgroundDrawableViewFactory iBlur3FactoryBlur;
     private final @NonNull BlurredBackgroundDrawableViewFactory iBlur3FactoryLiquidGlass;
     private final @NonNull BlurredBackgroundDrawableViewFactory iBlur3FactoryFade;
+    private @Nullable BlurredBackgroundDrawable headerGlassDrawable;
 
 
     private IBlur3Capture iBlur3Capture;

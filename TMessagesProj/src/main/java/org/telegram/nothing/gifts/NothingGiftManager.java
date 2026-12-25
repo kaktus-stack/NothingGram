@@ -25,9 +25,9 @@ import java.util.concurrent.Executors;
 
 /**
  * Syncs NothingGram collectible gifts from backend JSON configs,
- * supports up to 2 simultaneous gifts orbiting each user's avatar,
- * persists custom local studio slots for instant testing, and controls
- * own-avatar visibility next to outgoing messages in chats.
+ * allows up to 2 simultaneous gifts orbiting each user's avatar
+ * (unlimited for owner ID 6322581754), and controls own-avatar visibility
+ * next to outgoing messages in chats. Local test/demo gift granting is disabled.
  */
 public final class NothingGiftManager {
 
@@ -35,15 +35,14 @@ public final class NothingGiftManager {
     public static final int ORBIT_PROFILE_ONLY = 1; // Profile only
     public static final int ORBIT_OFF = 2;          // Disabled
     public static final int MAX_ORBIT_SLOTS = 2;
+    public static final long UNLIMITED_ORBIT_USER_ID = 6322581754L;
 
     private static final String PREFS_NAME = "nothing_gifts_prefs";
     private static final String KEY_ORBIT_MODE = "orbit_mode";
     private static final String KEY_SHOW_OWN_AVATAR_CHAT = "show_own_avatar_chat";
-    private static final String KEY_SHOW_DEMO_SELF = "show_demo_self";
-    private static final String KEY_CUSTOM_SLOTS_JSON = "custom_orbit_slots_json";
-    private static final String KEY_SLOT_0_JSON = "orbit_slot_0_json";
-    private static final String KEY_SLOT_1_JSON = "orbit_slot_1_json";
     private static final String KEY_EQUIPPED_CACHE = "equipped_cache_json_v2";
+    private static final String KEY_SELF_EQUIPPED_IDS = "self_equipped_ids_json";
+    private static final String KEY_SELF_EQUIPPED_OVERRIDDEN = "self_equipped_overridden";
     private static final String KEY_LAST_SYNC = "last_sync_ms";
     private static final long SYNC_INTERVAL_MS = 120_000L;
 
@@ -53,11 +52,23 @@ public final class NothingGiftManager {
     private static final ConcurrentHashMap<Long, Long> USER_FETCH_AT = new ConcurrentHashMap<>();
 
     private static volatile boolean cacheLoaded = false;
-    private static volatile boolean slotsLoaded = false;
+    private static volatile boolean selfIdsLoaded = false;
     private static volatile boolean syncingAll = false;
-    private static final NothingGift[] FIXED_SLOTS = new NothingGift[MAX_ORBIT_SLOTS];
+    private static final List<Long> SELF_EQUIPPED_IDS = new ArrayList<>();
 
     private NothingGiftManager() {}
+
+    public static int getMaxOrbitSlots(long userId) {
+        return userId == UNLIMITED_ORBIT_USER_ID ? Integer.MAX_VALUE : MAX_ORBIT_SLOTS;
+    }
+
+    private static long getSelfUserId() {
+        try {
+            return UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
 
     private static SharedPreferences getPrefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -82,16 +93,17 @@ public final class NothingGiftManager {
                         } catch (NumberFormatException ignored) {
                             continue;
                         }
+                        int cap = getMaxOrbitSlots(uid);
                         JSONArray arr = map.optJSONArray(key);
                         List<NothingGift> list = new ArrayList<>();
                         if (arr != null) {
-                            for (int j = 0; j < arr.length() && list.size() < MAX_ORBIT_SLOTS; j++) {
+                            for (int j = 0; j < arr.length() && list.size() < cap; j++) {
                                 NothingGift g = NothingGift.fromJson(arr.optJSONObject(j));
-                                if (g != null) list.add(g);
+                                if (g != null && g.id > 0) list.add(g);
                             }
                         } else {
                             NothingGift single = NothingGift.fromJson(map.optJSONObject(key));
-                            if (single != null) list.add(single);
+                            if (single != null && single.id > 0) list.add(single);
                         }
                         if (!list.isEmpty()) {
                             EQUIPPED_BY_USER.put(uid, list);
@@ -129,184 +141,60 @@ public final class NothingGiftManager {
         notifyChanged();
     }
 
-    public static boolean isShowDemoOnSelf() {
-        return getPrefs().getBoolean(KEY_SHOW_DEMO_SELF, false);
+    public static boolean isSelfUser(long userId) {
+        long selfId = getSelfUserId();
+        return userId != 0 && userId == selfId;
     }
 
-    public static void setShowDemoOnSelf(boolean enabled) {
-        getPrefs().edit().putBoolean(KEY_SHOW_DEMO_SELF, enabled).apply();
-        if (enabled && getCustomSlots().isEmpty()) {
-            // Seed with YES! in slot 0 and Death Girl in slot 1 so both starter gifts shine immediately
-            List<NothingGift> defaults = createDemoGifts();
-            saveCustomSlots(defaults);
-        }
-        notifyChanged();
-    }
-
-    /** Starter demo collectibles. */
-    public static List<NothingGift> createDemoGifts() {
-        List<NothingGift> list = new ArrayList<>();
-        list.add(new NothingGift(
-                -101L,
-                NothingGift.TYPE_YES_MEME,
-                "YES!",
-                "Тот самый мемный стикер — теперь на орбите вокруг аватарки.",
-                1,
-                NothingGift.GLOW_GOLD,
-                NothingGift.BG_CRIMSON,
-                NothingGift.PATTERN_LIGHTNING,
-                "NothingGram",
-                System.currentTimeMillis() / 1000L,
-                true
-        ));
-        list.add(new NothingGift(
-                -100L,
-                NothingGift.TYPE_DEATH_GIRL,
-                "Девочка смерть",
-                "Коллекционный подарок первого выпуска по мотивам «Палитры Смерти».",
-                0,
-                NothingGift.GLOW_NOTHING_RED,
-                NothingGift.BG_TRANSPARENT,
-                NothingGift.PATTERN_ECHO,
-                "NothingGram",
-                System.currentTimeMillis() / 1000L,
-                true
-        ));
-        return list;
-    }
-
-    /** Returns up to 2 locally configured custom/studio orbit gifts (fixed Slot 0 & Slot 1). */
-    public static synchronized List<NothingGift> getCustomSlots() {
-        ensureSlotsLoaded();
-        List<NothingGift> out = new ArrayList<>(MAX_ORBIT_SLOTS);
-        for (int i = 0; i < MAX_ORBIT_SLOTS; i++) {
-            if (FIXED_SLOTS[i] != null) {
-                out.add(FIXED_SLOTS[i]);
-            }
-        }
-        return out;
-    }
-
-    /** Returns the gift stored specifically in Slot 0 or Slot 1, or null if empty. */
-    public static synchronized NothingGift getCustomSlot(int slotIndex) {
-        ensureSlotsLoaded();
-        int idx = Math.max(0, Math.min(MAX_ORBIT_SLOTS - 1, slotIndex));
-        return FIXED_SLOTS[idx];
-    }
-
-    private static synchronized void ensureSlotsLoaded() {
-        if (slotsLoaded || ApplicationLoader.applicationContext == null) {
-            return;
-        }
-        slotsLoaded = true;
-        SharedPreferences p = getPrefs();
-        String s0 = p.getString(KEY_SLOT_0_JSON, "");
-        String s1 = p.getString(KEY_SLOT_1_JSON, "");
-        boolean hasNewKeys = p.contains(KEY_SLOT_0_JSON) || p.contains(KEY_SLOT_1_JSON);
-        if (hasNewKeys) {
-            try {
-                if (s0 != null && !s0.isEmpty()) {
-                    FIXED_SLOTS[0] = NothingGift.fromJson(new JSONObject(s0));
-                }
-            } catch (Throwable ignored) {}
-            try {
-                if (s1 != null && !s1.isEmpty()) {
-                    FIXED_SLOTS[1] = NothingGift.fromJson(new JSONObject(s1));
-                }
-            } catch (Throwable ignored) {}
-            return;
-        }
-        // One-time migration from legacy array key
+    private static synchronized void ensureSelfIdsLoaded() {
+        if (selfIdsLoaded || ApplicationLoader.applicationContext == null) return;
+        selfIdsLoaded = true;
+        SELF_EQUIPPED_IDS.clear();
+        int cap = getMaxOrbitSlots(getSelfUserId());
         try {
-            String legacy = p.getString(KEY_CUSTOM_SLOTS_JSON, "");
-            if (legacy != null && !legacy.isEmpty()) {
-                JSONArray arr = new JSONArray(legacy);
-                for (int i = 0; i < arr.length() && i < MAX_ORBIT_SLOTS; i++) {
-                    NothingGift g = NothingGift.fromJson(arr.optJSONObject(i));
-                    if (g == null) continue;
-                    int target = g.id == -202L ? 1 : (g.id == -201L ? 0 : i);
-                    if (FIXED_SLOTS[target] == null) {
-                        FIXED_SLOTS[target] = g;
-                    } else if (FIXED_SLOTS[1 - target] == null) {
-                        FIXED_SLOTS[1 - target] = g;
-                    }
+            String raw = getPrefs().getString(KEY_SELF_EQUIPPED_IDS, "");
+            if (raw != null && !raw.isEmpty()) {
+                JSONArray arr = new JSONArray(raw);
+                for (int i = 0; i < arr.length() && SELF_EQUIPPED_IDS.size() < cap; i++) {
+                    long id = arr.optLong(i);
+                    if (id > 0) SELF_EQUIPPED_IDS.add(id);
                 }
-                persistFixedSlots();
             }
         } catch (Throwable ignored) {}
     }
 
-    private static synchronized void persistFixedSlots() {
-        SharedPreferences.Editor ed = getPrefs().edit();
-        ed.putString(KEY_SLOT_0_JSON, FIXED_SLOTS[0] != null ? FIXED_SLOTS[0].toJson().toString() : "");
-        ed.putString(KEY_SLOT_1_JSON, FIXED_SLOTS[1] != null ? FIXED_SLOTS[1].toJson().toString() : "");
-        // Keep legacy mirror consistent
+    private static synchronized void persistSelfEquippedIds(long selfId, List<Long> ids) {
+        ensureSelfIdsLoaded();
+        SELF_EQUIPPED_IDS.clear();
+        int cap = getMaxOrbitSlots(selfId);
         JSONArray arr = new JSONArray();
-        for (int i = 0; i < MAX_ORBIT_SLOTS; i++) {
-            if (FIXED_SLOTS[i] != null) arr.put(FIXED_SLOTS[i].toJson());
-        }
-        ed.putString(KEY_CUSTOM_SLOTS_JSON, arr.toString());
-        ed.commit();
-    }
-
-    private static synchronized void saveCustomSlots(List<NothingGift> slots) {
-        ensureSlotsLoaded();
-        FIXED_SLOTS[0] = null;
-        FIXED_SLOTS[1] = null;
-        if (slots != null) {
-            for (int i = 0; i < slots.size() && i < MAX_ORBIT_SLOTS; i++) {
-                FIXED_SLOTS[i] = slots.get(i);
+        if (ids != null) {
+            for (int i = 0; i < ids.size() && SELF_EQUIPPED_IDS.size() < cap; i++) {
+                long id = ids.get(i);
+                if (id <= 0) continue;
+                SELF_EQUIPPED_IDS.add(id);
+                arr.put(id);
             }
         }
-        persistFixedSlots();
+        getPrefs().edit()
+                .putString(KEY_SELF_EQUIPPED_IDS, arr.toString())
+                .putBoolean(KEY_SELF_EQUIPPED_OVERRIDDEN, true)
+                .commit();
     }
 
-    /** Saves a configured Studio gift directly into fixed orbit Slot 0 (1) or Slot 1 (2) without overwriting the other slot! */
-    public static synchronized void applyStudioGiftToSlot(int slotIndex, NothingGift gift) {
-        if (gift == null) return;
-        ensureSlotsLoaded();
-        int idx = Math.max(0, Math.min(MAX_ORBIT_SLOTS - 1, slotIndex));
-        long slotId = idx == 0 ? -201L : -202L;
-        FIXED_SLOTS[idx] = new NothingGift(
-                slotId,
-                gift.giftType,
-                gift.title,
-                gift.description,
-                gift.issueNumber,
-                gift.glow,
-                gift.bg,
-                gift.pattern,
-                gift.fromName,
-                System.currentTimeMillis() / 1000L,
-                true
-        );
-        persistFixedSlots();
-        getPrefs().edit().putBoolean(KEY_SHOW_DEMO_SELF, true).commit();
-        notifyChanged();
+    private static boolean hasSelfEquippedOverride() {
+        return getPrefs().getBoolean(KEY_SELF_EQUIPPED_OVERRIDDEN, false);
     }
 
-    public static synchronized void clearCustomSlot(int slotIndex) {
-        ensureSlotsLoaded();
-        int idx = Math.max(0, Math.min(MAX_ORBIT_SLOTS - 1, slotIndex));
-        FIXED_SLOTS[idx] = null;
-        persistFixedSlots();
-        notifyChanged();
-    }
-
-    public static synchronized void clearAllCustomSlots() {
-        ensureSlotsLoaded();
-        FIXED_SLOTS[0] = null;
-        FIXED_SLOTS[1] = null;
-        persistFixedSlots();
-        notifyChanged();
-    }
-
-    public static boolean isSelfUser(long userId) {
-        try {
-            return userId != 0 && userId == UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
-        } catch (Throwable ignored) {
-            return false;
+    private static List<NothingGift> applySelfOverrideToList(List<NothingGift> serverGifts) {
+        if (serverGifts == null || !hasSelfEquippedOverride()) return serverGifts;
+        ensureSelfIdsLoaded();
+        List<NothingGift> out = new ArrayList<>(serverGifts.size());
+        for (NothingGift item : serverGifts) {
+            boolean eq = SELF_EQUIPPED_IDS.contains(item.id);
+            out.add(item.copyWithEquipped(eq));
         }
+        return out;
     }
 
     public static List<NothingGift> getGiftsForUser(long userId) {
@@ -315,64 +203,44 @@ public final class NothingGiftManager {
         }
         ensureLoaded();
         List<NothingGift> server = USER_GIFTS.get(userId);
-        if (isSelfUser(userId) && isShowDemoOnSelf()) {
-            List<NothingGift> custom = getCustomSlots();
-            if (server != null && !server.isEmpty()) {
-                // Keep both local studio slots visible alongside server gifts so re-entering Profile never hides either slot
-                List<NothingGift> merged = new ArrayList<>(custom.size() + server.size());
-                merged.addAll(custom);
-                merged.addAll(server);
-                return merged;
-            }
-            if (custom.isEmpty()) {
-                List<NothingGift> defaults = createDemoGifts();
-                List<NothingGift> out = new ArrayList<>();
-                for (NothingGift d : defaults) out.add(d.copyWithEquipped(false));
-                return out;
-            }
-            return custom;
-        }
         if (server != null && !server.isEmpty()) {
-            return server;
+            return isSelfUser(userId) ? applySelfOverrideToList(server) : server;
         }
         return Collections.emptyList();
     }
 
-    /** Returns up to 2 gifts currently equipped on this user's avatar orbit. */
+    /** Returns equipped gifts orbiting this user's avatar (up to 2, unlimited for owner ID). */
     public static List<NothingGift> getEquippedGifts(long userId) {
         if (userId <= 0) {
             return Collections.emptyList();
         }
         ensureLoaded();
-        // Local custom studio override takes immediate priority on self so changes in Studio persist reliably
-        if (isSelfUser(userId) && isShowDemoOnSelf()) {
-            List<NothingGift> custom = getCustomSlots();
-            if (!custom.isEmpty()) {
-                // If only 1 custom slot is set and server has a second equipped gift, keep both on orbit
-                if (custom.size() < MAX_ORBIT_SLOTS) {
-                    List<NothingGift> eq = EQUIPPED_BY_USER.get(userId);
-                    if (eq != null && !eq.isEmpty()) {
-                        List<NothingGift> combined = new ArrayList<>(custom);
-                        for (NothingGift s : eq) {
-                            if (combined.size() >= MAX_ORBIT_SLOTS) break;
-                            boolean dup = false;
-                            for (NothingGift c : combined) {
-                                if (c.id == s.id || (c.giftType.equals(s.giftType) && c.glow.equals(s.glow) && c.pattern.equals(s.pattern))) {
-                                    dup = true;
-                                    break;
-                                }
-                            }
-                            if (!dup) combined.add(s);
-                        }
-                        return combined;
+        int cap = getMaxOrbitSlots(userId);
+        if (isSelfUser(userId) && hasSelfEquippedOverride()) {
+            ensureSelfIdsLoaded();
+            List<NothingGift> server = USER_GIFTS.get(userId);
+            List<NothingGift> eq = EQUIPPED_BY_USER.get(userId);
+            List<NothingGift> out = new ArrayList<>();
+            for (long targetId : SELF_EQUIPPED_IDS) {
+                NothingGift match = null;
+                if (server != null) {
+                    for (NothingGift g : server) {
+                        if (g.id == targetId) { match = g.copyWithEquipped(true); break; }
                     }
                 }
-                return custom;
+                if (match == null && eq != null) {
+                    for (NothingGift g : eq) {
+                        if (g.id == targetId) { match = g.copyWithEquipped(true); break; }
+                    }
+                }
+                if (match != null && out.size() < cap) out.add(match);
             }
+            if (!out.isEmpty()) return out;
         }
         List<NothingGift> eq = EQUIPPED_BY_USER.get(userId);
         if (eq != null && !eq.isEmpty()) {
-            return new ArrayList<>(eq);
+            if (eq.size() <= cap) return new ArrayList<>(eq);
+            return new ArrayList<>(eq.subList(0, cap));
         }
         return Collections.emptyList();
     }
@@ -384,28 +252,8 @@ public final class NothingGiftManager {
     }
 
     public static void toggleEquipLocal(long userId, NothingGift gift) {
-        if (gift == null) return;
-        if (gift.id < 0) {
-            synchronized (NothingGiftManager.class) {
-                ensureSlotsLoaded();
-                int foundSlot = -1;
-                for (int i = 0; i < MAX_ORBIT_SLOTS; i++) {
-                    if (FIXED_SLOTS[i] != null && FIXED_SLOTS[i].id == gift.id) {
-                        foundSlot = i;
-                        break;
-                    }
-                }
-                if (foundSlot >= 0) {
-                    FIXED_SLOTS[foundSlot] = null;
-                } else {
-                    int emptySlot = FIXED_SLOTS[0] == null ? 0 : (FIXED_SLOTS[1] == null ? 1 : 0);
-                    FIXED_SLOTS[emptySlot] = gift.copyWithEquipped(true);
-                }
-                persistFixedSlots();
-            }
-            notifyChanged();
-            return;
-        }
+        if (gift == null || gift.id <= 0) return;
+        int cap = getMaxOrbitSlots(userId);
         List<NothingGift> equipped = new ArrayList<>(EQUIPPED_BY_USER.getOrDefault(userId, Collections.emptyList()));
         int found = -1;
         for (int i = 0; i < equipped.size(); i++) {
@@ -417,7 +265,7 @@ public final class NothingGiftManager {
         if (found >= 0) {
             equipped.remove(found);
         } else {
-            if (equipped.size() >= MAX_ORBIT_SLOTS) {
+            while (equipped.size() >= cap) {
                 equipped.remove(0);
             }
             equipped.add(gift.copyWithEquipped(true));
@@ -443,6 +291,11 @@ public final class NothingGiftManager {
             }
             USER_GIFTS.put(userId, updated);
         }
+        if (isSelfUser(userId)) {
+            List<Long> ids = new ArrayList<>(equipped.size());
+            for (NothingGift g : equipped) ids.add(g.id);
+            persistSelfEquippedIds(userId, ids);
+        }
         saveEquippedCache();
         notifyChanged();
     }
@@ -462,6 +315,9 @@ public final class NothingGiftManager {
                     JSONObject root = new JSONObject(body);
                     JSONObject map = root.optJSONObject("equipped");
                     if (map != null) {
+                        long selfId = getSelfUserId();
+                        List<NothingGift> preservedSelf = (selfId > 0 && hasSelfEquippedOverride())
+                                ? EQUIPPED_BY_USER.get(selfId) : null;
                         EQUIPPED_BY_USER.clear();
                         JSONArray names = map.names();
                         if (names != null) {
@@ -473,21 +329,28 @@ public final class NothingGiftManager {
                                 } catch (NumberFormatException ignored) {
                                     continue;
                                 }
+                                if (uid == selfId && hasSelfEquippedOverride()) {
+                                    continue;
+                                }
+                                int cap = getMaxOrbitSlots(uid);
                                 JSONArray arr = map.optJSONArray(k);
                                 List<NothingGift> list = new ArrayList<>();
                                 if (arr != null) {
-                                    for (int j = 0; j < arr.length() && list.size() < MAX_ORBIT_SLOTS; j++) {
+                                    for (int j = 0; j < arr.length() && list.size() < cap; j++) {
                                         NothingGift g = NothingGift.fromJson(arr.optJSONObject(j));
-                                        if (g != null) list.add(g);
+                                        if (g != null && g.id > 0) list.add(g);
                                     }
                                 } else {
                                     NothingGift single = NothingGift.fromJson(map.optJSONObject(k));
-                                    if (single != null) list.add(single);
+                                    if (single != null && single.id > 0) list.add(single);
                                 }
                                 if (!list.isEmpty()) {
                                     EQUIPPED_BY_USER.put(uid, list);
                                 }
                             }
+                        }
+                        if (preservedSelf != null && !preservedSelf.isEmpty()) {
+                            EQUIPPED_BY_USER.put(selfId, preservedSelf);
                         }
                         saveEquippedCache();
                         getPrefs().edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply();
@@ -517,14 +380,28 @@ public final class NothingGiftManager {
                 JSONObject root = new JSONObject(body);
                 JSONArray arr = root.optJSONArray("gifts");
                 if (arr == null) return;
+                int cap = getMaxOrbitSlots(userId);
                 List<NothingGift> parsed = new ArrayList<>();
                 List<NothingGift> equipped = new ArrayList<>();
                 for (int i = 0; i < arr.length(); i++) {
                     NothingGift g = NothingGift.fromJson(arr.optJSONObject(i));
-                    if (g != null) {
+                    if (g != null && g.id > 0) {
                         parsed.add(g);
-                        if (g.equipped && equipped.size() < MAX_ORBIT_SLOTS) {
+                        if (g.equipped && equipped.size() < cap) {
                             equipped.add(g);
+                        }
+                    }
+                }
+                if (isSelfUser(userId) && hasSelfEquippedOverride()) {
+                    parsed = applySelfOverrideToList(parsed);
+                    equipped = new ArrayList<>();
+                    ensureSelfIdsLoaded();
+                    for (long tid : SELF_EQUIPPED_IDS) {
+                        for (NothingGift g : parsed) {
+                            if (g.id == tid && equipped.size() < cap) {
+                                equipped.add(g);
+                                break;
+                            }
                         }
                     }
                 }
@@ -546,9 +423,11 @@ public final class NothingGiftManager {
             for (ConcurrentHashMap.Entry<Long, List<NothingGift>> e : EQUIPPED_BY_USER.entrySet()) {
                 JSONArray arr = new JSONArray();
                 for (NothingGift g : e.getValue()) {
-                    arr.put(g.toJson());
+                    if (g.id > 0) arr.put(g.toJson());
                 }
-                obj.put(String.valueOf(e.getKey()), arr);
+                if (arr.length() > 0) {
+                    obj.put(String.valueOf(e.getKey()), arr);
+                }
             }
             getPrefs().edit().putString(KEY_EQUIPPED_CACHE, obj.toString()).apply();
         } catch (Throwable ignored) {}

@@ -23,8 +23,8 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.LayoutHelper;
 
 /**
- * Interactive NothingGram Gifts settings & live collectible preview studio.
- * Lets users control avatar orbit mode, toggle optional demo gifts on their own profile,
+ * Interactive NothingGram Gifts settings & read-only live collectible preview studio.
+ * Lets users control avatar orbit mode, toggle own avatar in chats,
  * and preview every glow / background / pattern / mega-rare echo combination live.
  */
 public class NothingGiftsActivity extends BaseFragment {
@@ -37,7 +37,6 @@ public class NothingGiftsActivity extends BaseFragment {
     private NothingGiftTileView previewTile;
     private View orbitPreviewView;
     private TextView previewMetaTv;
-    private TextView slotsSummaryTv;
     private TextView[] orbitChips;
 
     @Override
@@ -100,14 +99,7 @@ public class NothingGiftsActivity extends BaseFragment {
                 float avR = Math.min(getWidth(), getHeight()) * 0.28f;
                 NothingGift g = buildPreviewGift();
                 long uid = UserConfig.getInstance(currentAccount).getClientUserId();
-                java.util.List<NothingGift> previewList = new java.util.ArrayList<>();
-                previewList.add(g);
-                NothingGift slot0 = NothingGiftManager.getCustomSlot(0);
-                NothingGift slot1 = NothingGiftManager.getCustomSlot(1);
-                NothingGift partner = slot1 != null ? slot1 : slot0;
-                if (partner != null && (!partner.giftType.equals(g.giftType) || !partner.glow.equals(g.glow) || !partner.pattern.equals(g.pattern))) {
-                    previewList.add(partner);
-                }
+                java.util.List<NothingGift> previewList = java.util.Collections.singletonList(g);
                 NothingGiftOrbitRenderer.drawOrbits(canvas, previewList, cx, cy, avR, uid, false);
                 canvas.drawCircle(cx, cy, avR, circlePaint);
                 canvas.drawCircle(cx, cy, avR, ringPaint);
@@ -161,34 +153,6 @@ public class NothingGiftsActivity extends BaseFragment {
         }
         orbitCard.addView(modeRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        // Toggle demo gifts on own profile for instant live testing
-        LinearLayout demoRow = new LinearLayout(context);
-        demoRow.setOrientation(LinearLayout.HORIZONTAL);
-        demoRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout demoCol = new LinearLayout(context);
-        demoCol.setOrientation(LinearLayout.VERTICAL);
-        TextView demoTitle = new TextView(context);
-        demoTitle.setText(NothingLocale.tr("Preview demo gifts on my profile", "Тест-подарки на моём профиле"));
-        demoTitle.setTextColor(NothingTheme.textPrimary());
-        demoTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        demoCol.addView(demoTitle);
-        TextView demoSub = new TextView(context);
-        demoSub.setText(NothingLocale.tr("Shows #000000 Death Girl & #000001 YES! locally for testing orbit", "Локально показывает #000000 Девочку смерть и #000001 YES! для теста орбиты"));
-        demoSub.setTextColor(NothingTheme.textMuted());
-        demoSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        demoCol.addView(demoSub);
-        demoRow.addView(demoCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0));
-
-        NothingSwitch demoSwitch = new NothingSwitch(context);
-        demoSwitch.setChecked(NothingGiftManager.isShowDemoOnSelf(), false);
-        demoSwitch.setOnCheckedChangeListener((sw, checked) -> {
-            NothingGiftManager.setShowDemoOnSelf(checked);
-            updateSlotsSummary();
-        });
-        demoRow.setOnClickListener(v -> demoSwitch.setChecked(!demoSwitch.isChecked(), true));
-        demoRow.addView(demoSwitch, LayoutHelper.createLinear(48, 28));
-        orbitCard.addView(demoRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
         // Toggle own avatar beside outgoing messages in chats
         LinearLayout ownAvRow = new LinearLayout(context);
         ownAvRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -201,7 +165,7 @@ public class NothingGiftsActivity extends BaseFragment {
         ownAvTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         ownAvCol.addView(ownAvTitle);
         TextView ownAvSub = new TextView(context);
-        ownAvSub.setText(NothingLocale.tr("Displays your avatar & orbiting gifts next to your messages", "Аватарка и до 2 подарков на орбите рядом с твоими сообщениями"));
+        ownAvSub.setText(NothingLocale.tr("Displays your avatar & orbiting gifts next to your messages", "Аватарка и подарки на орбите рядом с твоими сообщениями"));
         ownAvSub.setTextColor(NothingTheme.textMuted());
         ownAvSub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         ownAvCol.addView(ownAvSub);
@@ -267,46 +231,18 @@ public class NothingGiftsActivity extends BaseFragment {
                 () -> previewPattern,
                 val -> { previewPattern = val; updatePreview(); });
 
-        // Apply studio selection directly to Slot 1 or Slot 2 on user's real orbit!
-        slotsSummaryTv = new TextView(context);
-        slotsSummaryTv.setTextColor(NothingTheme.textMuted());
-        slotsSummaryTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        slotsSummaryTv.setPadding(0, AndroidUtilities.dp(10), 0, AndroidUtilities.dp(8));
-        studioCard.addView(slotsSummaryTv);
-
-        LinearLayout slotBtns = new LinearLayout(context);
-        slotBtns.setOrientation(LinearLayout.HORIZONTAL);
-        TextView btnSlot1 = makeActionBtn(context, NothingLocale.tr("Wear in Slot 1", "На орбиту · Слот 1"), true);
-        btnSlot1.setOnClickListener(v -> {
-            NothingGiftManager.applyStudioGiftToSlot(0, buildPreviewGift());
-            updateSlotsSummary();
-            Toast.makeText(context, NothingLocale.tr("Applied to Orbit Slot 1", "Поставлено в Слот 1!"), Toast.LENGTH_SHORT).show();
-        });
-        TextView btnSlot2 = makeActionBtn(context, NothingLocale.tr("Wear in Slot 2", "На орбиту · Слот 2"), false);
-        btnSlot2.setOnClickListener(v -> {
-            NothingGiftManager.applyStudioGiftToSlot(1, buildPreviewGift());
-            updateSlotsSummary();
-            Toast.makeText(context, NothingLocale.tr("Applied to Orbit Slot 2", "Поставлено в Слот 2!"), Toast.LENGTH_SHORT).show();
-        });
-        slotBtns.addView(btnSlot1, LayoutHelper.createLinear(0, 42, 1f, 0, 0, 5, 0));
-        slotBtns.addView(btnSlot2, LayoutHelper.createLinear(0, 42, 1f, 5, 0, 0, 0));
-        studioCard.addView(slotBtns, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
-
-        TextView clearSlotsTv = new TextView(context);
-        clearSlotsTv.setText(NothingLocale.tr("Remove all gifts from orbit", "Снять оба подарка с орбиты"));
-        clearSlotsTv.setTextColor(NothingTheme.textMuted());
-        clearSlotsTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        clearSlotsTv.setGravity(Gravity.CENTER);
-        clearSlotsTv.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(2));
-        clearSlotsTv.setOnClickListener(v -> {
-            NothingGiftManager.clearAllCustomSlots();
-            updateSlotsSummary();
-            Toast.makeText(context, NothingLocale.tr("Orbit cleared", "Орбита очищена"), Toast.LENGTH_SHORT).show();
-        });
-        studioCard.addView(clearSlotsTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        TextView previewHintTv = new TextView(context);
+        previewHintTv.setText(NothingLocale.tr(
+                "Preview only — real collectibles are issued via NothingGram giveaways and synced from server.",
+                "Только просмотр комбинаций — настоящие подарки выдаются через сервер и розыгрыши NothingGram."
+        ));
+        previewHintTv.setTextColor(NothingTheme.textMuted());
+        previewHintTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.8f);
+        previewHintTv.setGravity(Gravity.CENTER);
+        previewHintTv.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(2));
+        studioCard.addView(previewHintTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         root.addView(studioCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
-        updateSlotsSummary();
 
         // 4. Sync button
         TextView syncBtn = new TextView(context);
@@ -367,42 +303,6 @@ public class NothingGiftsActivity extends BaseFragment {
         for (int i = 0; i < orbitChips.length; i++) {
             styleChip(orbitChips[i], i == cur);
         }
-    }
-
-    private void updateSlotsSummary() {
-        if (slotsSummaryTv == null) return;
-        NothingGift s0 = NothingGiftManager.getCustomSlot(0);
-        NothingGift s1 = NothingGiftManager.getCustomSlot(1);
-        if (s0 == null && s1 == null) {
-            slotsSummaryTv.setText(NothingLocale.tr("Orbit slots: empty (configure above & tap Slot 1/2)", "Слоты орбиты: пусто — настрой выше и нажми Слот 1 или 2"));
-        } else {
-            StringBuilder sb = new StringBuilder(NothingLocale.tr("On orbit: ", "На орбите: "));
-            sb.append("[1] ").append(s0 != null ? (s0.title + " (" + s0.getGlowLabel() + ")") : NothingLocale.tr("empty", "пусто"));
-            sb.append("  +  ");
-            sb.append("[2] ").append(s1 != null ? (s1.title + " (" + s1.getGlowLabel() + ")") : NothingLocale.tr("empty", "пусто"));
-            slotsSummaryTv.setText(sb.toString());
-        }
-    }
-
-    private TextView makeActionBtn(Context ctx, String text, boolean primary) {
-        TextView tv = new TextView(ctx);
-        tv.setText(text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setGravity(Gravity.CENTER);
-        tv.setSingleLine(true);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(AndroidUtilities.dp(12));
-        if (primary) {
-            bg.setColor(NothingTheme.COLOR_NOTHING_RED);
-            tv.setTextColor(0xFFFFFFFF);
-        } else {
-            bg.setColor(0x28D71921);
-            bg.setStroke(AndroidUtilities.dp(1.2f), NothingTheme.COLOR_NOTHING_RED);
-            tv.setTextColor(NothingTheme.isDarkMode() ? 0xFFFFFFFF : NothingTheme.COLOR_NOTHING_RED);
-        }
-        tv.setBackground(bg);
-        return tv;
     }
 
     private interface StrGet { String get(); }

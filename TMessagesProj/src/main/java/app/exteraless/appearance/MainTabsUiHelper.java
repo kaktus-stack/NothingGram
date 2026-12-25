@@ -174,12 +174,13 @@ public final class MainTabsUiHelper {
     }
 
     public static float getMainTabCounterCenterY(boolean material3, int height) {
+        if (MainTabsHelper.isMainTabsHideTitleStyle()) {
+            return height / 2f - AndroidUtilities.dpf2(6.0f);
+        }
         if (!material3) {
             return AndroidUtilities.dpf2(10.0f);
         }
-        return MainTabsHelper.isMainTabsHideTitleStyle()
-                ? height / 2f - AndroidUtilities.dpf2(6.0f)
-                : AndroidUtilities.dp(getMaterial3MainTabIconTopDp() + 6.0f);
+        return AndroidUtilities.dp(getMaterial3MainTabIconTopDp() + 6.0f);
     }
 
     public static float getSelectedBackgroundScaleX(boolean material3, float factor) {
