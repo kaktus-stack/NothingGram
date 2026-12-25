@@ -907,21 +907,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 ? TextCell.applyNewSpan(org.telegram.nothing.NothingLocale.tr("NothingGram Settings", "Настройки NothingGram"))
                 : org.telegram.nothing.NothingLocale.tr("NothingGram Settings", "Настройки NothingGram");
         items.add(SettingCell.Factory.of(-1, 0xFFD71921, 0xFFD71921, R.drawable.nothing_icon_tile, ngPrefTitle,
-                org.telegram.nothing.NothingLocale.tr("Liquid Glass, visuals, privacy, player & extensions", "Жидкое стекло, оформление, приватность, музыка и дополнения")));
-
-        CharSequence lgTitle = org.telegram.nothing.settings.NothingBadgeHelper.isNew(org.telegram.nothing.settings.NothingBadgeHelper.KEY_LIQUID_GLASS_STUDIO)
-                ? TextCell.applyNewSpan(org.telegram.nothing.NothingLocale.tr("Liquid Glass", "Жидкое стекло"))
-                : org.telegram.nothing.NothingLocale.tr("Liquid Glass", "Жидкое стекло");
-        items.add(SettingCell.Factory.of(-3, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.msg_theme, lgTitle,
-                org.telegram.nothing.NothingLocale.tr("Panel transparency, blur depth and edge refraction", "Прозрачность панелей, глубина размытия и преломление")));
-
-        items.add(SettingCell.Factory.of(-4, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_palette,
-                org.telegram.nothing.NothingLocale.tr("Visuals & fonts", "Внешний вид и шрифты"),
-                org.telegram.nothing.NothingLocale.tr("Background effects, fonts, corners & sticker size", "Фоновые эффекты, выбор шрифта, скругления и стикеры")));
-
-        items.add(SettingCell.Factory.of(-2, 0xFFE83A44, 0xFFD71921, R.drawable.msg_bot,
-                org.telegram.nothing.NothingLocale.tr("Palitra AI Assistant", "Помощник Палитра"),
-                org.telegram.nothing.NothingLocale.tr("Built-in assistant for features, settings & text", "Встроенный помощник по функциям и общению")));
+                org.telegram.nothing.NothingLocale.tr("Liquid Glass, visuals, privacy, gifts, player & extensions", "Жидкое стекло, оформление, подарки, приватность и музыка")));
 
         items.add(UItem.asShadow(null));
         final boolean walletAbove = getConnectionsManager().getCurrentTime() - 1791538462 < 4 * 7 * 24 * 60 * 60;
@@ -1153,18 +1139,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case -1: {
                 presentFragment(new NothingPortalSettingsActivity());
-                break;
-            }
-            case -2: {
-                presentFragment(new org.telegram.nothing.ai.NothingMascotChatActivity());
-                break;
-            }
-            case -3: {
-                presentFragment(new org.telegram.nothing.visuals.NothingLiquidGlassActivity());
-                break;
-            }
-            case -4: {
-                presentFragment(new org.telegram.nothing.visuals.NothingVisualsActivity());
                 break;
             }
             case 26: {

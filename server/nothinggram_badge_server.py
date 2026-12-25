@@ -83,7 +83,60 @@ def init_db():
             INSERT OR IGNORE INTO app_version (id, version_name, version_code, download_url, changelog, file_size)
             VALUES (1, '0.1.5', 1266, ?, 'NothingGram v0.1.5', 92397131)
         """, (DEFAULT_DOWNLOAD_URL,))
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS gift_catalog (
+                gift_type TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                next_issue INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS user_gifts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                gift_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                issue_number INTEGER NOT NULL,
+                glow TEXT NOT NULL DEFAULT 'nothing_red',
+                bg TEXT NOT NULL DEFAULT 'obsidian',
+                pattern TEXT NOT NULL DEFAULT 'stars',
+                from_name TEXT DEFAULT 'NothingGram',
+                date_sec INTEGER NOT NULL,
+                equipped INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('death_girl', 'Девочка смерть', 'Коллекционный подарок первого выпуска по мотивам «Палитры Смерти».', 0)
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('yes_meme', 'YES!', 'Тот самый мемный стикер — теперь на орбите вокруг аватарки.', 0)
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('larp_award', 'Ларп Авард', 'Эксклюзивный коллекционный подарок для олдов NothingGram.', 0)
+        """)
         conn.commit()
+
+
+def _gift_row_to_dict(r):
+    return {
+        "id": int(r[0]),
+        "user_id": int(r[1]),
+        "gift_type": r[2],
+        "title": r[3],
+        "description": r[4] or "",
+        "issue_number": int(r[5]),
+        "glow": r[6],
+        "bg": r[7],
+        "pattern": r[8],
+        "from_name": r[9] or "",
+        "date_sec": int(r[10]),
+        "equipped": bool(r[11]),
+    }
 
 
 def sync_github_latest_release():
@@ -223,6 +276,44 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "count": len(badges), "badges": badges}, head_only=head_only)
             return
 
+        if path == "/api/gifts/catalog":
+            with sqlite3.connect(DB_PATH) as conn:
+                rows = conn.execute("SELECT gift_type, title, description, next_issue FROM gift_catalog ORDER BY gift_type").fetchall()
+            catalog = [
+                {"gift_type": r[0], "title": r[1], "description": r[2] or "", "next_issue": int(r[3])}
+                for r in rows
+            ]
+            self._send_json(200, {"ok": True, "catalog": catalog}, head_only=head_only)
+            return
+
+        if path == "/api/gifts/equipped":
+            with sqlite3.connect(DB_PATH) as conn:
+                rows = conn.execute("""
+                    SELECT id, user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped
+                    FROM user_gifts WHERE equipped = 1 ORDER BY id DESC
+                """).fetchall()
+            equipped = {}
+            for r in rows:
+                key = str(r[1])
+                lst = equipped.setdefault(key, [])
+                if len(lst) < 2:
+                    lst.append(_gift_row_to_dict(r))
+            self._send_json(200, {"ok": True, "count": len(equipped), "equipped": equipped}, head_only=head_only)
+            return
+
+        if path.startswith("/api/gifts/"):
+            raw_uid = path.split("/api/gifts/", 1)[1].strip("/")
+            if raw_uid.isdigit():
+                uid = int(raw_uid)
+                with sqlite3.connect(DB_PATH) as conn:
+                    rows = conn.execute("""
+                        SELECT id, user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped
+                        FROM user_gifts WHERE user_id = ? ORDER BY id DESC
+                    """, (uid,)).fetchall()
+                gifts = [_gift_row_to_dict(r) for r in rows]
+                self._send_json(200, {"ok": True, "user_id": uid, "count": len(gifts), "gifts": gifts}, head_only=head_only)
+                return
+
         if path in ("/api/version", "/api/update"):
             with sqlite3.connect(DB_PATH) as conn:
                 row = conn.execute("SELECT version_name, version_code, download_url, changelog, file_size, updated_at FROM app_version WHERE id = 1").fetchone()
@@ -347,6 +438,70 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                 conn.commit()
             print(f"[Badge {action}] user_id={user_id} -> {badge}", flush=True)
             self._send_json(200, {"ok": True, "action": action, "user_id": user_id, "badge": badge, "caption": caption})
+            return
+
+        if path == "/api/gifts/grant":
+            if not self._is_authorized(data):
+                self._send_json(403, {"ok": False, "error": "Forbidden: invalid admin secret"})
+                return
+            try:
+                user_id = int(data["user_id"])
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Missing or invalid user_id"})
+                return
+            gift_type = str(data.get("gift_type") or "death_girl").strip()
+            glow = str(data.get("glow") or "nothing_red").strip()
+            bg = str(data.get("bg") or "obsidian").strip()
+            pattern = str(data.get("pattern") or "stars").strip()
+            from_name = str(data.get("from_name") or "NothingGram").strip()[:64]
+            auto_equip = bool(data.get("equipped", True))
+            now_sec = int(time.time())
+            with sqlite3.connect(DB_PATH) as conn:
+                cat = conn.execute("SELECT title, description, next_issue FROM gift_catalog WHERE gift_type = ?", (gift_type,)).fetchone()
+                if cat:
+                    title, desc, issue_num = str(data.get("title") or cat[0]), str(data.get("description") or cat[1]), int(cat[2])
+                    conn.execute("UPDATE gift_catalog SET next_issue = ? WHERE gift_type = ?", (issue_num + 1, gift_type))
+                else:
+                    title = str(data.get("title") or gift_type)
+                    desc = str(data.get("description") or "")
+                    issue_num = int(data.get("issue_number") or 0)
+                if auto_equip:
+                    # Allow up to 2 gifts equipped simultaneously on the avatar orbit
+                    eq_rows = conn.execute(
+                        "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 ORDER BY id ASC",
+                        (user_id,),
+                    ).fetchall()
+                    while len(eq_rows) >= 2:
+                        oldest_id = int(eq_rows.pop(0)[0])
+                        conn.execute("UPDATE user_gifts SET equipped = 0 WHERE id = ?", (oldest_id,))
+                cur = conn.execute("""
+                    INSERT INTO user_gifts (user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (user_id, gift_type, title, desc, issue_num, glow, bg, pattern, from_name, now_sec, 1 if auto_equip else 0))
+                conn.commit()
+                row = conn.execute("""
+                    SELECT id, user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped
+                    FROM user_gifts WHERE id = ?
+                """, (cur.lastrowid,)).fetchone()
+            self._send_json(200, {"ok": True, "gift": _gift_row_to_dict(row)})
+            return
+
+        if path == "/api/gifts/equip":
+            if not self._is_authorized(data):
+                self._send_json(403, {"ok": False, "error": "Forbidden: invalid admin secret"})
+                return
+            try:
+                user_id = int(data["user_id"])
+                gift_id = int(data.get("gift_id", 0))
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid user_id or gift_id"})
+                return
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.execute("UPDATE user_gifts SET equipped = 0 WHERE user_id = ?", (user_id,))
+                if gift_id > 0:
+                    conn.execute("UPDATE user_gifts SET equipped = 1 WHERE id = ? AND user_id = ?", (gift_id, user_id))
+                conn.commit()
+            self._send_json(200, {"ok": True, "user_id": user_id, "equipped_gift_id": gift_id})
             return
 
         if path == "/api/version/set":

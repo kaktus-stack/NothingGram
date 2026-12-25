@@ -352,6 +352,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         avatarImageView.setContentDescription(getString(R.string.AccDescrProfilePicture));
         // Радиус зависит от размера аватарки
         applyAvatarRadius(avatarSizeInDp, false, false);
+        setClipChildren(false);
+        setClipToPadding(false);
         addView(avatarImageView);
         if (avatarClickable) {
             final TLRPC.Chat chat = parentFragment != null ? parentFragment.getCurrentChat() : null;
@@ -535,6 +537,20 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         final boolean b;
         if (child == avatarImageView) {
+            long orbitUid = parentFragment != null ? parentFragment.getDialogId() : 0;
+            java.util.List<org.telegram.nothing.gifts.NothingGift> chatOrbitGifts = null;
+            if (orbitUid > 0 && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
+                chatOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(orbitUid);
+            }
+            final float ocx = child.getX() + child.getWidth() * 0.5f;
+            final float ocy = child.getY() + child.getHeight() * 0.5f;
+            final float orad = Math.min(child.getWidth(), child.getHeight()) * 0.5f;
+            final boolean hasChatOrbit = chatOrbitGifts != null && !chatOrbitGifts.isEmpty() && orad > 6f;
+            if (hasChatOrbit) {
+                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                        canvas, chatOrbitGifts, ocx, ocy, orad, orbitUid, false
+                );
+            }
             final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
             if (hasTimer || hasCommunity) {
@@ -557,6 +573,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 canvas.restore();
             } else {
                 b = super.drawChild(canvas, child, drawingTime);
+            }
+            if (hasChatOrbit) {
+                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                        canvas, chatOrbitGifts, ocx, ocy, orad, orbitUid, true
+                );
+                postInvalidateDelayed(16);
             }
         } else {
             b = super.drawChild(canvas, child, drawingTime);

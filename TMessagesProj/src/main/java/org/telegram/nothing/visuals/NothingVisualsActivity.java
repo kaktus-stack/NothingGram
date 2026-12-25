@@ -373,7 +373,84 @@ public class NothingVisualsActivity extends BaseFragment {
         blurDesc.setTextColor(NothingTheme.textMuted());
         blurDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         blurDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
-        contentLayout.addView(blurDesc);
+        contentLayout.addView(blurDesc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // ==========================================
+        // 1.7. АНИМАЦИЯ КРАЁВ ПРИ ПРОКРУТКЕ (Split-Slide Edge Motion)
+        // ==========================================
+        TextView edgeSectionTv = new TextView(context);
+        edgeSectionTv.setText("[ " + NothingLocale.tr("Scroll edge motion", "Выезд карточек у краёв") + " ]");
+        edgeSectionTv.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        edgeSectionTv.setTypeface(NothingTheme.getNdotFont());
+        edgeSectionTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        View edgeSectionRow = org.telegram.nothing.settings.NothingBadgeHelper.makeTitleRow(
+                context, edgeSectionTv, org.telegram.nothing.settings.NothingBadgeHelper.KEY_EDGE_MOTION);
+        edgeSectionRow.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(12), AndroidUtilities.dp(18), AndroidUtilities.dp(4));
+        contentLayout.addView(edgeSectionRow);
+
+        LinearLayout edgeCard = new LinearLayout(context);
+        edgeCard.setOrientation(LinearLayout.VERTICAL);
+        edgeCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(currentRadius), NothingTheme.card()));
+
+        TextCheckCell edgeMasterCell = new TextCheckCell(context);
+        edgeMasterCell.setBackgroundColor(0x00000000);
+        edgeMasterCell.setTextAndCheck(
+                NothingLocale.tr("Slide rows out at top & bottom", "Разъезд элементов за края экрана"),
+                NothingVisualsConfig.isEdgeMotionEnabled(),
+                true
+        );
+        edgeCard.addView(edgeMasterCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        LinearLayout edgeOptions = new LinearLayout(context);
+        edgeOptions.setOrientation(LinearLayout.VERTICAL);
+        edgeOptions.setVisibility(NothingVisualsConfig.isEdgeMotionEnabled() ? View.VISIBLE : View.GONE);
+
+        TextCheckCell edgeDialogsCell = new TextCheckCell(context);
+        edgeDialogsCell.setBackgroundColor(0x00000000);
+        edgeDialogsCell.setTextAndCheck(
+                NothingLocale.tr("Chat list", "Список чатов"),
+                NothingVisualsConfig.isEdgeMotionDialogs(),
+                true
+        );
+        edgeDialogsCell.setOnClickListener(v -> {
+            boolean nv = !NothingVisualsConfig.isEdgeMotionDialogs();
+            NothingVisualsConfig.setEdgeMotionDialogs(nv);
+            edgeDialogsCell.setChecked(nv);
+        });
+        edgeOptions.addView(edgeDialogsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckCell edgeChatsCell = new TextCheckCell(context);
+        edgeChatsCell.setBackgroundColor(0x00000000);
+        edgeChatsCell.setTextAndCheck(
+                NothingLocale.tr("Messages inside chats", "Сообщения в чатах"),
+                NothingVisualsConfig.isEdgeMotionChats(),
+                false
+        );
+        edgeChatsCell.setOnClickListener(v -> {
+            boolean nv = !NothingVisualsConfig.isEdgeMotionChats();
+            NothingVisualsConfig.setEdgeMotionChats(nv);
+            edgeChatsCell.setChecked(nv);
+        });
+        edgeOptions.addView(edgeChatsCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        edgeMasterCell.setOnClickListener(v -> {
+            boolean nv = !NothingVisualsConfig.isEdgeMotionEnabled();
+            NothingVisualsConfig.setEdgeMotionEnabled(nv);
+            edgeMasterCell.setChecked(nv);
+            edgeOptions.setVisibility(nv ? View.VISIBLE : View.GONE);
+        });
+
+        edgeCard.addView(edgeOptions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        contentLayout.addView(edgeCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 12));
+
+        TextView edgeDesc = new TextView(context);
+        edgeDesc.setText(NothingLocale.tr(
+                "Items smoothly part outward to the sides as they leave the top or bottom edge, and glide back in when scrolling reverse.",
+                "Чаты и сообщения мягко разъезжаются в стороны у верхнего и нижнего краёв экрана и возвращаются при обратном скролле."));
+        edgeDesc.setTextColor(NothingTheme.textMuted());
+        edgeDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        edgeDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
+        contentLayout.addView(edgeDesc);
 
         // ==========================================
         // 2. ВВОД ТЕКСТА

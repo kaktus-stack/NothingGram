@@ -623,6 +623,7 @@ public class ChatActivity extends BaseFragment implements
     private ThanosEffect chatListThanosEffect;
     private ChatListViewPaddingsAnimator chatListViewPaddingsAnimator;
     public ChatListRecyclerView chatListView;
+    private ImageReceiver nothingSelfChatAvatar;
     private ChatListItemAnimator chatListItemAnimator;
     private GridLayoutManagerFixed chatLayoutManager;
     public ChatActivityAdapter chatAdapter;
@@ -6337,7 +6338,10 @@ public class ChatActivity extends BaseFragment implements
 
                 canvas.save();
                 if ((fragmentTransition == null || (fromPullingDownTransition && !toPullingDownTransition)) && !isInsideContainer) {
-                    canvas.clipRect(0, chatListViewPaddingTop - chatListViewPaddingVisibleOffset - AndroidUtilities.dp(4), getMeasuredWidth(), getMeasuredHeight() - blurredViewBottomOffset);
+                    final boolean glassHeaderOpen = SharedConfig.chatBlurEnabled()
+                            && BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate);
+                    final float topClip = glassHeaderOpen ? 0f : (chatListViewPaddingTop - chatListViewPaddingVisibleOffset - AndroidUtilities.dp(4));
+                    canvas.clipRect(0, topClip, getMeasuredWidth(), getMeasuredHeight() - blurredViewBottomOffset);
                 }
                 selectorRect.setEmpty();
                 if (pullingDownOffset != 0) {
@@ -7183,11 +7187,88 @@ public class ChatActivity extends BaseFragment implements
                             canvas.translate(dp(24) * getSideMenuAlpha(), 0f);
                         }
                         // imageReceiver.draw(canvas);
+                        long peerSenderUid = message.getSenderId();
+                        java.util.List<org.telegram.nothing.gifts.NothingGift> peerOrbitGifts = null;
+                        if (peerSenderUid > 0 && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
+                            peerOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(peerSenderUid);
+                        }
+                        final boolean hasPeerOrbit = peerOrbitGifts != null && !peerOrbitGifts.isEmpty();
+                        if (hasPeerOrbit) {
+                            org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                    canvas, peerOrbitGifts,
+                                    imageReceiver.getCenterX(), imageReceiver.getCenterY(),
+                                    imageReceiver.getImageWidth() * 0.5f, peerSenderUid, false
+                            );
+                        }
                         cell.drawStatusWithImage(canvas, imageReceiver, AndroidUtilities.dp(7));
+                        if (hasPeerOrbit) {
+                            org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                    canvas, peerOrbitGifts,
+                                    imageReceiver.getCenterX(), imageReceiver.getCenterY(),
+                                    imageReceiver.getImageWidth() * 0.5f, peerSenderUid, true
+                            );
+                            chatListView.postInvalidateDelayed(16);
+                        }
                         canvas.restore();
 
                         if (!replaceAnimation && child.getTranslationY() != 0) {
                             canvas.save();
+                        }
+                    } else if (message.isOutOwner()
+                            && !mcell.getMessageObject().deleted
+                            && (position == null || position.edge)
+                            && org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats()
+                            && getSideMenuAlpha() < 1.f
+                            && !(mcell instanceof ChatMessageCell && ((ChatMessageCell) mcell).isCompactLayout())) {
+                        // Draw user's own avatar (+ up to 2 3D orbiting gifts) on the right edge of outgoing messages
+                        TLRPC.User selfUser = getUserConfig().getCurrentUser();
+                        if (selfUser != null) {
+                            if (nothingSelfChatAvatar == null) {
+                                nothingSelfChatAvatar = new ImageReceiver(chatListView);
+                                nothingSelfChatAvatar.setRoundRadius(dp(17));
+                                AvatarDrawable selfDrawable = new AvatarDrawable();
+                                selfDrawable.setInfo(currentAccount, selfUser);
+                                nothingSelfChatAvatar.setForUserOrChat(selfUser, selfDrawable);
+                                nothingSelfChatAvatar.onAttachedToWindow();
+                            }
+                            boolean replaceAnimation = chatListView.isFastScrollAnimationRunning();
+                            float selfTx = mcell.getSlidingOffsetX();
+                            float outY = (replaceAnimation ? child.getTop() : child.getY());
+                            outY += (mcell instanceof ChatMessageCell) ? ((ChatMessageCell) mcell).getPaddingTopAnimated() : child.getPaddingTop();
+                            outY += (mcell instanceof ChatMessageCell) ? (cell.getLayoutHeight() + cell.getTransitionParams().deltaBottom) : child.getHeight();
+                            int maxY = chatListView.getMeasuredHeight() - chatListView.getPaddingBottom();
+                            if (outY > maxY) outY = maxY;
+                            float topBound = (replaceAnimation ? child.getTop() : child.getY()) + child.getPaddingTop();
+                            if (outY - dp(38) < topBound) outY = topBound + dp(38);
+                            int cellBottom = replaceAnimation ? child.getBottom() : (int) (mcell.getY() + mcell.getMeasuredHeight() + mcell.getDeltaBottom());
+                            if (outY > cellBottom) outY = cellBottom;
+
+                            float avSize = dp(34);
+                            float avX = chatListView.getMeasuredWidth() - dp(40) + selfTx;
+                            float avY = outY - dp(38);
+                            nothingSelfChatAvatar.setImageCoords(avX, avY, avSize, avSize);
+                            nothingSelfChatAvatar.setAlpha(1f - getSideMenuAlpha());
+
+                            java.util.List<org.telegram.nothing.gifts.NothingGift> selfOrbitGifts = null;
+                            if (org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
+                                selfOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(selfUser.id);
+                            }
+                            final boolean hasSelfOrbit = selfOrbitGifts != null && !selfOrbitGifts.isEmpty();
+                            float ocx = avX + avSize * 0.5f;
+                            float ocy = avY + avSize * 0.5f;
+                            float orad = avSize * 0.5f;
+                            if (hasSelfOrbit) {
+                                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                        canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, false
+                                );
+                            }
+                            nothingSelfChatAvatar.draw(canvas);
+                            if (hasSelfOrbit) {
+                                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                        canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, true
+                                );
+                                chatListView.postInvalidateDelayed(16);
+                            }
                         }
                     }
                 }
@@ -7643,6 +7724,14 @@ public class ChatActivity extends BaseFragment implements
                 if (contentView != null) {
                     contentView.updateBlurContent();
                 }
+                org.telegram.nothing.visuals.NothingEdgeMotionController.applyToRecycler(
+                        chatListView,
+                        Math.max(0f, chatListViewPaddingTop - dp(8)),
+                        blurredViewBottomOffset + windowInsetsStateHolder.getAnimatedMaxBottomInset() + inputIslandHeightCurrent + dp(8),
+                        org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionEnabled()
+                                && org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionChats(),
+                        true
+                );
                 if (chatListThanosEffect != null) {
                     chatListThanosEffect.scroll(dx, dy);
                 }
@@ -32787,6 +32876,10 @@ public class ChatActivity extends BaseFragment implements
         }
         if (contentView != null) {
             contentView.onResume();
+        }
+        if (chatListView != null && !(org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionEnabled()
+                && org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionChats())) {
+            org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(chatListView);
         }
         checkChecksHint();
 

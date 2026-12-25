@@ -45,6 +45,11 @@ public class NothingVisualsConfig {
     private static final String KEY_LIQUID_GLASS_BLUR = "liquid_glass_blur";
     private static volatile int liquidGlassGeneration = 0;
 
+    // Edge Scroll Animation (split-slide out/in at screen top/bottom)
+    private static final String KEY_EDGE_MOTION_ENABLED = "edge_motion_enabled";
+    private static final String KEY_EDGE_MOTION_DIALOGS = "edge_motion_dialogs";
+    private static final String KEY_EDGE_MOTION_CHATS = "edge_motion_chats";
+
     private static SharedPreferences getPrefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
@@ -336,6 +341,35 @@ public class NothingVisualsConfig {
     public static void notifyLiquidGlassChanged() {
         liquidGlassGeneration++;
         org.telegram.utils.glass.GlassEngine.bumpSettingsGeneration();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    // --- Scroll Edge Split-Slide Motion ---
+
+    public static boolean isEdgeMotionEnabled() {
+        return getPrefs().getBoolean(KEY_EDGE_MOTION_ENABLED, false);
+    }
+
+    public static void setEdgeMotionEnabled(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_EDGE_MOTION_ENABLED, enabled).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static boolean isEdgeMotionDialogs() {
+        return getPrefs().getBoolean(KEY_EDGE_MOTION_DIALOGS, true);
+    }
+
+    public static void setEdgeMotionDialogs(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_EDGE_MOTION_DIALOGS, enabled).apply();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
+    }
+
+    public static boolean isEdgeMotionChats() {
+        return getPrefs().getBoolean(KEY_EDGE_MOTION_CHATS, true);
+    }
+
+    public static void setEdgeMotionChats(boolean enabled) {
+        getPrefs().edit().putBoolean(KEY_EDGE_MOTION_CHATS, enabled).apply();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
     }
 }

@@ -725,6 +725,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int emptyRow2;
     private int musicCardRow;
     private int musicCardSectionRow;
+    private int nothingGiftsRow;
+    private int nothingGiftsSectionRow;
     private int bottomPaddingRow;
     private int infoHeaderRow;
     private int infoHeaderRowEmpty;
@@ -5506,7 +5508,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
+                java.util.List<org.telegram.nothing.gifts.NothingGift> profileOrbitGifts = null;
+                if (userId > 0 && avatarContainer != null && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInProfile()) {
+                    profileOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(userId);
+                }
+                final float avScaleX = avatarContainer != null ? avatarContainer.getScaleX() : 1f;
+                final float avScaleY = avatarContainer != null ? avatarContainer.getScaleY() : 1f;
+                final float avW = avatarContainer != null ? avatarContainer.getMeasuredWidth() * avScaleX : 0f;
+                final float avH = avatarContainer != null ? avatarContainer.getMeasuredHeight() * avScaleY : 0f;
+                final float orbitCx = avatarContainer != null ? avatarContainer.getX() + avW * 0.5f : 0f;
+                final float orbitCy = avatarContainer != null ? avatarContainer.getY() + avH * 0.5f : 0f;
+                final float orbitR = Math.min(avW, avH) * 0.5f;
+                final boolean showOrbit = profileOrbitGifts != null && !profileOrbitGifts.isEmpty() && orbitR > 8f && avatarAnimationProgress < 0.85f && currentExpandAnimatorValue < 0.35f;
+                if (showOrbit) {
+                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                            canvas, profileOrbitGifts, orbitCx, orbitCy, orbitR, userId, false
+                    );
+                }
                 super.dispatchDraw(canvas);
+                if (showOrbit) {
+                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                            canvas, profileOrbitGifts, orbitCx, orbitCy, orbitR, userId, true
+                    );
+                    postInvalidateOnAnimation();
+                }
                 if (transitionOnlineText != null) {
                     canvas.save();
                     canvas.translate(onlineTextView.getX() + transitionOnlineTextOffsetX, onlineTextView.getY());
@@ -11341,6 +11366,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         emptyRow2 = -1;
         musicCardRow = -1;
         musicCardSectionRow = -1;
+        nothingGiftsRow = -1;
+        nothingGiftsSectionRow = -1;
         infoHeaderRow = -1;
         infoHeaderRowEmpty = -1;
         infoEndRowEmpty = -1;
@@ -11454,6 +11481,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (hasMusicCard) {
                 musicCardRow = rowCount++;
                 musicCardSectionRow = rowCount++;
+            }
+
+            if (userId > 0) {
+                org.telegram.nothing.gifts.NothingGiftManager.fetchUserGifts(userId, false);
+                if (!org.telegram.nothing.gifts.NothingGiftManager.getGiftsForUser(userId).isEmpty()) {
+                    nothingGiftsRow = rowCount++;
+                    nothingGiftsSectionRow = rowCount++;
+                }
             }
 
             if (UserObject.isUserSelf(user) && !myProfile) {
@@ -14050,7 +14085,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33
+                VIEW_TYPE_LINKED_COMMUNITY = 33,
+                VIEW_TYPE_NOTHING_GIFTS = 34
                         ;
 
         private Context mContext;
@@ -14158,6 +14194,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     card.setOnCardClickListener(ProfileActivity.this::openSavedMusic);
                     card.setOnCardLongClickListener(ProfileActivity.this::showProfileMusicDesignDialog);
                     view = card;
+                    view.setTag(RecyclerListView.TAG_NOT_SECTION);
+                    break;
+                }
+                case VIEW_TYPE_NOTHING_GIFTS: {
+                    view = new org.telegram.nothing.gifts.NothingGiftsPlateView(mContext);
                     view.setTag(RecyclerListView.TAG_NOT_SECTION);
                     break;
                 }
@@ -15166,6 +15207,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         ((ProfileMusicCard) holder.itemView).set(userInfo.saved_music, emojiId);
                     }
                     break;
+                case VIEW_TYPE_NOTHING_GIFTS:
+                    ((org.telegram.nothing.gifts.NothingGiftsPlateView) holder.itemView).bind(
+                            userId,
+                            org.telegram.nothing.gifts.NothingGiftManager.getGiftsForUser(userId),
+                            () -> {
+                                if (avatarContainer != null) avatarContainer.invalidate();
+                            }
+                    );
+                    break;
                 case VIEW_TYPE_VERSION:
                     ((TextInfoPrivacyCell) holder.itemView).setText(AndroidUtil.getVersionText());
                     break;
@@ -15299,7 +15349,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             int type = holder.getItemViewType();
             return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW &&
                     type != VIEW_TYPE_EMPTY && type != VIEW_TYPE_EMPTY2 && type != VIEW_TYPE_HEADER_EMPTY && type != VIEW_TYPE_BOTTOM_PADDING && type != VIEW_TYPE_SHARED_MEDIA &&
-                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_MUSIC; // These are legacy ones, left for compatibility
+                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_MUSIC && type != VIEW_TYPE_NOTHING_GIFTS; // These are legacy ones, left for compatibility
         }
 
         @Override
@@ -15344,13 +15394,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     position == helpSectionCell || position == setAvatarSectionRow || position == passwordSuggestionSectionRow ||
                     position == phoneSuggestionSectionRow || position == premiumSectionsRow || position == reportDividerRow ||
                     position == channelDividerRow || position == graceSuggestionSectionRow || position == balanceDividerRow ||
-                    position == botPermissionsDivider || position == channelBalanceSectionRow || position == unofficialSecurityRiskDividerRow || position == musicCardSectionRow
+                    position == botPermissionsDivider || position == channelBalanceSectionRow || position == unofficialSecurityRiskDividerRow || position == musicCardSectionRow || position == nothingGiftsSectionRow
             ) {
                 return VIEW_TYPE_SHADOW;
             } else if (position >= membersStartRow && position < membersEndRow) {
                 return VIEW_TYPE_USER;
             } else if (position == musicCardRow) {
                 return VIEW_TYPE_MUSIC;
+            } else if (position == nothingGiftsRow) {
+                return VIEW_TYPE_NOTHING_GIFTS;
             } else if (position == emptyRow) {
                 return VIEW_TYPE_EMPTY;
             } else if (position == emptyRow2) {
@@ -16821,6 +16873,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, versionRow, sparseIntArray);
             put(++pointer, musicCardRow, sparseIntArray);
             put(++pointer, musicCardSectionRow, sparseIntArray);
+            put(++pointer, nothingGiftsRow, sparseIntArray);
+            put(++pointer, nothingGiftsSectionRow, sparseIntArray);
             put(++pointer, emptyRow, sparseIntArray);
             put(++pointer, emptyRow2, sparseIntArray);
             put(++pointer, bottomPaddingRow, sparseIntArray);

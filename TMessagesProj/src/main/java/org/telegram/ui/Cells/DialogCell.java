@@ -5016,6 +5016,23 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         if (drawAvatar && (!(isTopic && forumTopic != null && forumTopic.id == 1) || archivedChatsDrawable == null || !archivedChatsDrawable.isDraw())) {
+            java.util.List<org.telegram.nothing.gifts.NothingGift> nothingOrbitGifts = null;
+            if (isDialogCell && currentDialogId > 0 && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
+                org.telegram.nothing.gifts.NothingGiftManager.syncAllEquippedIfNeeded(false);
+                nothingOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(currentDialogId);
+            }
+            final boolean hasNothingOrbit = nothingOrbitGifts != null && !nothingOrbitGifts.isEmpty() && storyParams.originalAvatarRect != null;
+            if (hasNothingOrbit) {
+                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                        canvas,
+                        nothingOrbitGifts,
+                        storyParams.originalAvatarRect.centerX(),
+                        storyParams.originalAvatarRect.centerY(),
+                        storyParams.originalAvatarRect.width() * 0.5f,
+                        currentDialogId,
+                        false
+                );
+            }
             if (drawMonoforumAvatar) {
                 if (bubbleClip == null) {
                     bubbleClip = new PhotoBubbleClip();
@@ -5045,6 +5062,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     checkTtl();
                 }
                 storyParams.forceState = s;
+            }
+            if (hasNothingOrbit) {
+                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                        canvas,
+                        nothingOrbitGifts,
+                        storyParams.originalAvatarRect.centerX(),
+                        storyParams.originalAvatarRect.centerY(),
+                        storyParams.originalAvatarRect.width() * 0.5f,
+                        currentDialogId,
+                        true
+                );
+                postInvalidateDelayed(16);
             }
 
             if (!insideCommunityList && (chat != null && chat.linked_community_id != 0 || user != null && user.linked_community_id != 0) && !drawCommunityAvatar && isDialogCell && !isDialogFolder()) {

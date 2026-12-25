@@ -47,6 +47,10 @@ public final class NothingBadgeHelper {
     public static final String KEY_LIGHT_THEME_UI = "light_theme_ui";
     public static final String KEY_RETRO_GAME = "retro_space_game";
 
+    // v0.2.2 (1273) new features — stay marked NEW until v0.2.3 (1274+)
+    public static final String KEY_NOTHING_GIFTS = "nothing_gifts";
+    public static final String KEY_EDGE_MOTION = "edge_motion";
+
     private static final Map<String, Integer> FEATURE_MAX_NEW_CODE = new HashMap<>();
 
     static {
@@ -73,6 +77,10 @@ public final class NothingBadgeHelper {
         FEATURE_MAX_NEW_CODE.put(KEY_FLEX_NET_BOOST, v020);
         FEATURE_MAX_NEW_CODE.put(KEY_LIGHT_THEME_UI, v020);
         FEATURE_MAX_NEW_CODE.put(KEY_RETRO_GAME, v020);
+
+        int v022 = 1273;
+        FEATURE_MAX_NEW_CODE.put(KEY_NOTHING_GIFTS, v022);
+        FEATURE_MAX_NEW_CODE.put(KEY_EDGE_MOTION, v022);
     }
 
     private NothingBadgeHelper() {

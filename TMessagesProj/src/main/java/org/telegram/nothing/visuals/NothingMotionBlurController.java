@@ -69,6 +69,15 @@ public final class NothingMotionBlurController {
         }
     }
 
+    public static void onMotionDeltaExternal(View view, int dx, int dy) {
+        if (view == null || !isSupported()) return;
+        if (!NothingVisualsConfig.isMotionBlurEnabled() || !NothingVisualsConfig.isMotionBlurScroll()) {
+            clearView(view);
+            return;
+        }
+        onMotionDelta(view, dx, dy, false);
+    }
+
     public static void onRecyclerScrolled(RecyclerView recyclerView, int dx, int dy) {
         if (recyclerView == null || !isSupported()) return;
         if (!NothingVisualsConfig.isMotionBlurEnabled() || !NothingVisualsConfig.isMotionBlurScroll()) {

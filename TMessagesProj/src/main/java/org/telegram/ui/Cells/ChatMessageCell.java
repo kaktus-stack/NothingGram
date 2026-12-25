@@ -12684,7 +12684,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         int currentSize = getMeasuredHeight() + (getMeasuredWidth() << 16);
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
-            layoutWidth = getMeasuredWidth();
+            final boolean shiftForSelfAvatar = currentMessageObject != null && currentMessageObject.isOutOwner()
+                    && !isCompactLayout() && org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats();
+            layoutWidth = shiftForSelfAvatar ? Math.max(dp(120), getMeasuredWidth() - dp(44)) : getMeasuredWidth();
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;
             if (timeTextWidth < 0) {
                 timeTextWidth = dp(10);
@@ -24827,7 +24829,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, compactScrimPaint);
     }
 
-    boolean isCompactLayout() {
+    public boolean isCompactLayout() {
         return isCompactIn();
     }
 
