@@ -46,6 +46,78 @@ public final class NothingGiftOrbitRenderer {
     private static final float[] POS_NEXT = new float[4]; // for 3D velocity banking
     private static final float[] POS_TRAIL = new float[4];
 
+    private static final class HitRecord {
+        long userId;
+        NothingGift gift;
+        float cx;
+        float cy;
+        float radius;
+        boolean front;
+        long timeMs;
+    }
+
+    private static final int MAX_HIT_RECORDS = 32;
+    private static final HitRecord[] HIT_RECORDS = new HitRecord[MAX_HIT_RECORDS];
+    private static int hitWriteIdx = 0;
+
+    static {
+        for (int i = 0; i < MAX_HIT_RECORDS; i++) {
+            HIT_RECORDS[i] = new HitRecord();
+        }
+    }
+
+    private static void recordHit(long userId, NothingGift gift, float cx, float cy, float radius, boolean front) {
+        if (userId <= 0 || gift == null) return;
+        long now = SystemClock.uptimeMillis();
+        // Update existing slot for same (userId, gift.id) if recent
+        for (int i = 0; i < MAX_HIT_RECORDS; i++) {
+            HitRecord r = HIT_RECORDS[i];
+            if (r.userId == userId && r.gift != null && r.gift.id == gift.id) {
+                r.gift = gift;
+                r.cx = cx;
+                r.cy = cy;
+                r.radius = radius;
+                r.front = front;
+                r.timeMs = now;
+                return;
+            }
+        }
+        HitRecord r = HIT_RECORDS[hitWriteIdx];
+        hitWriteIdx = (hitWriteIdx + 1) % MAX_HIT_RECORDS;
+        r.userId = userId;
+        r.gift = gift;
+        r.cx = cx;
+        r.cy = cy;
+        r.radius = radius;
+        r.front = front;
+        r.timeMs = now;
+    }
+
+    /** Returns the orbiting gift under screen-local (x, y) drawn recently for userId, or null. */
+    public static NothingGift hitTest(long userId, float x, float y, float slopPx) {
+        if (userId <= 0) return null;
+        long now = SystemClock.uptimeMillis();
+        NothingGift best = null;
+        float bestScore = Float.MAX_VALUE;
+        for (int i = 0; i < MAX_HIT_RECORDS; i++) {
+            HitRecord r = HIT_RECORDS[i];
+            if (r.userId != userId || r.gift == null || now - r.timeMs > 1200L) continue;
+            float dx = x - r.cx;
+            float dy = y - r.cy;
+            float dist = (float) Math.sqrt(dx * dx + dy * dy);
+            float maxR = r.radius + slopPx;
+            if (dist <= maxR) {
+                // Prefer front-pass gifts if overlapping
+                float score = dist - (r.front ? 12f : 0f);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = r.gift;
+                }
+            }
+        }
+        return best;
+    }
+
     // Pre-rendered Gaussian bloom & optical glint sprites (lazy init once)
     private static Bitmap BLOOM_RED;
     private static Bitmap BLOOM_GOLD;
@@ -403,6 +475,8 @@ public final class NothingGiftOrbitRenderer {
             canvas.drawBitmap(giftBmp, null, TMP_RECT, BMP_PAINT);
             canvas.restore();
             BMP_PAINT.setAlpha(255);
+
+            recordHit(phaseSeed, gift, px, py, Math.max(gw, gh) * 0.58f, headFront);
 
             // Background pattern in front of the orbiting gift (front arc)
             if (gift.isEchoPattern()) {

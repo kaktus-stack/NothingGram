@@ -123,9 +123,9 @@ public class NothingPluginSettingsActivity extends BaseFragment {
 
     private GradientDrawable createCardDrawable(int radiusPx) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFF0E0E0E);
+        d.setColor(NothingTheme.card());
         d.setCornerRadius(radiusPx);
-        d.setStroke(AndroidUtilities.dp(1), 0x26FFFFFF);
+        d.setStroke(AndroidUtilities.dp(1), NothingTheme.borderSubtle());
         return d;
     }
 
@@ -348,7 +348,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
         // Style SeekBar in Nothing Red
         seekBar.getProgressDrawable().setColorFilter(new PorterDuffColorFilter(NothingTheme.COLOR_NOTHING_RED, PorterDuff.Mode.SRC_IN));
         if (seekBar.getThumb() != null) {
-            seekBar.getThumb().setColorFilter(new PorterDuffColorFilter(NothingTheme.COLOR_PURE_WHITE, PorterDuff.Mode.SRC_IN));
+            seekBar.getThumb().setColorFilter(new PorterDuffColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN));
         }
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -436,7 +436,7 @@ public class NothingPluginSettingsActivity extends BaseFragment {
                 String optName = options.get(i);
                 TextView optView = new TextView(context);
                 optView.setText(optName);
-                optView.setTextColor(optIndex == selectedIdx ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE);
+                optView.setTextColor(optIndex == selectedIdx ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textPrimary());
                 optView.setTypeface(NothingTheme.getNtypeFont());
                 optView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
                 optView.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12));

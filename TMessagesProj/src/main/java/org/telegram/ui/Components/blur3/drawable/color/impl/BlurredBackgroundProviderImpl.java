@@ -72,7 +72,7 @@ public class BlurredBackgroundProviderImpl {
             .setStrokeColorFull((r, isDark) -> applyUserRim(isDark ? 0x38FFFFFF : 0x38000000, isDark))
             .setShadowColor(0x24000000, 0x08FFFFFF)
             .setShadowLayer(dpf2(3.2f), 0, dpf2(1.0f))
-            .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
+            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
             .build();
     }
 

@@ -75,6 +75,7 @@ public class NothingMascotChatActivity extends BaseFragment {
         org.telegram.nothing.security.NothingSecurityConfig.isDarkTheme();
         actionBar.setBackgroundColor(NothingTheme.bg());
         actionBar.setTitleColor(NothingTheme.textPrimary());
+        actionBar.setSubtitleColor(NothingTheme.textMuted());
         actionBar.setItemsColor(NothingTheme.textPrimary(), false);
 
         ActionBarMenu menu = actionBar.createMenu();
@@ -106,7 +107,7 @@ public class NothingMascotChatActivity extends BaseFragment {
         topStrip.setOrientation(LinearLayout.HORIZONTAL);
         topStrip.setGravity(Gravity.CENTER_VERTICAL);
         topStrip.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
-        topStrip.setBackgroundColor(0xFF0A0A0C);
+        topStrip.setBackgroundColor(NothingTheme.card());
 
         ImageView miniMascot = new ImageView(context);
         miniMascot.setImageResource(R.drawable.nothing_mascot_palitra);
@@ -138,7 +139,7 @@ public class NothingMascotChatActivity extends BaseFragment {
         root.addView(topStrip, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         View topDiv = new View(context);
-        topDiv.setBackgroundColor(0x1FFFFFFF);
+        topDiv.setBackgroundColor(NothingTheme.divider());
         root.addView(topDiv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
         // API key banner if not configured
@@ -204,13 +205,13 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         // Input bar
         View bottomDiv = new View(context);
-        bottomDiv.setBackgroundColor(0x1FFFFFFF);
+        bottomDiv.setBackgroundColor(NothingTheme.divider());
         root.addView(bottomDiv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1));
 
         LinearLayout inputBar = new LinearLayout(context);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
-        inputBar.setBackgroundColor(0xFF0A0A0C);
+        inputBar.setBackgroundColor(NothingTheme.card());
         inputBar.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(10));
 
         inputEdit = new EditText(context);
@@ -222,9 +223,9 @@ public class NothingMascotChatActivity extends BaseFragment {
         inputEdit.setMaxLines(4);
         inputEdit.setImeOptions(EditorInfo.IME_ACTION_SEND);
         GradientDrawable editBg = new GradientDrawable();
-        editBg.setColor(0xFF141416);
+        editBg.setColor(NothingTheme.bg());
         editBg.setCornerRadius(AndroidUtilities.dp(14));
-        editBg.setStroke(AndroidUtilities.dp(1), 0x26FFFFFF);
+        editBg.setStroke(AndroidUtilities.dp(1), NothingTheme.borderSubtle());
         inputEdit.setBackground(editBg);
         inputEdit.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
         inputBar.addView(inputEdit, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
@@ -558,16 +559,16 @@ public class NothingMascotChatActivity extends BaseFragment {
 
         TextView bubble = new TextView(context);
         bubble.setText(text);
-        bubble.setTextColor(NothingTheme.COLOR_PURE_WHITE);
+        bubble.setTextColor(NothingTheme.textPrimary());
         bubble.setTypeface(NothingTheme.getNtypeFont());
         bubble.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
         bubble.setLineSpacing(AndroidUtilities.dp(2), 1f);
         bubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(9), AndroidUtilities.dp(12), AndroidUtilities.dp(9));
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(isUser ? 0x26D71921 : 0xFF121214);
+        bg.setColor(isUser ? 0x26D71921 : NothingTheme.card());
         bg.setCornerRadius(AndroidUtilities.dp(14));
-        bg.setStroke(AndroidUtilities.dp(1), isUser ? 0x80D71921 : 0x26FFFFFF);
+        bg.setStroke(AndroidUtilities.dp(1), isUser ? 0x80D71921 : NothingTheme.borderSubtle());
         bubble.setBackground(bg);
 
         if (allowCopy) {
@@ -596,11 +597,11 @@ public class NothingMascotChatActivity extends BaseFragment {
         btn.setText(label);
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
+        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textPrimary());
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : 0xFF161618);
+        bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.pillBg());
         bg.setCornerRadius(AndroidUtilities.dp(10));
-        bg.setStroke(AndroidUtilities.dp(1), accent ? NothingTheme.COLOR_NOTHING_RED : 0x2FFFFFFF);
+        bg.setStroke(AndroidUtilities.dp(1), accent ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.borderSubtle());
         btn.setBackground(bg);
         btn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
         btn.setSingleLine(true);

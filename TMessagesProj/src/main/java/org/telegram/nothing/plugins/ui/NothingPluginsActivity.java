@@ -116,9 +116,9 @@ public class NothingPluginsActivity extends BaseFragment {
 
     private GradientDrawable createCardBackground(int radiusPx, boolean enabled) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFF0E0E0E);
+        d.setColor(NothingTheme.card());
         d.setCornerRadius(radiusPx);
-        d.setStroke(AndroidUtilities.dp(1), enabled ? 0x66D71921 : 0x26FFFFFF);
+        d.setStroke(AndroidUtilities.dp(1), enabled ? 0x66D71921 : NothingTheme.borderSubtle());
         return d;
     }
 
@@ -127,11 +127,11 @@ public class NothingPluginsActivity extends BaseFragment {
         btn.setText(label);
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
+        btn.setTextColor(accent ? (NothingTheme.isDarkMode() ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_NOTHING_RED) : NothingTheme.textPrimary());
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(accent ? 0x2BD71921 : 0xFF141416);
+        bg.setColor(accent ? 0x2BD71921 : NothingTheme.pillBg());
         bg.setCornerRadius(AndroidUtilities.dp(8));
-        bg.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : 0x2EFFFFFF);
+        bg.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : NothingTheme.borderSubtle());
         btn.setBackground(bg);
         btn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
         btn.setSingleLine(true);
@@ -745,9 +745,9 @@ public class NothingPluginsActivity extends BaseFragment {
             versionBadge.setTypeface(NothingTheme.getNdotFont());
             versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
             GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setColor(0xFF18181A);
+            badgeBg.setColor(NothingTheme.pillBg());
             badgeBg.setCornerRadius(AndroidUtilities.dp(5));
-            badgeBg.setStroke(AndroidUtilities.dp(1), 0x26FFFFFF);
+            badgeBg.setStroke(AndroidUtilities.dp(1), NothingTheme.borderSubtle());
             versionBadge.setBackground(badgeBg);
             versionBadge.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(2), AndroidUtilities.dp(6), AndroidUtilities.dp(2));
             titleRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
@@ -779,9 +779,9 @@ public class NothingPluginsActivity extends BaseFragment {
             settingsBtn.setImageResource(R.drawable.msg_settings);
             settingsBtn.setColorFilter(new PorterDuffColorFilter(NothingTheme.textPrimary(), PorterDuff.Mode.SRC_IN));
             GradientDrawable gearBg = new GradientDrawable();
-            gearBg.setColor(0xFF161618);
+            gearBg.setColor(NothingTheme.pillBg());
             gearBg.setCornerRadius(AndroidUtilities.dp(9));
-            gearBg.setStroke(AndroidUtilities.dp(1), 0x2EFFFFFF);
+            gearBg.setStroke(AndroidUtilities.dp(1), NothingTheme.borderSubtle());
             settingsBtn.setBackground(gearBg);
             settingsBtn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
             settingsBtn.setVisibility(GONE);

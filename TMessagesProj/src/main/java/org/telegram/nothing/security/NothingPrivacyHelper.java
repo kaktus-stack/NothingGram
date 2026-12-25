@@ -101,8 +101,8 @@ public final class NothingPrivacyHelper {
         badge.setPadding(dp(10), dp(4), dp(10), dp(4));
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setCornerRadius(dp(12));
-        badgeBg.setColor(0xFF141416);
-        badgeBg.setStroke(dp(1), NekoConfig.isGhostModeActive() ? NothingTheme.COLOR_NOTHING_RED : 0x26FFFFFF);
+        badgeBg.setColor(NothingTheme.pillBg());
+        badgeBg.setStroke(dp(1), NekoConfig.isGhostModeActive() ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.borderSubtle());
         badge.setBackground(badgeBg);
         header.addView(badge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         root.addView(header);
@@ -112,7 +112,7 @@ public final class NothingPrivacyHelper {
             dotBg.setColor(g ? NothingTheme.COLOR_NOTHING_RED : 0xFF555558);
             badge.setText(g ? "STEALTH" : "VISIBLE");
             badge.setTextColor(g ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textMuted());
-            badgeBg.setStroke(dp(1), g ? NothingTheme.COLOR_NOTHING_RED : 0x26FFFFFF);
+            badgeBg.setStroke(dp(1), g ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.borderSubtle());
             if (onStateChanged != null) {
                 onStateChanged.run();
             }
@@ -391,9 +391,9 @@ public final class NothingPrivacyHelper {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF101012);
+        bg.setColor(NothingTheme.card());
         bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), 0x22FFFFFF);
+        bg.setStroke(dp(1), NothingTheme.borderSubtle());
         card.setBackground(bg);
         return card;
     }
@@ -447,11 +447,11 @@ public final class NothingPrivacyHelper {
         btn.setTypeface(NothingTheme.getNdotFont());
         btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         btn.setGravity(Gravity.CENTER);
-        btn.setTextColor(NothingTheme.textPrimary());
+        btn.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textPrimary());
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(23));
-        bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : 0xFF1A1A1E);
-        bg.setStroke(dp(1), accent ? NothingTheme.COLOR_NOTHING_RED : 0x26FFFFFF);
+        bg.setColor(accent ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.pillBg());
+        bg.setStroke(dp(1), accent ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.borderSubtle());
         btn.setBackground(bg);
         return btn;
     }

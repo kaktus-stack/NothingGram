@@ -276,8 +276,24 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 listView.adapter.update(animated);
             }
         } else if (listView != null && listView.adapter != null) {
+            setInfo();
             listView.adapter.update(false);
         }
+        if (avatarView != null) {
+            avatarView.setRoundRadius(getSettingsAvatarRadiusPx());
+            avatarView.invalidate();
+        }
+        if (avatarGooey != null) {
+            avatarGooey.invalidate();
+        }
+    }
+
+    private int getSettingsAvatarRadiusPx() {
+        int radDp = org.telegram.nothing.visuals.NothingVisualsConfig.getCornerRadius();
+        if (radDp >= 26) {
+            return dp(45);
+        }
+        return dp(Math.max(4, Math.round(radDp * 1.45f)));
     }
 
     @Override
@@ -455,8 +471,57 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         topView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateAvatarHide());
 
         avatarGooey = new ProfileGooeyView(context) {
+            private org.telegram.nothing.gifts.NothingGift tappedOrbitGift;
+            private float downX, downY;
+
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                long uid = getUserConfig().getClientUserId();
+                java.util.List<org.telegram.nothing.gifts.NothingGift> gifts = null;
+                if (uid > 0 && avatarContainer != null && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInProfile()) {
+                    gifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(uid);
+                }
+                final float avW = avatarContainer != null ? avatarContainer.getMeasuredWidth() * avatarContainer.getScaleX() : 0f;
+                final float avH = avatarContainer != null ? avatarContainer.getMeasuredHeight() * avatarContainer.getScaleY() : 0f;
+                final float cx = avatarContainer != null ? avatarContainer.getX() + avW * 0.5f : 0f;
+                final float cy = avatarContainer != null ? avatarContainer.getY() + avH * 0.5f : 0f;
+                final float r = Math.min(avW, avH) * 0.5f;
+                final boolean show = gifts != null && !gifts.isEmpty() && r > 12f && getAlpha() > 0.25f;
+                if (show) {
+                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(canvas, gifts, cx, cy, r, uid, false);
+                }
+                super.dispatchDraw(canvas);
+                if (show) {
+                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(canvas, gifts, cx, cy, r, uid, true);
+                    postInvalidateOnAnimation();
+                }
+            }
+
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
+                long uid = getUserConfig().getClientUserId();
+                if (uid > 0 && getAlpha() > 0.35f && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInProfile()) {
+                    int act = ev.getActionMasked();
+                    if (act == MotionEvent.ACTION_DOWN) {
+                        org.telegram.nothing.gifts.NothingGift hit = org.telegram.nothing.gifts.NothingGiftOrbitRenderer.hitTest(uid, ev.getX(), ev.getY(), dp(12));
+                        if (hit != null) {
+                            tappedOrbitGift = hit;
+                            downX = ev.getX();
+                            downY = ev.getY();
+                            return true;
+                        }
+                        tappedOrbitGift = null;
+                    } else if (tappedOrbitGift != null && (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL)) {
+                        org.telegram.nothing.gifts.NothingGift g = tappedOrbitGift;
+                        tappedOrbitGift = null;
+                        if (act == MotionEvent.ACTION_UP && Math.hypot(ev.getX() - downX, ev.getY() - downY) < dp(24)) {
+                            org.telegram.nothing.gifts.NothingGiftSheet.show(getParentActivity(), uid, g, true, () -> invalidate());
+                            return true;
+                        }
+                    } else if (tappedOrbitGift != null) {
+                        return true;
+                    }
+                }
                 return false;
             }
         };
@@ -468,7 +533,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         avatarDrawable = new AvatarDrawable();
         avatarView = new BackupImageView(context);
-        avatarView.setRoundRadius(dp(90));
+        avatarView.setRoundRadius(getSettingsAvatarRadiusPx());
         avatarContainer.addView(avatarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         avatarProgressView = new RadialProgressView(context) {
@@ -514,7 +579,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
         titleView.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
         titleView.setGravity(Gravity.CENTER);
-        titleView.setSingleLine();
+        titleView.setSingleLine(false);
+        titleView.setMaxLines(1);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
 
@@ -618,8 +684,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         Drawable profileBadge = user != null ? org.telegram.nothing.device.NothingDeviceManager.getInstance().getFullBadgeDrawableForUser(user.id) : null;
         if (profileBadge != null) {
             android.text.SpannableStringBuilder ssb = new android.text.SpannableStringBuilder(userName);
-            ssb.append("  \u200B");
-            profileBadge.setBounds(0, 0, profileBadge.getIntrinsicWidth(), profileBadge.getIntrinsicHeight());
+            ssb.append("  *");
+            int bw = profileBadge.getIntrinsicWidth() > 0 ? profileBadge.getIntrinsicWidth() : dp(20);
+            int bh = profileBadge.getIntrinsicHeight() > 0 ? profileBadge.getIntrinsicHeight() : dp(16);
+            profileBadge.setBounds(0, 0, bw, bh);
             ssb.setSpan(new app.exteraless.components.VerticalImageSpan(profileBadge), ssb.length() - 1, ssb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             titleView.setText(ssb);
             titleView.setOnClickListener(v -> org.telegram.nothing.device.NothingDeviceBottomSheet.show(this, user != null ? user.id : 0));

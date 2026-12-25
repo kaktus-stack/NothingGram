@@ -122,7 +122,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         // 1. Filter Chips Row
         HorizontalScrollView filterScroll = new HorizontalScrollView(context);
         filterScroll.setHorizontalScrollBarEnabled(false);
-        filterScroll.setBackgroundColor(0xFF0D0D0D);
+        filterScroll.setBackgroundColor(NothingTheme.card());
 
         LinearLayout filterBar = new LinearLayout(context);
         filterBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -155,7 +155,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
 
         searchInput = new EditText(context);
         searchInput.setHint("Поиск по логам...");
-        searchInput.setHintTextColor(0xFF666666);
+        searchInput.setHintTextColor(NothingTheme.textMuted());
         searchInput.setTextColor(NothingTheme.textPrimary());
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         searchInput.setBackground(null);
@@ -191,7 +191,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         LinearLayout execBar = new LinearLayout(context);
         execBar.setOrientation(LinearLayout.HORIZONTAL);
         execBar.setGravity(Gravity.CENTER_VERTICAL);
-        execBar.setBackgroundColor(0xFF161616);
+        execBar.setBackgroundColor(NothingTheme.card());
         execBar.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
 
         TextView promptPrefix = new TextView(context);
@@ -204,7 +204,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
 
         codeInput = new EditText(context);
         codeInput.setHint("Python REPL (e.g. 2+2 or nothinggram.log('hi'))");
-        codeInput.setHintTextColor(0xFF666666);
+        codeInput.setHintTextColor(NothingTheme.textMuted());
         codeInput.setTextColor(NothingTheme.textPrimary());
         codeInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         codeInput.setBackground(null);
@@ -218,7 +218,7 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
         runBtn.setTypeface(NothingTheme.getNdotFont());
         runBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         runBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(6), AndroidUtilities.dp(10), AndroidUtilities.dp(6));
-        runBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
+        runBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), NothingTheme.pillBg()));
         runBtn.setOnClickListener(v -> executePythonInput());
         execBar.addView(runBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -258,8 +258,8 @@ public class NothingPluginConsoleActivity extends BaseFragment implements Nothin
             tab.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), NothingTheme.COLOR_NOTHING_RED));
             tab.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         } else {
-            tab.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF1C1C1E));
-            tab.setTextColor(NothingTheme.textMuted());
+            tab.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), NothingTheme.pillBg()));
+            tab.setTextColor(NothingTheme.textSecondary());
         }
     }
 

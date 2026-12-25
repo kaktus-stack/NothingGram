@@ -32,6 +32,7 @@ public final class NothingEdgeMotionController {
     private static final int TAG_APPLIED = 0x4E47454D;        // "NGEM"
     private static final int TAG_HAPTIC_CROSSED = 0x4E474548; // "NGEH"
     private static final int TAG_SETTLE_ANIM = 0x4E474553;    // "NGES"
+    private static final int TAG_WATCHDOG = 0x4E474557;       // "NGEW"
     private static final float HAPTIC_ENTER_THRESHOLD = 0.42f;
     private static final float HAPTIC_RESET_THRESHOLD = 0.28f;
     private static final long HAPTIC_COOLDOWN_MS = 65L;
@@ -96,7 +97,7 @@ public final class NothingEdgeMotionController {
         int count = recyclerView.getChildCount();
         if (count == 0) return;
 
-        if (!enabled) {
+        if (!enabled || recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
             for (int i = 0; i < count; i++) {
                 resetChild(recyclerView.getChildAt(i));
             }
@@ -151,6 +152,7 @@ public final class NothingEdgeMotionController {
         boolean allowHaptic = recyclerView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE
                 && !NekoConfig.disableVibration.Bool();
         boolean triggeredHapticThisFrame = false;
+        boolean shiftedAny = false;
 
         for (int i = 0; i < count; i++) {
             View child = recyclerView.getChildAt(i);
@@ -247,6 +249,24 @@ public final class NothingEdgeMotionController {
             child.setScaleY(scale);
             child.setAlpha(alpha);
             child.setTag(TAG_APPLIED, Boolean.TRUE);
+            shiftedAny = true;
+        }
+
+        if (shiftedAny) {
+            Object existing = recyclerView.getTag(TAG_WATCHDOG);
+            Runnable watchdog;
+            if (existing instanceof Runnable) {
+                watchdog = (Runnable) existing;
+                recyclerView.removeCallbacks(watchdog);
+            } else {
+                watchdog = () -> {
+                    if (recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                        settleRecycler(recyclerView);
+                    }
+                };
+                recyclerView.setTag(TAG_WATCHDOG, watchdog);
+            }
+            recyclerView.postDelayed(watchdog, 240L);
         }
     }
 

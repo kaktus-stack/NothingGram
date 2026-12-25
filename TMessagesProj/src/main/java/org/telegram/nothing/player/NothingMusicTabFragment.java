@@ -230,7 +230,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
         nowCover = new CoverImage(context, 20);
         nowCover.setRadius(dp(12));
-        nowCover.setColors(0xFF1A1A1E, NothingTheme.COLOR_NOTHING_RED);
+        nowCover.setColors(NothingTheme.pillBg(), NothingTheme.COLOR_NOTHING_RED);
         row.addView(nowCover, LayoutHelper.createLinear(46, 46, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
         LinearLayout infoCol = new LinearLayout(context);
@@ -632,7 +632,7 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
 
             cover = new CoverImage(context, 16);
             cover.setRadius(dp(10));
-            cover.setColors(0xFF161619, NothingTheme.textMuted());
+            cover.setColors(NothingTheme.pillBg(), NothingTheme.textMuted());
             addView(cover, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
             LinearLayout col = new LinearLayout(context);
@@ -667,11 +667,13 @@ public class NothingMusicTabFragment extends BaseFragment implements MainTabsAct
             boolean active = playing != null && track.messageObject != null && playing.getId() == track.messageObject.getId();
 
             setBackground(makeCardBg(14,
-                    active ? (NothingSecurityConfig.isPureAmoledPortal() ? 0xFF000000 : 0xFF141013) : Color.TRANSPARENT,
+                    active ? (NothingTheme.isDarkMode()
+                            ? (NothingSecurityConfig.isPureAmoledPortal() ? 0xFF000000 : 0xFF141013)
+                            : 0x1AD71921) : Color.TRANSPARENT,
                     active ? NothingTheme.COLOR_NOTHING_RED : Color.TRANSPARENT));
 
             titleTv.setText(track.title);
-            titleTv.setTextColor(active ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.COLOR_PURE_WHITE);
+            titleTv.setTextColor(active ? NothingTheme.COLOR_NOTHING_RED : NothingTheme.textPrimary());
             artistTv.setText(track.artist + " · " + track.album);
             int mins = track.durationSec / 60;
             int secs = track.durationSec % 60;

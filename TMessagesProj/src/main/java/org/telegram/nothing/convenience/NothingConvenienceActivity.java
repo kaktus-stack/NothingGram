@@ -372,7 +372,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         editText.setGravity(Gravity.TOP | Gravity.START);
         editText.setMinLines(3);
         editText.setMaxLines(8);
-        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF1C1C1E));
+        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), NothingTheme.pillBg()));
         editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
         container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
@@ -473,7 +473,7 @@ public class NothingConvenienceActivity extends BaseFragment {
         editText.setTextColor(NothingTheme.textPrimary());
         editText.setHintTextColor(NothingTheme.textMuted());
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF1C1C1E));
+        editText.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), NothingTheme.pillBg()));
         editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         FrameLayout frame = new FrameLayout(context);

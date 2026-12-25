@@ -155,7 +155,7 @@ public class NothingPluginBuilderActivity extends BaseFragment {
         LinearLayout tabBar = new LinearLayout(context);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         tabBar.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
-        tabBar.setBackgroundColor(0xFF0A0A0C);
+        tabBar.setBackgroundColor(NothingTheme.card());
 
         String[] tabNames = new String[]{
                 NothingLocale.tr("⚡ AI AGENT", "⚡ ИИ-АГЕНТ"),
@@ -1141,9 +1141,9 @@ public class NothingPluginBuilderActivity extends BaseFragment {
 
     private GradientDrawable createBorderCard(int radiusDp, boolean accent) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFF0E0E10);
+        d.setColor(NothingTheme.card());
         d.setCornerRadius(AndroidUtilities.dp(radiusDp));
-        d.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : 0x26FFFFFF);
+        d.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : NothingTheme.borderSubtle());
         return d;
     }
 
@@ -1160,11 +1160,11 @@ public class NothingPluginBuilderActivity extends BaseFragment {
     }
 
     private void stylePill(TextView tv, boolean accent) {
-        tv.setTextColor(accent ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.textMuted());
+        tv.setTextColor(accent ? (NothingTheme.isDarkMode() ? NothingTheme.COLOR_PURE_WHITE : NothingTheme.COLOR_NOTHING_RED) : NothingTheme.textPrimary());
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(accent ? 0x2BD71921 : 0xFF141416);
+        bg.setColor(accent ? 0x2BD71921 : NothingTheme.pillBg());
         bg.setCornerRadius(AndroidUtilities.dp(8));
-        bg.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : 0x2EFFFFFF);
+        bg.setStroke(AndroidUtilities.dp(1), accent ? 0xAAD71921 : NothingTheme.borderSubtle());
         tv.setBackground(bg);
     }
 

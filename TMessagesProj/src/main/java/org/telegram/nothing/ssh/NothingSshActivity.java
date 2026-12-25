@@ -253,7 +253,7 @@ public class NothingSshActivity extends BaseFragment {
         tv.setTextColor(NothingTheme.textPrimary());
         tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         tv.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-        tv.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF222222));
+        tv.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), NothingTheme.pillBg()));
         tv.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(7), AndroidUtilities.dp(14), AndroidUtilities.dp(7));
         tv.setOnClickListener(v -> action.run());
         return tv;
@@ -343,11 +343,11 @@ public class NothingSshActivity extends BaseFragment {
     private EditText createDialogInput(Context context, String hint, String initial) {
         EditText et = new EditText(context);
         et.setHint(hint);
-        et.setHintTextColor(0x55FFFFFF);
+        et.setHintTextColor(NothingTheme.textMuted());
         et.setTextColor(NothingTheme.textPrimary());
         et.setText(initial);
         et.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        et.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF171717));
+        et.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), NothingTheme.pillBg()));
         et.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
         LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
         lp.topMargin = AndroidUtilities.dp(6);

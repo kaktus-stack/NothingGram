@@ -133,9 +133,10 @@ public final class MainTabsUiHelper {
                     .setStrokeWidth(0, 0);
         }
         return builder
-                .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-                .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-                .setStrokeWidth(AndroidUtilities.dpf2(0.4f), AndroidUtilities.dpf2(0.4f));
+                .setStrokeColorTop((r, isDark) -> org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassRimColor(isDark ? 0x22FFFFFF : 0x55FFFFFF, isDark))
+                .setStrokeColorBottom((r, isDark) -> org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassRimColor(isDark ? 0x16FFFFFF : 0x2E000000, isDark))
+                .setStrokeColorFull((r, isDark) -> org.telegram.nothing.visuals.NothingVisualsConfig.resolveGlassRimColor(isDark ? 0x38FFFFFF : 0x38000000, isDark))
+                .setStrokeWidth(AndroidUtilities.dpf2(0.55f), AndroidUtilities.dpf2(0.55f));
     }
 
     public static void setBlurBounds(RectF rectF, View view, int bottomInset) {

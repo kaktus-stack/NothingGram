@@ -195,7 +195,7 @@ public class NothingPluginInstallBottomSheet {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
+        card.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
         card.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14), AndroidUtilities.dp(14));
 
         // Squircle Icon
@@ -221,7 +221,7 @@ public class NothingPluginInstallBottomSheet {
         versionBadge.setText("v" + record.version);
         versionBadge.setTextColor(NothingTheme.textMuted());
         versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), 0xFF222222));
+        versionBadge.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(4), NothingTheme.pillBg()));
         versionBadge.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
         nameRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         infoCol.addView(nameRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
@@ -247,7 +247,7 @@ public class NothingPluginInstallBottomSheet {
         // 3.5. Sentinel Security Permissions Section
         LinearLayout permsBox = new LinearLayout(context);
         permsBox.setOrientation(LinearLayout.VERTICAL);
-        permsBox.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
+        permsBox.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
         permsBox.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         TextView permsTitle = new TextView(context);
@@ -306,7 +306,7 @@ public class NothingPluginInstallBottomSheet {
         LinearLayout filesHeader = new LinearLayout(context);
         filesHeader.setOrientation(LinearLayout.HORIZONTAL);
         filesHeader.setGravity(Gravity.CENTER_VERTICAL);
-        filesHeader.setBackground(Theme.createRoundRectDrawable(r, 0xFF1A1A1A));
+        filesHeader.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.elevated()));
         filesHeader.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         ImageView folderIcon = new ImageView(context);
@@ -332,7 +332,7 @@ public class NothingPluginInstallBottomSheet {
         // Files List Container (collapsible)
         LinearLayout filesListContainer = new LinearLayout(context);
         filesListContainer.setOrientation(LinearLayout.VERTICAL);
-        filesListContainer.setBackground(Theme.createRoundRectDrawable(r, 0xFF141414));
+        filesListContainer.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.card()));
         filesListContainer.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
         filesListContainer.setVisibility(View.GONE);
 
@@ -366,17 +366,17 @@ public class NothingPluginInstallBottomSheet {
         // 5. AI Code Audit Button & Box
         TextView aiAuditBtn = new TextView(context);
         aiAuditBtn.setText("[ ✦ ИИ ПРОВЕРКА КОДА (AI AUDIT) ]");
-        aiAuditBtn.setTextColor(0xFF00FF88); // Safe Neon Green
+        aiAuditBtn.setTextColor(NothingTheme.isDarkMode() ? 0xFF00FF88 : 0xFF008A48);
         aiAuditBtn.setTypeface(NothingTheme.getNdotFont());
         aiAuditBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         aiAuditBtn.setGravity(Gravity.CENTER);
-        aiAuditBtn.setBackground(Theme.createRoundRectDrawable(r, 0xFF182218));
+        aiAuditBtn.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.isDarkMode() ? 0xFF182218 : 0xFFE3F7EC));
         aiAuditBtn.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
 
         TextView aiResultText = new TextView(context);
         aiResultText.setTextColor(NothingTheme.textPrimary());
         aiResultText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        aiResultText.setBackground(Theme.createRoundRectDrawable(r, 0xFF101010));
+        aiResultText.setBackground(Theme.createRoundRectDrawable(r, NothingTheme.elevated()));
         aiResultText.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
         aiResultText.setVisibility(View.GONE);
 

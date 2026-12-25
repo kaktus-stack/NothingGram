@@ -5586,13 +5586,53 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
+            private org.telegram.nothing.gifts.NothingGift tappedOrbitGift;
+            private float orbitDownX, orbitDownY;
+
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {
+                if (userId > 0 && avatarAnimationProgress < 0.85f && currentExpandAnimatorValue < 0.35f
+                        && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInProfile()) {
+                    if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                        org.telegram.nothing.gifts.NothingGift hit = org.telegram.nothing.gifts.NothingGiftOrbitRenderer.hitTest(userId, ev.getX(), ev.getY(), dp(14));
+                        if (hit != null) {
+                            tappedOrbitGift = hit;
+                            orbitDownX = ev.getX();
+                            orbitDownY = ev.getY();
+                            return true;
+                        }
+                        tappedOrbitGift = null;
+                    }
+                }
                 return (customAvatarProgress == 0 && canvasButton != null && canvasButton.checkTouchEvent(ev)) || super.onInterceptTouchEvent(ev);
             }
 
             @Override
             public boolean onTouchEvent(MotionEvent event) {
+                if (tappedOrbitGift != null) {
+                    int act = event.getActionMasked();
+                    if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                        org.telegram.nothing.gifts.NothingGift g = tappedOrbitGift;
+                        tappedOrbitGift = null;
+                        if (act == MotionEvent.ACTION_UP && Math.hypot(event.getX() - orbitDownX, event.getY() - orbitDownY) < dp(28) && getParentActivity() != null) {
+                            org.telegram.nothing.gifts.NothingGiftSheet.show(
+                                    getParentActivity(),
+                                    userId,
+                                    g,
+                                    org.telegram.nothing.gifts.NothingGiftManager.isSelfUser(userId),
+                                    () -> {
+                                        if (listView != null && listView.getAdapter() != null) {
+                                            listView.getAdapter().notifyDataSetChanged();
+                                        }
+                                        invalidate();
+                                    }
+                            );
+                            return true;
+                        }
+                        return true;
+                    }
+                    return true;
+                }
                 return (customAvatarProgress == 0 && canvasButton != null && canvasButton.checkTouchEvent(event)) || super.onTouchEvent(event);
             }
 

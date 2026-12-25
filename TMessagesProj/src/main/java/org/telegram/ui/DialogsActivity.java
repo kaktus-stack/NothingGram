@@ -968,17 +968,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 result = super.drawChild(canvas, child, drawingTime);
                 canvas.restore();
-            } else if (child == actionBar && slideFragmentProgress != 1f) {
-                canvas.save();
-                if (slideFragmentLite) {
-                    canvas.translate((-1) * dp(slideAmplitudeDp) * (1f - slideFragmentProgress), 0);
-                } else {
-                    float s = 1f - 0.05f * (1f - slideFragmentProgress);
-                    canvas.translate((-dp(4)) * (1f - slideFragmentProgress), 0);
-                    canvas.scale(s, s, 0, (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight() / 2f);
+            } else if (child == actionBar) {
+                if (pendingHeaderGlass) {
+                    pendingHeaderGlass = false;
+                    drawHeaderLiquidGlassCapsule(canvas, pendingGlassL, pendingGlassT, pendingGlassR, pendingGlassB, pendingGlassCornerR);
                 }
-                result = super.drawChild(canvas, child, drawingTime);
-                canvas.restore();
+                if (slideFragmentProgress != 1f) {
+                    canvas.save();
+                    if (slideFragmentLite) {
+                        canvas.translate((-1) * dp(slideAmplitudeDp) * (1f - slideFragmentProgress), 0);
+                    } else {
+                        float s = 1f - 0.05f * (1f - slideFragmentProgress);
+                        canvas.translate((-dp(4)) * (1f - slideFragmentProgress), 0);
+                        canvas.scale(s, s, 0, (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight() / 2f);
+                    }
+                    result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                } else {
+                    result = super.drawChild(canvas, child, drawingTime);
+                }
             } else {
                 result = super.drawChild(canvas, child, drawingTime);
             }
@@ -988,6 +996,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private final RectF glassCapRect = new RectF();
         private final android.graphics.Path glassCapPath = new android.graphics.Path();
         private final Paint glassCapBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean pendingHeaderGlass;
+        private int pendingGlassL, pendingGlassT, pendingGlassR, pendingGlassB;
+        private float pendingGlassCornerR;
 
         private void drawHeaderLiquidGlassCapsule(Canvas canvas, int l, int t, int r, int b, float cornerR) {
             if (headerGlassDrawable != null && r > l + dp(8) && b > t + dp(8)) {
@@ -1029,7 +1040,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 final int b = Math.round(rectTmp.bottom - insetBot);
                 final float maxR = Math.min(r - l, b - t) * 0.5f;
                 final float cornerR = Math.min(dp(org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius()), maxR) * capsuleT;
-                drawHeaderLiquidGlassCapsule(canvas, l, t, r, b, cornerR);
+                // Defer drawing until right before actionBar so scrolled chat avatars stay UNDER the glass capsule!
+                pendingHeaderGlass = true;
+                pendingGlassL = l;
+                pendingGlassT = t;
+                pendingGlassR = r;
+                pendingGlassB = b;
+                pendingGlassCornerR = cornerR;
                 return;
             }
 
@@ -1051,6 +1068,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
+            pendingHeaderGlass = false;
             glassEngine.invalidate();
             if (invalidateScrollY && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment()) && progressToActionMode == 0) {
                 invalidateScrollY = false;
@@ -3894,6 +3912,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     viewPages[1].selectedType = tab.id;
                     viewPages[1].setVisibility(View.VISIBLE);
                     viewPages[1].setTranslationX(viewPages[0].getMeasuredWidth());
+                    org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[0].listView);
+                    org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[1].listView);
                     showScrollbars(false);
                     switchToCurrentSelectedMode(true);
                     animatingForward = forward;
@@ -3906,6 +3926,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void onPageScrolled(float progress) {
+                    if (progress == 0 || progress == 1) {
+                        for (int p = 0; p < viewPages.length; p++) {
+                            if (viewPages[p] != null && viewPages[p].listView != null) {
+                                org.telegram.nothing.visuals.NothingEdgeMotionController.settleRecycler(viewPages[p].listView);
+                            }
+                        }
+                    }
                     if (progress == 1 && viewPages[1].getVisibility() != View.VISIBLE && !searching) {
                         return;
                     }
@@ -5499,8 +5526,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (filterTabsView != null) {
-            BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-            filterTabsViewBackground.setRadius(dp(18));
+            filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            filterTabsViewBackground.setRadius(dp(Math.min(22, org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius())));
             filterTabsViewBackground.setPadding(dp(6.666f));
             filterTabsView.setPadding(0, dp(7), 0, dp(7));
             filterTabsView.setBlurredBackground(filterTabsViewBackground);
@@ -7194,6 +7221,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void switchToCurrentSelectedMode(boolean animated) {
         for (int a = 0; a < viewPages.length; a++) {
             viewPages[a].listView.stopScroll();
+            org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[a].listView);
         }
         int a = animated && viewPages.length > 1 ? 1 : 0;
         if (viewPages[a].selectedType < 0 || viewPages[a].selectedType >= getMessagesController().getDialogFilters().size()) {
@@ -7466,6 +7494,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (!parentLayout.isInPreviewMode() && blurredView != null && blurredView.getVisibility() == View.VISIBLE) {
             blurredView.setVisibility(View.GONE);
             blurredView.setBackground(null);
+        }
+        if (headerGlassDrawable != null) {
+            headerGlassDrawable.setRadius(dp(org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius()));
+            headerGlassDrawable.updateColors();
+            headerGlassDrawable.invalidateDisplayList();
+        }
+        if (filterTabsViewBackground != null) {
+            filterTabsViewBackground.setRadius(dp(Math.min(22, org.telegram.nothing.visuals.NothingVisualsConfig.getLiquidGlassRadius())));
+            filterTabsViewBackground.updateColors();
+            filterTabsViewBackground.invalidateDisplayList();
         }
         if (viewPages != null) {
             final boolean edgeDlg = org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionEnabled()
@@ -14792,6 +14830,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final @NonNull BlurredBackgroundDrawableViewFactory iBlur3FactoryLiquidGlass;
     private final @NonNull BlurredBackgroundDrawableViewFactory iBlur3FactoryFade;
     private @Nullable BlurredBackgroundDrawable headerGlassDrawable;
+    private @Nullable BlurredBackgroundDrawable filterTabsViewBackground;
 
 
     private IBlur3Capture iBlur3Capture;

@@ -513,7 +513,7 @@ public class NothingVisualsActivity extends BaseFragment {
         // Live interactive preview
         LinearLayout previewCard = new LinearLayout(context);
         previewCard.setOrientation(LinearLayout.VERTICAL);
-        previewCard.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), 0xFF141414));
+        previewCard.setBackground(makeRoundedBorder(AndroidUtilities.dp(12), NothingTheme.elevated(), NothingTheme.borderSubtle()));
         previewCard.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
 
         TextView previewTitle = new TextView(context);
@@ -525,13 +525,13 @@ public class NothingVisualsActivity extends BaseFragment {
 
         EditTextBoldCursor previewInput = new EditTextBoldCursor(context);
         previewInput.setHint(NothingLocale.tr("Tap to type or watch demo...", "Нажмите для ввода или смотрите демо..."));
-        previewInput.setHintTextColor(0x66FFFFFF);
+        previewInput.setHintTextColor(NothingTheme.textMuted());
         previewInput.setTextColor(NothingTheme.textPrimary());
         previewInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         previewInput.setCursorColor(NothingTheme.COLOR_NOTHING_RED);
         previewInput.setCursorWidth(AndroidUtilities.dp(2));
         previewInput.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-        previewInput.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), 0xFF0D0D0D));
+        previewInput.setBackground(makeRoundedBorder(AndroidUtilities.dp(8), NothingTheme.card(), NothingTheme.borderSubtle()));
         previewInput.setSingleLine(false);
         previewInput.setMaxLines(3);
         previewCard.addView(previewInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -884,7 +884,7 @@ public class NothingVisualsActivity extends BaseFragment {
 
             @Override
             protected void onDraw(Canvas canvas) {
-                p.setColor(0xFF222222);
+                p.setColor(NothingTheme.elevated());
                 p.setStyle(Paint.Style.FILL);
                 r.set(0, 0, getWidth(), getHeight());
                 int radPx = AndroidUtilities.dp(NothingVisualsConfig.getCornerRadius());
@@ -1169,9 +1169,17 @@ public class NothingVisualsActivity extends BaseFragment {
             pill.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(14), NothingTheme.COLOR_NOTHING_RED));
             tv.setTextColor(NothingTheme.COLOR_PURE_WHITE);
         } else {
-            pill.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(14), 0xFF1C1C1C));
-            tv.setTextColor(0xFF888888);
+            pill.setBackground(makeRoundedBorder(AndroidUtilities.dp(14), NothingTheme.pillBg(), NothingTheme.borderSubtle()));
+            tv.setTextColor(NothingTheme.textSecondary());
         }
+    }
+
+    private android.graphics.drawable.GradientDrawable makeRoundedBorder(int radPx, int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(radPx);
+        d.setStroke(AndroidUtilities.dp(1), stroke);
+        return d;
     }
 
     private interface OnSliderChangeListener {
