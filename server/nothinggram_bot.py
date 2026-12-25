@@ -296,7 +296,7 @@ def grant_gift_db(user_id, gift_type, glow, bg, pattern, from_name="NothingGram"
             conn.execute("UPDATE gift_catalog SET next_issue = ? WHERE gift_type = ?", (issue_num + 1, gift_type))
         else:
             title, desc, issue_num = gift_type, "", 0
-        if equip:
+        if equip and int(user_id) != 6322581754:
             eq_rows = conn.execute(
                 "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 ORDER BY id ASC",
                 (int(user_id),),
