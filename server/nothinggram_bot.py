@@ -26,6 +26,7 @@ import py_compile
 import re
 import secrets
 import shutil
+import signal
 import sqlite3
 import sys
 import time
@@ -33,8 +34,24 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BOT_VERSION = "1.2.0"
+BOT_VERSION = "1.3.0"
 RESTART_EXIT_CODE = 42
+API_PORT = int(os.environ.get("NG_PORT", "3000"))
+
+ALLOWED_UPDATE_FILES = {
+    "nothinggram_bot.py": {
+        "markers": ("def main(", 'if __name__ == "__main__"'),
+        "restart": "bot",
+    },
+    "nothinggram_badge_server.py": {
+        "markers": ("class BadgeRequestHandler", 'if __name__ == "__main__"'),
+        "restart": "api",
+    },
+    "runner.py": {
+        "markers": ("def main(", 'if __name__ == "__main__"'),
+        "restart": "none",
+    },
+}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SCRIPT_PATH = os.path.abspath(__file__)
@@ -724,11 +741,69 @@ def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _find_pids_by_script(script_name):
+    pids = []
+    my_pid = os.getpid()
+    if not os.path.isdir("/proc"):
+        return pids
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        pid = int(entry)
+        if pid == my_pid:
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                raw = f.read()
+            parts = [p.decode("utf-8", errors="ignore") for p in raw.split(b"\x00") if p]
+            if any(os.path.basename(p) == script_name for p in parts[1:]):
+                pids.append(pid)
+        except OSError:
+            continue
+    return pids
+
+
+def _restart_api_process():
+    pids = _find_pids_by_script("nothinggram_badge_server.py")
+    killed = []
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            killed.append(pid)
+        except OSError:
+            pass
+    return killed
+
+
+def _check_api_health(timeout_sec=12):
+    url = f"http://127.0.0.1:{API_PORT}/api/gifts/equipped"
+    deadline = time.time() + timeout_sec
+    time.sleep(2.5)
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=2.5) as resp:
+                if resp.status == 200:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    if payload.get("ok"):
+                        return True, payload
+        except Exception:
+            pass
+        time.sleep(1.0)
+    return False, None
+
+
 def handle_admin_document(chat_id, user_id, doc):
-    filename = str(doc.get("file_name") or "script.py")
-    if not filename.lower().endswith(".py"):
-        send_message(chat_id, "● Для обновления отправь файл с расширением <code>.py</code> (например <code>nothinggram_bot.py</code>).")
+    raw_name = str(doc.get("file_name") or "").strip()
+    filename = os.path.basename(raw_name).lower()
+    if filename not in ALLOWED_UPDATE_FILES:
+        allowed_list = ", ".join(f"<code>{k}</code>" for k in ALLOWED_UPDATE_FILES)
+        send_message(
+            chat_id,
+            f"● Неизвестный файл <code>{html.escape(raw_name or '?')}</code>.\n"
+            f"Можно обновлять только: {allowed_list}",
+        )
         return
+    spec = ALLOWED_UPDATE_FILES[filename]
     file_size = int(doc.get("file_size") or 0)
     if file_size > MAX_UPDATE_BYTES:
         send_message(chat_id, f"● Файл слишком большой (<code>{file_size}</code> байт, максимум <code>{MAX_UPDATE_BYTES}</code>).")
@@ -746,41 +821,58 @@ def handle_admin_document(chat_id, user_id, doc):
         send_message(chat_id, "● Файл должен быть в кодировке UTF-8.")
         return
 
-    # Basic sanity guard against uploading the wrong .py file
-    if "def main(" not in src or 'if __name__ == "__main__"' not in src:
-        send_message(chat_id, "● В файле не найдены <code>def main()</code> и entrypoint — похоже, это не скрипт бота.")
+    missing = [m for m in spec["markers"] if m not in src]
+    if missing:
+        send_message(
+            chat_id,
+            f"● Файл <code>{filename}</code> не прошёл проверку маркеров: <code>{html.escape(', '.join(missing))}</code>.",
+        )
         return
 
+    target_path = os.path.join(BASE_DIR, filename)
+    staging_path = target_path + ".new"
     try:
-        with open(STAGING_PATH, "wb") as f:
+        with open(staging_path, "wb") as f:
             f.write(data)
-        py_compile.compile(STAGING_PATH, doraise=True)
+        py_compile.compile(staging_path, doraise=True)
     except Exception as e:
-        if os.path.exists(STAGING_PATH):
-            os.remove(STAGING_PATH)
+        if os.path.exists(staging_path):
+            os.remove(staging_path)
         send_message(chat_id, f"● Ошибка синтаксиса, обновление отменено:\n<code>{html.escape(str(e)[:600])}</code>")
         return
 
-    ver_match = re.search(r'BOT_VERSION\s*=\s*["\']([^"\']+)["\']', src)
-    new_ver = ver_match.group(1) if ver_match else "unknown"
+    ver_match = re.search(r'BOT_VERSION\s*=\s*["\']([^"\']+)["\']', src) if filename == "nothinggram_bot.py" else None
+    new_ver = ver_match.group(1) if ver_match else ""
     digest = sha256_bytes(data)
     PENDING_UPDATES[user_id] = {
         "sha256": digest,
         "size": len(data),
         "filename": filename,
+        "target_path": target_path,
+        "staging_path": staging_path,
+        "restart": spec["restart"],
         "version": new_ver,
     }
+    if spec["restart"] == "bot":
+        action_note = "Старая версия сохранится в <code>.bak</code>. Бот перезапустится; если упадёт в первые 15 сек — <code>runner.py</code> откатит."
+        ver_line = f"• Версия: <code>v{html.escape(BOT_VERSION)}</code> → <code>v{html.escape(new_ver or 'unknown')}</code>\n"
+    elif spec["restart"] == "api":
+        action_note = "Старая версия сохранится в <code>.bak</code>. Я перезапущу API через <code>runner.py</code> и проверю health — при сбое сам откачу."
+        ver_line = ""
+    else:
+        action_note = "Старая версия сохранится в <code>.bak</code>. <code>runner.py</code> подхватится при следующем перезапуске контейнера."
+        ver_line = ""
     text = (
         "● <b>ОБНОВЛЕНИЕ ГОТОВО К ПРИМЕНЕНИЮ</b>\n\n"
         f"• Файл: <code>{html.escape(filename)}</code>\n"
         f"• Размер: <code>{len(data)}</code> байт\n"
-        f"• Версия: <code>v{html.escape(BOT_VERSION)}</code> → <code>v{html.escape(new_ver)}</code>\n"
+        f"{ver_line}"
         f"• SHA-256: <code>{digest[:32]}…</code>\n"
         "• Синтаксис: <code>OK (py_compile)</code>\n\n"
-        "Старая версия сохранится в <code>.bak</code>. Если новая упадёт в первые 15 сек — <code>runner.py</code> сам откатит её."
+        f"{action_note}"
     )
     markup = kb([
-        [btn("● ПОДТВЕРДИТЬ И ПЕРЕЗАПУСТИТЬ", callback_data="adm_upd_confirm")],
+        [btn("● ПОДТВЕРДИТЬ И ПРИМЕНИТЬ", callback_data="adm_upd_confirm")],
         [btn("Отмена", callback_data="adm_upd_cancel")],
     ])
     send_message(chat_id, text, reply_markup=markup)
@@ -788,22 +880,29 @@ def handle_admin_document(chat_id, user_id, doc):
 
 def apply_staged_update(admin_chat_id, user_id):
     meta = PENDING_UPDATES.pop(user_id, None)
-    if not meta or not os.path.exists(STAGING_PATH):
-        return False, "Нет подготовленного файла обновления."
+    if not meta:
+        return False, None, "Нет подготовленного файла обновления."
+    staging_path = meta.get("staging_path") or STAGING_PATH
+    target_path = meta.get("target_path") or SCRIPT_PATH
+    bak_path = target_path + ".bak"
+    if not os.path.exists(staging_path):
+        return False, None, "Staging-файл не найден."
     try:
-        with open(STAGING_PATH, "rb") as f:
+        with open(staging_path, "rb") as f:
             data = f.read()
         if sha256_bytes(data) != meta["sha256"]:
-            os.remove(STAGING_PATH)
-            return False, "SHA-256 staging-файла не совпал, отменено."
-        py_compile.compile(STAGING_PATH, doraise=True)
-        shutil.copy2(SCRIPT_PATH, BAK_PATH)
-        os.replace(STAGING_PATH, SCRIPT_PATH)
-        with open(UPDATE_NOTIFY_FILE, "w", encoding="utf-8") as f:
-            json.dump({"chat_id": int(admin_chat_id), "version": meta["version"], "sha256": meta["sha256"][:16]}, f)
-        return True, meta["version"]
+            os.remove(staging_path)
+            return False, None, "SHA-256 staging-файла не совпал, отменено."
+        py_compile.compile(staging_path, doraise=True)
+        if os.path.exists(target_path):
+            shutil.copy2(target_path, bak_path)
+        os.replace(staging_path, target_path)
+        if meta["restart"] == "bot":
+            with open(UPDATE_NOTIFY_FILE, "w", encoding="utf-8") as f:
+                json.dump({"chat_id": int(admin_chat_id), "version": meta.get("version") or "updated", "sha256": meta["sha256"][:16]}, f)
+        return True, meta, None
     except Exception as e:
-        return False, str(e)
+        return False, None, str(e)
 
 
 def send_startup_notices():
@@ -1320,21 +1419,25 @@ def handle_callback(cb):
     if data == "adm_update_info":
         edit_message(
             chat_id, message_id,
-            f"● <b>ОБНОВЛЕНИЕ БОТА</b>\n\n"
-            f"Текущая версия: <code>v{BOT_VERSION}</code>\n"
+            f"● <b>ОБНОВЛЕНИЕ БОТА И СЕРВЕРА</b>\n\n"
+            f"Версия бота: <code>v{BOT_VERSION}</code>\n"
             f"Лимит файла: <code>{MAX_UPDATE_BYTES // 1024} КБ</code>\n\n"
-            "Просто кинь новый <code>nothinggram_bot.py</code> документом прямо сюда в чат.\n"
-            "Я проверю синтаксис через <code>py_compile</code>, покажу SHA-256 и попрошу подтверждение.",
+            "Просто кинь документом прямо сюда любой из файлов:\n"
+            "• <code>nothinggram_bot.py</code> — сам бот (рестарт + автооткат)\n"
+            "• <code>nothinggram_badge_server.py</code> — API сервер (рестарт + health-check + автооткат)\n"
+            "• <code>runner.py</code> — супервизор (применится после рестарта контейнера)\n\n"
+            "Проверю синтаксис через <code>py_compile</code>, покажу SHA-256 и попрошу подтверждение.",
             reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]),
         )
         answer_callback(cb_id)
         return
 
     if data == "adm_upd_cancel":
-        PENDING_UPDATES.pop(user_id, None)
-        if os.path.exists(STAGING_PATH):
+        meta = PENDING_UPDATES.pop(user_id, None)
+        p = (meta or {}).get("staging_path") or STAGING_PATH
+        if os.path.exists(p):
             try:
-                os.remove(STAGING_PATH)
+                os.remove(p)
             except OSError:
                 pass
         edit_message(chat_id, message_id, "● Обновление отменено.", reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]))
@@ -1342,14 +1445,64 @@ def handle_callback(cb):
         return
 
     if data == "adm_upd_confirm":
-        ok, info = apply_staged_update(chat_id, user_id)
+        ok, meta, err = apply_staged_update(chat_id, user_id)
         if not ok:
-            answer_callback(cb_id, info, show_alert=True)
+            answer_callback(cb_id, err, show_alert=True)
             return
-        edit_message(chat_id, message_id, f"● Применяю обновление <code>v{html.escape(info)}</code> и перезапускаюсь…")
-        answer_callback(cb_id, "Перезапуск…")
-        print(f"[Bot] Applying update -> v{info}, exiting {RESTART_EXIT_CODE}", flush=True)
-        sys.exit(RESTART_EXIT_CODE)
+        fname = meta["filename"]
+        if meta["restart"] == "bot":
+            ver = meta.get("version") or "updated"
+            edit_message(chat_id, message_id, f"● Применяю обновление бота <code>v{html.escape(ver)}</code> и перезапускаюсь…")
+            answer_callback(cb_id, "Перезапуск…")
+            print(f"[Bot] Applying update -> v{ver}, exiting {RESTART_EXIT_CODE}", flush=True)
+            sys.exit(RESTART_EXIT_CODE)
+        if meta["restart"] == "api":
+            edit_message(chat_id, message_id, f"● Заменил <code>{html.escape(fname)}</code>, перезапускаю API и проверяю health…")
+            answer_callback(cb_id, "Перезапуск API…")
+            killed = _restart_api_process()
+            if not killed:
+                edit_message(
+                    chat_id, message_id,
+                    f"● <code>{html.escape(fname)}</code> заменён (SHA-256 <code>{meta['sha256'][:16]}…</code>), "
+                    "но процесс API не найден в <code>/proc</code> — перезапусти контейнер в панели.",
+                    reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]),
+                )
+                return
+            healthy, payload = _check_api_health(timeout_sec=12)
+            if healthy:
+                eq = payload.get("equipped") or {}
+                fmt = "массив (новый)" if any(isinstance(v, list) for v in eq.values()) or not eq else "старый dict"
+                edit_message(
+                    chat_id, message_id,
+                    f"● <b>API ОБНОВЛЁН И РАБОТАЕТ</b>\n\n"
+                    f"• Файл: <code>{html.escape(fname)}</code>\n"
+                    f"• SHA-256: <code>{meta['sha256'][:16]}…</code>\n"
+                    f"• Перезапущено PID: <code>{', '.join(map(str, killed))}</code>\n"
+                    f"• Health: <code>OK (200)</code> · формат: <code>{fmt}</code>",
+                    reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]),
+                )
+            else:
+                bak_path = meta["target_path"] + ".bak"
+                if os.path.exists(bak_path):
+                    shutil.copy2(bak_path, meta["target_path"])
+                    _restart_api_process()
+                edit_message(
+                    chat_id, message_id,
+                    f"● <b>АВТО-ОТКАТ API</b>\nНовая версия <code>{html.escape(fname)}</code> не ответила за 12 сек.\n"
+                    "Восстановлен прежний файл из <code>.bak</code>.",
+                    reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]),
+                )
+            return
+        edit_message(
+            chat_id, message_id,
+            f"● <b>ФАЙЛ ОБНОВЛЁН</b>\n\n"
+            f"• Файл: <code>{html.escape(fname)}</code>\n"
+            f"• SHA-256: <code>{meta['sha256'][:16]}…</code>\n"
+            "• Применится при следующем перезапуске контейнера.",
+            reply_markup=kb([[btn("← Панель", callback_data="adm_home")]]),
+        )
+        answer_callback(cb_id, "Готово!")
+        return
 
     if data == "adm_restart_ask":
         edit_message(
