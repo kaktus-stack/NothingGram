@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Minimal Nothing dot-matrix laptop/terminal icon -->
+    <path
+        android:fillColor="#16161B"
+        android:strokeColor="#D71921"
+        android:strokeWidth="1.6"
+        android:pathData="M5,7h22c1.1,0 2,0.9 2,2v12c0,1.1 -0.9,2 -2,2H5c-1.1,0 -2,-0.9 -2,-2V9c0,-1.1 0.9,-2 2,-2z" />
+    <!-- Laptop base bar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2,24h28v2.2c0,0.9 -0.7,1.6 -1.6,1.6H3.6c-0.9,0 -1.6,-0.7 -1.6,-1.6V24z" />
+    <!-- Pixel red cursor dot + prompt chevron -->
+    <path
+        android:fillColor="#D71921"
+        android:pathData="M8,12h2v2H8zM10,14h2v2h-2zM8,16h2v2H8zM15,16h8v2h-8z" />
+    <!-- Small white corner dot -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22,11h3v2h-3z" />
+</vector>

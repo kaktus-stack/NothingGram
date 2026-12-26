@@ -68,6 +68,12 @@ public final class NothingGiftArt {
         if (NothingGift.TYPE_LARP_AWARD.equals(giftType)) {
             return R.drawable.ng_gift_larp_award;
         }
+        if (NothingGift.TYPE_SANTA_DEATH_GIRL.equals(giftType)) {
+            return R.drawable.ng_gift_santa_death_girl;
+        }
+        if (NothingGift.TYPE_SANTA_KAKTUS.equals(giftType)) {
+            return R.drawable.ng_gift_santa_kaktus;
+        }
         return R.drawable.img_death_palette_girl;
     }
 }

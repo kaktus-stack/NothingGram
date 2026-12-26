@@ -1023,6 +1023,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        org.telegram.nothing.visuals.NothingEdgeMotionController.resetChild(this);
         isSliding = false;
         drawRevealBackground = false;
         currentRevealProgress = 0.0f;
@@ -1059,6 +1060,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        org.telegram.nothing.visuals.NothingEdgeMotionController.resetChild(this);
         avatarImage.onAttachedToWindow();
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i].onAttachedToWindow();

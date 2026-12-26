@@ -41,6 +41,8 @@ import org.telegram.nothing.convenience.NothingConvenienceConfig;
 import org.telegram.nothing.device.NothingDeviceManager;
 import org.telegram.nothing.gifts.NothingGiftManager;
 import org.telegram.nothing.gifts.NothingGiftsActivity;
+import org.telegram.nothing.newyear.NothingNewYearConfig;
+import org.telegram.nothing.newyear.NothingNewYearGameActivity;
 import org.telegram.nothing.player.NothingMusicTabFragment;
 import org.telegram.nothing.plugins.NothingPluginManager;
 import org.telegram.nothing.plugins.ui.NothingPluginBuilderActivity;
@@ -99,6 +101,11 @@ public class NothingPortalSettingsActivity extends BaseFragment {
     private static final int MENU_SEARCH = 1;
     private static final int MENU_CLOUD = 2;
     private static final String GITHUB_URL = "https://github.com/kaktus-stack/NothingGram";
+    private View nyCardView;
+
+    public static NothingPortalSettingsActivity createOpenNyCode() {
+        return new NothingPortalSettingsActivity();
+    }
 
     private static final class BentoSlot {
         final View view;
@@ -241,6 +248,13 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         content.addView(searchBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 11));
         bentoSlots.add(new BentoSlot(searchBar, searchBar, 1, -dp(32), order++));
 
+        // New Year 2026->2027 Laptop Code Card (active through Jan 7, 2027 inclusive)
+        if (NothingNewYearConfig.isEventActive()) {
+            nyCardView = buildNewYearLaptopCard(context);
+            content.addView(nyCardView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 11));
+            bentoSlots.add(new BentoSlot(nyCardView, nyCardView, -1, -dp(18), order++));
+        }
+
         searchResultsLayout = new LinearLayout(context);
         searchResultsLayout.setOrientation(LinearLayout.VERTICAL);
         searchResultsLayout.setVisibility(View.GONE);
@@ -358,6 +372,57 @@ public class NothingPortalSettingsActivity extends BaseFragment {
         prepareEntranceHidden();
         scrollView.post(this::startEntranceAnimation);
         return fragmentView;
+    }
+
+    private View buildNewYearLaptopCard(Context context) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(15), dp(14), dp(15), dp(14));
+        card.setBackground(createSurfaceDrawable(22, NothingSecurityConfig.getPortalCardColor(), 0x88D71921));
+        accentCards.add(card);
+
+        LinearLayout head = new LinearLayout(context);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView icon = new ImageView(context);
+        icon.setImageResource(R.drawable.ng_ny_laptop_icon);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        head.addView(icon, LayoutHelper.createLinear(36, 36, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(context);
+        title.setText("Новый год у Кактуса · 31.12");
+        title.setTypeface(NothingTheme.getNdotFont());
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.5f);
+        title.setTextColor(NothingTheme.textPrimary());
+        textCol.addView(title);
+
+        TextView sub = new TextView(context);
+        sub.setText("Новогодний квест и подарок · до 7 января");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
+        sub.setTextColor(NothingTheme.COLOR_NOTHING_RED);
+        textCol.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+        head.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        card.addView(head, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 11));
+
+        TextView actionBtn = new TextView(context);
+        actionBtn.setText("Прийти к Кактусу на Новый год →");
+        actionBtn.setTypeface(NothingTheme.getNdotFont());
+        actionBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.8f);
+        actionBtn.setTextColor(android.graphics.Color.WHITE);
+        actionBtn.setGravity(Gravity.CENTER);
+        actionBtn.setPadding(dp(14), 0, dp(14), 0);
+        actionBtn.setBackground(createSurfaceDrawable(15, NothingTheme.COLOR_NOTHING_RED, NothingTheme.COLOR_NOTHING_RED));
+        actionBtn.setOnClickListener(v -> {
+            if (getParentActivity() != null) {
+                getParentActivity().startActivity(new android.content.Intent(getParentActivity(), NothingNewYearGameActivity.class));
+            }
+        });
+        card.setOnClickListener(v -> actionBtn.performClick());
+        card.addView(actionBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
+        return card;
     }
 
     private View buildAssistantWideCard(Context context) {

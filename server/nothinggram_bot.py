@@ -25,6 +25,7 @@ import os
 import py_compile
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import sqlite3
@@ -34,7 +35,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-BOT_VERSION = "1.3.0"
+BOT_VERSION = "1.5.0"
 RESTART_EXIT_CODE = 42
 API_PORT = int(os.environ.get("NG_PORT", "3000"))
 
@@ -66,12 +67,15 @@ DB_PATH = os.environ.get("NG_DB_PATH", os.path.join(BASE_DIR, "nothinggram_badge
 
 MAX_UPDATE_BYTES = 512 * 1024
 MIN_UPDATE_BYTES = 512
+MAX_NGF_BYTES = 256 * 1024
+MAX_NGF_OPS = 500
 POLL_TIMEOUT_SEC = 30
 START_TIME = time.time()
 
-# In-memory admin wizard & staged update confirmation state
+# In-memory admin wizard & staged update / NGF script confirmation state
 ADMIN_STATES = {}      # admin_id -> {"step": str, "data": dict}
 PENDING_UPDATES = {}   # admin_id -> {"sha256": str, "size": int, "filename": str}
+PENDING_NGF = {}       # admin_id -> parsed NGF batch dict
 
 BOT_USERNAME = ""
 RNG = secrets.SystemRandom()
@@ -290,6 +294,14 @@ def init_db():
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS ngf_applied_batches (
+                once_key TEXT PRIMARY KEY,
+                filename TEXT DEFAULT '',
+                ops_count INTEGER NOT NULL DEFAULT 0,
+                applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.execute("""
             INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
             VALUES ('death_girl', 'Девочка смерть', 'Коллекционный подарок первого выпуска по мотивам «Палитры Смерти».', 0)
         """)
@@ -300,6 +312,14 @@ def init_db():
         conn.execute("""
             INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
             VALUES ('larp_award', 'Ларп Авард', 'Эксклюзивный коллекционный подарок для олдов NothingGram.', 0)
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('santa_death_girl', 'Девочка смерть (Новый год)', 'Лимитированный пиксель-арт подарок из новогоднего квеста 2026.', 0)
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('santa_kaktus', 'Кактус (Новый год)', 'Лимитированный пиксель-арт подарок из новогоднего квеста 2026.', 0)
         """)
         conn.commit()
 
@@ -332,6 +352,150 @@ def grant_gift_db(user_id, gift_type, glow, bg, pattern, from_name="NothingGram"
 def list_recent_gifts(limit=12):
     with get_conn() as conn:
         return conn.execute("SELECT * FROM user_gifts ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+
+
+def list_user_gifts_db(user_id):
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT * FROM user_gifts WHERE user_id = ? ORDER BY equipped DESC, id DESC",
+            (int(user_id),),
+        ).fetchall()
+
+
+def get_gift_by_id_db(gift_id):
+    with get_conn() as conn:
+        return conn.execute("SELECT * FROM user_gifts WHERE id = ?", (int(gift_id),)).fetchone()
+
+
+def list_catalog_db():
+    with get_conn() as conn:
+        return conn.execute("SELECT gift_type, title, description, next_issue FROM gift_catalog ORDER BY gift_type").fetchall()
+
+
+def delete_gift_db(gift_id):
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM user_gifts WHERE id = ?", (int(gift_id),)).fetchone()
+        if not row:
+            return None
+        conn.execute("DELETE FROM user_gifts WHERE id = ?", (int(gift_id),))
+        conn.commit()
+        return row
+
+
+ALLOWED_GLOW = ("nothing_red", "black", "silver", "gold")
+ALLOWED_BG = ("obsidian", "crimson", "midnight", "slate", "emerald", "amber", "plum", "snow", "transparent")
+ALLOWED_PAT = ("lightning", "stars", "dots", "diamonds", "hearts", "snow", "none", "echo")
+
+
+def update_gift_attrs_db(gift_id, glow=None, bg=None, pattern=None, from_name=None, equipped=None):
+    """Updates gift customization fields only. Strictly NEVER modifies gift_type or issue_number."""
+    with get_conn() as conn:
+        existing = conn.execute("SELECT * FROM user_gifts WHERE id = ?", (int(gift_id),)).fetchone()
+        if not existing:
+            return None, "Подарок не найден."
+        sets, params = [], []
+        if glow is not None:
+            if glow not in ALLOWED_GLOW:
+                return None, f"Неизвестное свечение: {glow}"
+            sets.append("glow = ?"); params.append(glow)
+        if bg is not None:
+            if bg not in ALLOWED_BG:
+                return None, f"Неизвестный фон: {bg}"
+            sets.append("bg = ?"); params.append(bg)
+        if pattern is not None:
+            if pattern not in ALLOWED_PAT:
+                return None, f"Неизвестный узор: {pattern}"
+            sets.append("pattern = ?"); params.append(pattern)
+        if from_name is not None:
+            sets.append("from_name = ?"); params.append(str(from_name).strip()[:64])
+        if equipped is not None:
+            eq_int = 1 if equipped else 0
+            owner_uid = int(existing["user_id"])
+            if eq_int == 1 and owner_uid != 6322581754:
+                eq_rows = conn.execute(
+                    "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 AND id != ? ORDER BY id ASC",
+                    (owner_uid, int(gift_id)),
+                ).fetchall()
+                while len(eq_rows) >= 2:
+                    oldest_id = int(eq_rows.pop(0)["id"])
+                    conn.execute("UPDATE user_gifts SET equipped = 0 WHERE id = ?", (oldest_id,))
+            sets.append("equipped = ?"); params.append(eq_int)
+        if not sets:
+            return existing, None
+        params.append(int(gift_id))
+        conn.execute(f"UPDATE user_gifts SET {', '.join(sets)} WHERE id = ?", params)
+        conn.commit()
+        updated = conn.execute("SELECT * FROM user_gifts WHERE id = ?", (int(gift_id),)).fetchone()
+        return updated, None
+
+
+def render_user_gifts_menu(target_uid):
+    items = list_user_gifts_db(target_uid)
+    lines = [f"● <b>ПОДАРКИ ПОЛЬЗОВАТЕЛЯ</b> <code>{int(target_uid)}</code>\n"]
+    rows = []
+    if items:
+        lines.append("Нажми на подарок, чтобы настроить свечение/фон/узор/подпись или удалить:")
+        for r in items[:20]:
+            eq_mark = "★ " if r["equipped"] else ""
+            serial = f"#{int(r['issue_number']):06d}"
+            lines.append(
+                f"• {eq_mark}<code>{serial}</code> {html.escape(r['title'])} "
+                f"({html.escape(r['glow'])}/{html.escape(r['bg'])}/{html.escape(r['pattern'])})"
+            )
+            rows.append([btn(f"{eq_mark}{serial} · {r['title'][:22]}", callback_data=f"adm_gift_view:{int(r['id'])}")])
+    else:
+        lines.append("<i>На этом аккаунте пока нет подарков.</i>")
+    rows.append([btn("← К подаркам", callback_data="adm_gifts"), btn("Панель", callback_data="adm_home")])
+    return "\n".join(lines), kb(rows)
+
+
+def render_gift_detail(gift_id):
+    r = get_gift_by_id_db(gift_id)
+    if not r:
+        return "● Подарок не найден или уже удалён.", kb([[btn("← К подаркам", callback_data="adm_gifts")]])
+    serial = f"#{int(r['issue_number']):06d}"
+    text = (
+        f"● <b>ПОДАРОК</b> <code>{serial}</code> (ID <code>{int(r['id'])}</code>)\n\n"
+        f"• Владелец: <code>{int(r['user_id'])}</code>\n"
+        f"• Подарок: <b>{html.escape(r['title'])}</b> <code>({html.escape(r['gift_type'])})</code> <i>(фиксирован)</i>\n"
+        f"• Номер выпуска: <code>{serial}</code> <i>(фиксирован)</i>\n"
+        f"• Свечение: <code>{html.escape(r['glow'])}</code>\n"
+        f"• Фон: <code>{html.escape(r['bg'])}</code>\n"
+        f"• Узор: <code>{html.escape(r['pattern'])}</code>\n"
+        f"• От кого: <code>{html.escape(r['from_name'] or 'NothingGram')}</code>\n"
+        f"• На орбите: <code>{'да' if r['equipped'] else 'нет'}</code>"
+    )
+    markup = kb([
+        [btn("● Настроить подарок", callback_data=f"adm_gift_edit:{int(r['id'])}")],
+        [btn("● Удалить подарок", callback_data=f"adm_gift_del_ask:{int(r['id'])}")],
+        [btn("← К подаркам юзера", callback_data=f"adm_gift_user:{int(r['user_id'])}"), btn("К подаркам", callback_data="adm_gifts")],
+    ])
+    return text, markup
+
+
+def render_gift_edit_menu(gift_id):
+    r = get_gift_by_id_db(gift_id)
+    if not r:
+        return "● Подарок не найден или уже удалён.", kb([[btn("← К подаркам", callback_data="adm_gifts")]])
+    serial = f"#{int(r['issue_number']):06d}"
+    eq_txt = "Снять с орбиты" if r["equipped"] else "Надеть на орбиту"
+    text = (
+        f"● <b>НАСТРОЙКА ПОДАРКА</b>\n"
+        f"<b>{html.escape(r['title'])}</b> <code>{serial}</code>\n\n"
+        f"• Свечение: <code>{html.escape(r['glow'])}</code>\n"
+        f"• Фон: <code>{html.escape(r['bg'])}</code>\n"
+        f"• Узор: <code>{html.escape(r['pattern'])}</code>\n"
+        f"• От кого: <code>{html.escape(r['from_name'] or 'NothingGram')}</code>\n"
+        f"• На орбите: <code>{'да' if r['equipped'] else 'нет'}</code>\n\n"
+        "<i>Тип подарка и номер выпуска изменить нельзя.</i>"
+    )
+    markup = kb([
+        [btn("Свечение", callback_data=f"adm_ge_glow:{int(r['id'])}"), btn("Фон", callback_data=f"adm_ge_bg:{int(r['id'])}")],
+        [btn("Узор", callback_data=f"adm_ge_pat:{int(r['id'])}"), btn("От кого", callback_data=f"adm_ge_from:{int(r['id'])}")],
+        [btn(eq_txt, callback_data=f"adm_ge_eq:{int(r['id'])}")],
+        [btn("← К подарку", callback_data=f"adm_gift_view:{int(r['id'])}")],
+    ])
+    return text, markup
 
 
 def set_supporter_badge_db(user_id, badge_type, caption=""):
@@ -792,15 +956,508 @@ def _check_api_health(timeout_sec=12):
     return False, None
 
 
+# ---------------------------------------------------------------------------
+# NGF (Nothing Gift Script v1) parser & atomic batch executor
+# ---------------------------------------------------------------------------
+
+ALLOWED_BADGES = ("plugin", "artist", "app", "none", "clear", "remove")
+NGF_EXAMPLE_TEXT = """# Nothing Gift Script v1
+NGF 1
+NOTIFY on
+MODE dryrun
+ONCE_KEY example_batch_001
+
+# Пресет для повторного использования
+PRESET old_gold glow=gold bg=transparent pattern=echo from="NothingGram Olds"
+
+# Массовая выдача (можно random для glow/bg/pattern)
+GRANT larp_award TO 111111111,222222222 USE old_gold
+GRANT yes_meme TO 333333333 glow=random bg=random pattern=random equip=yes
+
+# Настроить существующий подарок по ID (тип и номер # менять нельзя!)
+# EDIT 42 glow=silver bg=snow pattern=none from="От Кактуса" equip=yes
+
+# Удалить подарок по ID или все подарки типа у юзера
+# DELETE 17
+# DELETE_ALL death_girl FROM 444444444
+
+# Массовые бейджи саппортеров (plugin / artist / app / none)
+# BADGE plugin TO 111111111,222222222 caption="Dev"
+# BADGE none TO 333333333
+"""
+
+
+def _ngf_roll(kind):
+    if kind == "glow":
+        return RNG.choices(["nothing_red", "silver", "gold", "black"], weights=[45, 25, 12, 18], k=1)[0]
+    if kind == "bg":
+        return RNG.choices(
+            ["obsidian", "crimson", "midnight", "slate", "emerald", "amber", "plum", "snow", "transparent"],
+            weights=[20, 14, 14, 12, 10, 10, 9, 8, 3], k=1
+        )[0]
+    return RNG.choices(
+        ["stars", "dots", "diamonds", "lightning", "hearts", "snow", "none", "echo"],
+        weights=[22, 20, 15, 14, 12, 12, 4, 1], k=1
+    )[0]
+
+
+def _ngf_parse_bool(val):
+    v = str(val).strip().lower()
+    if v in ("1", "true", "yes", "on", "да"):
+        return True
+    if v in ("0", "false", "no", "off", "нет"):
+        return False
+    return None
+
+
+def _ngf_parse_uids(raw):
+    out = []
+    for part in str(raw).split(","):
+        p = part.strip()
+        if not p:
+            continue
+        if not p.isdigit() or int(p) <= 0:
+            raise ValueError(f"некорректный user_id: {p}")
+        uid = int(p)
+        if uid not in out:
+            out.append(uid)
+    if not out:
+        raise ValueError("пустой список user_id")
+    return out
+
+
+def _ngf_parse_kv(tokens, preset_map=None, allow_random=True, allow_from=True, allow_equip=True, allow_caption=False):
+    attrs = {}
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok.upper() == "USE":
+            if i + 1 >= len(tokens):
+                raise ValueError("после USE нужно имя пресета")
+            pname = tokens[i + 1]
+            if not preset_map or pname not in preset_map:
+                raise ValueError(f"неизвестный пресет: {pname}")
+            for k, v in preset_map[pname].items():
+                attrs[k] = v
+            i += 2
+            continue
+        if "=" not in tok:
+            raise ValueError(f"ожидался параметр key=value, получено: {tok}")
+        k, v = tok.split("=", 1)
+        k = k.strip().lower()
+        v = v.strip()
+        if k in ("gift_type", "type", "issue", "issue_number", "number"):
+            raise ValueError(f"параметр {k} менять запрещено (тип и номер фиксированы)")
+        elif k == "glow":
+            vl = v.lower()
+            if vl in ("random", "rnd") and allow_random:
+                attrs["glow"] = "random"
+            elif vl in ALLOWED_GLOW:
+                attrs["glow"] = vl
+            else:
+                raise ValueError(f"неизвестный glow: {v}")
+        elif k == "bg":
+            vl = v.lower()
+            if vl in ("random", "rnd") and allow_random:
+                attrs["bg"] = "random"
+            elif vl in ALLOWED_BG:
+                attrs["bg"] = vl
+            else:
+                raise ValueError(f"неизвестный bg: {v}")
+        elif k in ("pattern", "pat"):
+            vl = v.lower()
+            if vl in ("random", "rnd") and allow_random:
+                attrs["pattern"] = "random"
+            elif vl in ALLOWED_PAT:
+                attrs["pattern"] = vl
+            else:
+                raise ValueError(f"неизвестный pattern: {v}")
+        elif k in ("from", "from_name") and allow_from:
+            attrs["from_name"] = v[:64]
+        elif k in ("equip", "equipped") and allow_equip:
+            b = _ngf_parse_bool(v)
+            if b is None:
+                raise ValueError(f"некорректный equip: {v} (yes/no)")
+            attrs["equipped"] = b
+        elif k == "caption" and allow_caption:
+            attrs["caption"] = v[:80]
+        else:
+            raise ValueError(f"неизвестный параметр: {k}")
+        i += 1
+    return attrs
+
+
+def parse_ngf_script(src):
+    """Parses and validates a .ngf script against the current SQLite catalog & gifts."""
+    errors = []
+    ops = []
+    presets = {}
+    notify = True
+    mode = "apply"
+    once_key = ""
+    counts = {"GRANT": 0, "EDIT": 0, "DELETE": 0, "DELETE_ALL": 0, "BADGE": 0}
+
+    with get_conn() as conn:
+        catalog = {r["gift_type"]: (r["title"], r["description"] or "") for r in conn.execute("SELECT gift_type, title, description FROM gift_catalog").fetchall()}
+        existing_gift_ids = {int(r["id"]) for r in conn.execute("SELECT id FROM user_gifts").fetchall()}
+        already_applied_keys = {r["once_key"] for r in conn.execute("SELECT once_key FROM ngf_applied_batches").fetchall()}
+
+    for lineno, raw_line in enumerate(src.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            tokens = shlex.split(line, comments=True, posix=True)
+        except ValueError as e:
+            errors.append(f"Стр. {lineno}: ошибка кавычек ({e})")
+            continue
+        if not tokens:
+            continue
+        cmd = tokens[0].upper()
+        try:
+            if cmd == "NGF":
+                if len(tokens) < 2 or tokens[1] != "1":
+                    raise ValueError("поддерживается только заголовок `NGF 1`")
+            elif cmd == "NOTIFY":
+                if len(tokens) != 2:
+                    raise ValueError("формат: NOTIFY on|off")
+                b = _ngf_parse_bool(tokens[1])
+                if b is None:
+                    raise ValueError("ожидалось on/off")
+                notify = b
+            elif cmd == "MODE":
+                if len(tokens) != 2 or tokens[1].lower() not in ("apply", "dryrun"):
+                    raise ValueError("формат: MODE apply|dryrun")
+                mode = tokens[1].lower()
+            elif cmd == "ONCE_KEY":
+                if len(tokens) != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", tokens[1]):
+                    raise ValueError("ключ ONCE_KEY: 1–64 лат. букв/цифр/._-")
+                once_key = tokens[1]
+            elif cmd == "PRESET":
+                if len(tokens) < 3:
+                    raise ValueError("формат: PRESET <name> glow=... bg=... pattern=...")
+                pname = tokens[1]
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", pname):
+                    raise ValueError(f"некорректное имя пресета: {pname}")
+                presets[pname] = _ngf_parse_kv(tokens[2:], preset_map=presets)
+            elif cmd == "GRANT":
+                if len(tokens) < 4 or tokens[2].upper() != "TO":
+                    raise ValueError("формат: GRANT <gift_type> TO <uid1,uid2> [USE <preset>] [glow=...] ...")
+                gtype = tokens[1]
+                if gtype not in catalog:
+                    raise ValueError(f"неизвестный тип подарка: {gtype} (есть: {', '.join(sorted(catalog))})")
+                uids = _ngf_parse_uids(tokens[3])
+                attrs = _ngf_parse_kv(tokens[4:], preset_map=presets)
+                for uid in uids:
+                    ops.append({
+                        "op": "GRANT", "line": lineno, "user_id": uid, "gift_type": gtype,
+                        "glow": attrs.get("glow", "nothing_red"),
+                        "bg": attrs.get("bg", "obsidian"),
+                        "pattern": attrs.get("pattern", "stars"),
+                        "from_name": attrs.get("from_name", "NothingGram"),
+                        "equipped": bool(attrs.get("equipped", True)),
+                    })
+                    counts["GRANT"] += 1
+            elif cmd == "EDIT":
+                if len(tokens) < 3 or not tokens[1].isdigit():
+                    raise ValueError("формат: EDIT <gift_id> [glow=...] [bg=...] [pattern=...] [from=...] [equip=...]")
+                gid = int(tokens[1])
+                if gid not in existing_gift_ids:
+                    raise ValueError(f"подарок ID {gid} не найден в базе")
+                attrs = _ngf_parse_kv(tokens[2:], preset_map=presets, allow_random=False)
+                if not attrs:
+                    raise ValueError("нет ни одного параметра для EDIT")
+                ops.append({"op": "EDIT", "line": lineno, "gift_id": gid, "attrs": attrs})
+                counts["EDIT"] += 1
+            elif cmd == "DELETE":
+                if len(tokens) != 2 or not tokens[1].isdigit():
+                    raise ValueError("формат: DELETE <gift_id>")
+                gid = int(tokens[1])
+                if gid not in existing_gift_ids:
+                    raise ValueError(f"подарок ID {gid} не найден в базе")
+                ops.append({"op": "DELETE", "line": lineno, "gift_id": gid})
+                counts["DELETE"] += 1
+            elif cmd == "DELETE_ALL":
+                if len(tokens) != 4 or tokens[2].upper() != "FROM":
+                    raise ValueError("формат: DELETE_ALL <gift_type> FROM <uid1,uid2>")
+                gtype = tokens[1]
+                if gtype not in catalog:
+                    raise ValueError(f"неизвестный тип подарка: {gtype}")
+                for uid in _ngf_parse_uids(tokens[3]):
+                    ops.append({"op": "DELETE_ALL", "line": lineno, "user_id": uid, "gift_type": gtype})
+                    counts["DELETE_ALL"] += 1
+            elif cmd == "BADGE":
+                if len(tokens) < 4 or tokens[2].upper() != "TO":
+                    raise ValueError("формат: BADGE <plugin|artist|app|none> TO <uid1,uid2> [caption=\"...\"]")
+                btype = tokens[1].lower()
+                if btype not in ALLOWED_BADGES:
+                    raise ValueError(f"неизвестный бейдж: {btype}")
+                uids = _ngf_parse_uids(tokens[3])
+                attrs = _ngf_parse_kv(tokens[4:], preset_map=None, allow_random=False, allow_from=False, allow_equip=False, allow_caption=True)
+                for uid in uids:
+                    ops.append({"op": "BADGE", "line": lineno, "user_id": uid, "badge_type": btype, "caption": attrs.get("caption", "")})
+                    counts["BADGE"] += 1
+            else:
+                raise ValueError(f"неизвестная команда: {cmd}")
+        except ValueError as e:
+            errors.append(f"Стр. {lineno}: {e}")
+
+        if len(ops) > MAX_NGF_OPS:
+            errors.append(f"Превышен лимит команд ({MAX_NGF_OPS} максимум).")
+            break
+
+    if once_key and once_key in already_applied_keys:
+        errors.insert(0, f"Ключ ONCE_KEY <code>{html.escape(once_key)}</code> уже применялся ранее (защита от повторной выдачи).")
+    if not errors and not ops:
+        errors.append("В файле нет ни одной выполняемой команды.")
+
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "ops": ops,
+        "counts": counts,
+        "notify": notify,
+        "mode": mode,
+        "once_key": once_key,
+    }
+
+
+def execute_ngf_batch(batch, filename=""):
+    """Executes all parsed NGF operations atomically in a single SQLite transaction."""
+    now_sec = int(time.time())
+    issued_log = []
+    notifications = []
+    done = {"GRANT": 0, "EDIT": 0, "DELETE": 0, "DELETE_ALL": 0, "BADGE": 0}
+    deleted_total = 0
+
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if batch.get("once_key"):
+            exists = conn.execute("SELECT 1 FROM ngf_applied_batches WHERE once_key = ?", (batch["once_key"],)).fetchone()
+            if exists:
+                conn.rollback()
+                return False, f"ONCE_KEY '{batch['once_key']}' уже применён.", None
+        for item in batch["ops"]:
+            op = item["op"]
+            if op == "GRANT":
+                uid = int(item["user_id"])
+                gtype = item["gift_type"]
+                glow = _ngf_roll("glow") if item["glow"] == "random" else item["glow"]
+                bg = _ngf_roll("bg") if item["bg"] == "random" else item["bg"]
+                pat = _ngf_roll("pattern") if item["pattern"] == "random" else item["pattern"]
+                cat = conn.execute("SELECT title, description, next_issue FROM gift_catalog WHERE gift_type = ?", (gtype,)).fetchone()
+                title, desc, issue_num = (cat["title"], cat["description"] or "", int(cat["next_issue"])) if cat else (gtype, "", 0)
+                if cat:
+                    conn.execute("UPDATE gift_catalog SET next_issue = ? WHERE gift_type = ?", (issue_num + 1, gtype))
+                if item["equipped"] and uid != 6322581754:
+                    eq_rows = conn.execute(
+                        "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 ORDER BY id ASC",
+                        (uid,),
+                    ).fetchall()
+                    while len(eq_rows) >= 2:
+                        oldest_id = int(eq_rows.pop(0)["id"])
+                        conn.execute("UPDATE user_gifts SET equipped = 0 WHERE id = ?", (oldest_id,))
+                cur = conn.execute("""
+                    INSERT INTO user_gifts (user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (uid, gtype, title, desc, issue_num, glow, bg, pat, item["from_name"], now_sec, 1 if item["equipped"] else 0))
+                done["GRANT"] += 1
+                serial = f"#{issue_num:06d}"
+                issued_log.append(f"• GRANT {title} {serial} → {uid} ({glow}/{bg}/{pat})")
+                notifications.append((uid, (
+                    f"● <b>ТЕБЕ ПРИШЁЛ ПОДАРОК NOTHINGGRAM</b>\n\n"
+                    f"<b>{html.escape(title)}</b>  <code>{serial}</code>\n"
+                    f"• Свечение: <code>{html.escape(glow)}</code>\n"
+                    f"• Фон: <code>{html.escape(bg)}</code>\n"
+                    f"• Узор: <code>{html.escape(pat)}</code>\n"
+                    f"• От: <code>{html.escape(item['from_name'])}</code>\n\n"
+                    "Открой NothingGram — он уже ждёт в профиле!"
+                )))
+            elif op == "EDIT":
+                gid = int(item["gift_id"])
+                existing = conn.execute("SELECT user_id, title, issue_number FROM user_gifts WHERE id = ?", (gid,)).fetchone()
+                if not existing:
+                    raise RuntimeError(f"Стр. {item['line']}: подарок ID {gid} исчез")
+                attrs = item["attrs"]
+                sets, params = [], []
+                for col in ("glow", "bg", "pattern", "from_name"):
+                    if col in attrs:
+                        sets.append(f"{col} = ?"); params.append(attrs[col])
+                if "equipped" in attrs:
+                    eq_int = 1 if attrs["equipped"] else 0
+                    owner_uid = int(existing["user_id"])
+                    if eq_int == 1 and owner_uid != 6322581754:
+                        eq_rows = conn.execute(
+                            "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 AND id != ? ORDER BY id ASC",
+                            (owner_uid, gid),
+                        ).fetchall()
+                        while len(eq_rows) >= 2:
+                            oldest_id = int(eq_rows.pop(0)["id"])
+                            conn.execute("UPDATE user_gifts SET equipped = 0 WHERE id = ?", (oldest_id,))
+                    sets.append("equipped = ?"); params.append(eq_int)
+                if sets:
+                    params.append(gid)
+                    conn.execute(f"UPDATE user_gifts SET {', '.join(sets)} WHERE id = ?", params)
+                done["EDIT"] += 1
+                issued_log.append(f"• EDIT ID {gid} (#{int(existing['issue_number']):06d} {existing['title']})")
+            elif op == "DELETE":
+                gid = int(item["gift_id"])
+                cur = conn.execute("DELETE FROM user_gifts WHERE id = ?", (gid,))
+                deleted_total += max(0, cur.rowcount)
+                done["DELETE"] += 1
+                issued_log.append(f"• DELETE ID {gid}")
+            elif op == "DELETE_ALL":
+                cur = conn.execute("DELETE FROM user_gifts WHERE user_id = ? AND gift_type = ?", (int(item["user_id"]), item["gift_type"]))
+                deleted_total += max(0, cur.rowcount)
+                done["DELETE_ALL"] += 1
+                issued_log.append(f"• DELETE_ALL {item['gift_type']} FROM {item['user_id']} (-{max(0, cur.rowcount)})")
+            elif op == "BADGE":
+                uid = int(item["user_id"])
+                btype = item["badge_type"]
+                if btype in ("none", "clear", "remove"):
+                    conn.execute("DELETE FROM user_status_badges WHERE user_id = ?", (uid,))
+                    issued_log.append(f"• BADGE remove → {uid}")
+                else:
+                    cap = item.get("caption") or None
+                    conn.execute("""
+                        INSERT INTO user_status_badges (user_id, badge_type, caption, updated_at)
+                        VALUES (?, ?, ?, datetime('now'))
+                        ON CONFLICT(user_id) DO UPDATE SET
+                            badge_type = excluded.badge_type,
+                            caption = excluded.caption,
+                            updated_at = datetime('now')
+                    """, (uid, btype, cap))
+                    issued_log.append(f"• BADGE {btype} → {uid}")
+                    notifications.append((uid, (
+                        f"● <b>ТЕБЕ ВЫДАН БЕЙДЖ САППОРТЕРА</b>\n\n"
+                        f"Бейдж: <code>{html.escape(btype)}</code>"
+                        + (f"\nПодпись: <code>{html.escape(cap)}</code>" if cap else "")
+                    )))
+                done["BADGE"] += 1
+
+        if batch.get("once_key"):
+            conn.execute(
+                "INSERT INTO ngf_applied_batches (once_key, filename, ops_count) VALUES (?, ?, ?)",
+                (batch["once_key"], filename[:120], len(batch["ops"])),
+            )
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return False, str(e), None
+    finally:
+        conn.close()
+
+    notified = 0
+    if batch.get("notify"):
+        for uid, msg_html in notifications:
+            res = send_message(uid, msg_html)
+            if res.get("ok"):
+                notified += 1
+            time.sleep(0.06)
+
+    return True, None, {
+        "done": done,
+        "deleted_total": deleted_total,
+        "issued_log": issued_log,
+        "notified": notified,
+        "notify_total": len(notifications) if batch.get("notify") else 0,
+    }
+
+
+def send_ngf_example_document(chat_id):
+    """Uploads a ready-to-edit example.ngf document using multipart/form-data (stdlib only)."""
+    boundary = "----NGFBoundary" + secrets.token_hex(8)
+    content = NGF_EXAMPLE_TEXT.encode("utf-8")
+    parts = [
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{int(chat_id)}\r\n".encode("utf-8"),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\nПример .ngf (по умолчанию MODE dryrun — безопасно). Отредактируй, поставь MODE apply и кинь обратно в бота.\r\n".encode("utf-8"),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"example.ngf\"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n".encode("utf-8") + content + b"\r\n",
+        f"--{boundary}--\r\n".encode("utf-8"),
+    ]
+    body = b"".join(parts)
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendDocument"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        return {"ok": False, "description": str(e)}
+
+
+def handle_ngf_document(chat_id, user_id, doc, raw_name):
+    file_size = int(doc.get("file_size") or 0)
+    if file_size > MAX_NGF_BYTES:
+        send_message(chat_id, f"● NGF-файл слишком большой (<code>{file_size}</code> байт, макс. <code>{MAX_NGF_BYTES}</code>).")
+        return
+    data, err = tg_download_file(doc["file_id"], max_bytes=MAX_NGF_BYTES)
+    if err:
+        send_message(chat_id, f"● Не удалось скачать NGF:\n<code>{html.escape(err)}</code>")
+        return
+    try:
+        src = data.decode("utf-8")
+    except UnicodeDecodeError:
+        send_message(chat_id, "● NGF-файл должен быть в кодировке UTF-8.")
+        return
+
+    parsed = parse_ngf_script(src)
+    if not parsed["ok"]:
+        err_lines = "\n".join(f"• {e}" for e in parsed["errors"][:15])
+        more = f"\n<i>…и ещё {len(parsed['errors']) - 15} ошибок.</i>" if len(parsed["errors"]) > 15 else ""
+        send_message(
+            chat_id,
+            f"● <b>ОШИБКИ В NGF</b> (<code>{html.escape(raw_name)}</code>)\nБаза не тронута:\n\n{err_lines}{more}",
+            reply_markup=kb([[btn("Справка NGF", callback_data="adm_ngf_help"), btn("Панель", callback_data="adm_home")]]),
+        )
+        return
+
+    c = parsed["counts"]
+    summary = (
+        f"• GRANT: <code>{c['GRANT']}</code>  ·  EDIT: <code>{c['EDIT']}</code>\n"
+        f"• DELETE: <code>{c['DELETE']}</code>  ·  DELETE_ALL: <code>{c['DELETE_ALL']}</code>\n"
+        f"• BADGE: <code>{c['BADGE']}</code>\n"
+        f"• Всего операций: <code>{len(parsed['ops'])}</code>\n"
+        f"• Уведомления (NOTIFY): <code>{'ON' if parsed['notify'] else 'OFF'}</code>\n"
+        f"• Ключ защиты (ONCE_KEY): <code>{html.escape(parsed['once_key'] or 'нет')}</code>\n"
+        f"• Режим: <code>{parsed['mode'].upper()}</code>"
+    )
+    if parsed["mode"] == "dryrun":
+        send_message(
+            chat_id,
+            f"● <b>NGF DRY-RUN OK</b> (<code>{html.escape(raw_name)}</code>)\n\n{summary}\n\n"
+            "<i>Это проверка — база не изменена. Для запуска смени <code>MODE dryrun</code> на <code>MODE apply</code>.</i>",
+            reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts")]]),
+        )
+        return
+
+    PENDING_NGF[user_id] = {
+        "filename": raw_name,
+        "sha256": sha256_bytes(data),
+        **parsed,
+    }
+    send_message(
+        chat_id,
+        f"● <b>NGF СКРИПТ ГОТОВ К ЗАПУСКУ</b>\nФайл: <code>{html.escape(raw_name)}</code>\n\n{summary}\n\n"
+        "Все строки прошли проверку. Выполнить одной транзакцией?",
+        reply_markup=kb([
+            [btn(f"● ВЫПОЛНИТЬ ({len(parsed['ops'])})", callback_data="adm_ngf_run")],
+            [btn("Отмена", callback_data="adm_ngf_cancel")],
+        ]),
+    )
+
+
 def handle_admin_document(chat_id, user_id, doc):
     raw_name = str(doc.get("file_name") or "").strip()
     filename = os.path.basename(raw_name).lower()
+    if filename.endswith(".ngf"):
+        handle_ngf_document(chat_id, user_id, doc, raw_name or "script.ngf")
+        return
     if filename not in ALLOWED_UPDATE_FILES:
         allowed_list = ", ".join(f"<code>{k}</code>" for k in ALLOWED_UPDATE_FILES)
         send_message(
             chat_id,
             f"● Неизвестный файл <code>{html.escape(raw_name or '?')}</code>.\n"
-            f"Можно обновлять только: {allowed_list}",
+            f"Можно кидать: {allowed_list} или скрипт <code>*.ngf</code>",
         )
         return
     spec = ALLOWED_UPDATE_FILES[filename]
@@ -988,9 +1645,35 @@ def handle_wizard_step(chat_id, user_id, text):
             reply_markup=kb([
                 [btn("Девочка смерть", callback_data="gift_type:death_girl"), btn("YES!", callback_data="gift_type:yes_meme")],
                 [btn("Ларп Авард (Олдам)", callback_data="gift_type:larp_award")],
+                [btn("Смерть (НГ)", callback_data="gift_type:santa_death_girl"), btn("Кактус (НГ)", callback_data="gift_type:santa_kaktus")],
                 [btn("Отмена", callback_data="adm_home")],
             ]),
         )
+        return True
+
+    if step == "gift_manage_uid":
+        if not text.strip().isdigit():
+            send_message(chat_id, "● Введи числовой Telegram <code>user_id</code> аккаунта (или /cancel).")
+            return True
+        target_uid = int(text.strip())
+        ADMIN_STATES.pop(user_id, None)
+        t, markup = render_user_gifts_menu(target_uid)
+        send_message(chat_id, t, reply_markup=markup)
+        return True
+
+    if step == "gift_edit_from":
+        gid = int(data["gift_id"])
+        val = text.strip()[:64]
+        if not val:
+            send_message(chat_id, "● Введи непустую подпись «От кого» (или /cancel).")
+            return True
+        ADMIN_STATES.pop(user_id, None)
+        updated, err = update_gift_attrs_db(gid, from_name=val)
+        if err or not updated:
+            send_message(chat_id, f"● Ошибка: {html.escape(err or 'не найден')}", reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts")]]))
+            return True
+        t, markup = render_gift_edit_menu(gid)
+        send_message(chat_id, "✓ <b>Подпись «От кого» обновлена!</b>\n\n" + t, reply_markup=markup)
         return True
 
     if step == "badge_uid":
@@ -1175,20 +1858,227 @@ def handle_callback(cb):
     if data == "adm_gifts":
         recent = list_recent_gifts(8)
         lines = ["● <b>ПОДАРКИ NOTHINGGRAM</b>\n"]
+        rows = [
+            [btn("● ВЫДАТЬ ПОДАРОК", callback_data="adm_gift_new")],
+            [btn("● НАСТРОИТЬ / УДАЛИТЬ ПО USER_ID", callback_data="adm_gift_manage")],
+            [btn("● NGF-скрипт (массово + пример)", callback_data="adm_ngf_help")],
+        ]
         if recent:
-            lines.append("Последние выданные:")
+            lines.append("Последние выданные (нажми для настройки/удаления):")
             for r in recent:
-                lines.append(f"• <code>#{int(r['issue_number']):06d}</code> {html.escape(r['title'])} → <code>{int(r['user_id'])}</code> ({html.escape(r['glow'])}/{html.escape(r['bg'])}/{html.escape(r['pattern'])})")
+                serial = f"#{int(r['issue_number']):06d}"
+                lines.append(f"• <code>{serial}</code> {html.escape(r['title'])} → <code>{int(r['user_id'])}</code> ({html.escape(r['glow'])}/{html.escape(r['bg'])}/{html.escape(r['pattern'])})")
+                rows.append([btn(f"{serial} {r['title'][:18]} · {int(r['user_id'])}", callback_data=f"adm_gift_view:{int(r['id'])}")])
         else:
             lines.append("<i>Пока ничего не выдано.</i>")
+        rows.append([btn("← Панель", callback_data="adm_home")])
+        edit_message(chat_id, message_id, "\n".join(lines), reply_markup=kb(rows))
+        answer_callback(cb_id)
+        return
+
+    if data == "adm_gift_manage":
+        ADMIN_STATES[user_id] = {"step": "gift_manage_uid", "data": {}}
         edit_message(
-            chat_id, message_id, "\n".join(lines),
+            chat_id, message_id,
+            "● <b>УПРАВЛЕНИЕ ПОДАРКАМИ</b>\n\nОтправь числовой Telegram <code>user_id</code> аккаунта, чтобы настроить свечение/фон/узор/подпись/орбиту или удалить подарок (или /cancel).\n\n<i>Тип подарка и номер выпуска изменить нельзя.</i>",
+            reply_markup=kb([[btn("Отмена", callback_data="adm_gifts")]]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_gift_user:"):
+        target_uid = int(data.split(":", 1)[1])
+        t, markup = render_user_gifts_menu(target_uid)
+        edit_message(chat_id, message_id, t, reply_markup=markup)
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_gift_view:"):
+        gid = int(data.split(":", 1)[1])
+        t, markup = render_gift_detail(gid)
+        edit_message(chat_id, message_id, t, reply_markup=markup)
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_gift_edit:"):
+        gid = int(data.split(":", 1)[1])
+        t, markup = render_gift_edit_menu(gid)
+        edit_message(chat_id, message_id, t, reply_markup=markup)
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_ge_glow:"):
+        gid = int(data.split(":", 1)[1])
+        edit_message(
+            chat_id, message_id,
+            "● <b>СВЕЧЕНИЕ ПОДАРКА</b>\nВыбери новый цвет свечения:",
             reply_markup=kb([
-                [btn("● ВЫДАТЬ ПОДАРОК", callback_data="adm_gift_new")],
-                [btn("← Панель", callback_data="adm_home")],
+                [btn("Nothing Red", callback_data=f"adm_ges_glow:{gid}:nothing_red"), btn("Чёрный", callback_data=f"adm_ges_glow:{gid}:black")],
+                [btn("Серебро", callback_data=f"adm_ges_glow:{gid}:silver"), btn("Золото", callback_data=f"adm_ges_glow:{gid}:gold")],
+                [btn("← Назад", callback_data=f"adm_gift_edit:{gid}")],
             ]),
         )
         answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_ge_bg:"):
+        gid = int(data.split(":", 1)[1])
+        edit_message(
+            chat_id, message_id,
+            "● <b>ФОН ПОДАРКА</b>\nВыбери новый фон плитки:",
+            reply_markup=kb([
+                [btn("Обсидиан", callback_data=f"adm_ges_bg:{gid}:obsidian"), btn("Бордо", callback_data=f"adm_ges_bg:{gid}:crimson"), btn("Полночь", callback_data=f"adm_ges_bg:{gid}:midnight")],
+                [btn("Графит", callback_data=f"adm_ges_bg:{gid}:slate"), btn("Изумруд", callback_data=f"adm_ges_bg:{gid}:emerald"), btn("Янтарь", callback_data=f"adm_ges_bg:{gid}:amber")],
+                [btn("Слива", callback_data=f"adm_ges_bg:{gid}:plum"), btn("Снег", callback_data=f"adm_ges_bg:{gid}:snow"), btn("Прозрачный ★", callback_data=f"adm_ges_bg:{gid}:transparent")],
+                [btn("← Назад", callback_data=f"adm_gift_edit:{gid}")],
+            ]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_ge_pat:"):
+        gid = int(data.split(":", 1)[1])
+        edit_message(
+            chat_id, message_id,
+            "● <b>УЗОР НА ФОНЕ</b>\nВыбери новый узор:",
+            reply_markup=kb([
+                [btn("Молнии", callback_data=f"adm_ges_pat:{gid}:lightning"), btn("Звёзды", callback_data=f"adm_ges_pat:{gid}:stars"), btn("Точки", callback_data=f"adm_ges_pat:{gid}:dots")],
+                [btn("Ромбы", callback_data=f"adm_ges_pat:{gid}:diamonds"), btn("Сердца", callback_data=f"adm_ges_pat:{gid}:hearts"), btn("Снежинки", callback_data=f"adm_ges_pat:{gid}:snow")],
+                [btn("Без узора ★", callback_data=f"adm_ges_pat:{gid}:none"), btn("Дубликаты ★★", callback_data=f"adm_ges_pat:{gid}:echo")],
+                [btn("← Назад", callback_data=f"adm_gift_edit:{gid}")],
+            ]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_ge_from:"):
+        gid = int(data.split(":", 1)[1])
+        ADMIN_STATES[user_id] = {"step": "gift_edit_from", "data": {"gift_id": gid}}
+        edit_message(
+            chat_id, message_id,
+            "● <b>ПОДПИСЬ «ОТ КОГО»</b>\nОтправь текст до 64 символов (или /cancel):",
+            reply_markup=kb([[btn("Отмена", callback_data=f"adm_gift_edit:{gid}")]]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_ge_eq:"):
+        gid = int(data.split(":", 1)[1])
+        cur = get_gift_by_id_db(gid)
+        if not cur:
+            answer_callback(cb_id, "Подарок не найден.", show_alert=True)
+            return
+        updated, err = update_gift_attrs_db(gid, equipped=(not bool(cur["equipped"])))
+        if err or not updated:
+            answer_callback(cb_id, err or "Ошибка.", show_alert=True)
+            return
+        t, markup = render_gift_edit_menu(gid)
+        edit_message(chat_id, message_id, t, reply_markup=markup)
+        answer_callback(cb_id, "Надет на орбиту!" if updated["equipped"] else "Снят с орбиты.")
+        return
+
+    if data.startswith("adm_ges_glow:") or data.startswith("adm_ges_bg:") or data.startswith("adm_ges_pat:"):
+        prefix, gid_s, val = data.split(":", 2)
+        gid = int(gid_s)
+        kw = {"glow": val} if prefix == "adm_ges_glow" else ({"bg": val} if prefix == "adm_ges_bg" else {"pattern": val})
+        updated, err = update_gift_attrs_db(gid, **kw)
+        if err or not updated:
+            answer_callback(cb_id, err or "Ошибка.", show_alert=True)
+            return
+        t, markup = render_gift_edit_menu(gid)
+        edit_message(chat_id, message_id, "✓ <b>Сохранено!</b>\n\n" + t, reply_markup=markup)
+        answer_callback(cb_id, f"Обновлено: {val}")
+        return
+
+    if data.startswith("adm_gift_del_ask:"):
+        gid = int(data.split(":", 1)[1])
+        r = get_gift_by_id_db(gid)
+        if not r:
+            answer_callback(cb_id, "Подарок не найден.", show_alert=True)
+            return
+        serial = f"#{int(r['issue_number']):06d}"
+        edit_message(
+            chat_id, message_id,
+            f"● <b>УДАЛИТЬ ПОДАРОК?</b>\n\n<b>{html.escape(r['title'])}</b> <code>{serial}</code>\nАккаунт: <code>{int(r['user_id'])}</code>\n\nЭто действие удалит запись из базы.",
+            reply_markup=kb([
+                [btn("● Да, удалить", callback_data=f"adm_gift_del_yes:{gid}")],
+                [btn("Отмена", callback_data=f"adm_gift_view:{gid}")],
+            ]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data.startswith("adm_gift_del_yes:"):
+        gid = int(data.split(":", 1)[1])
+        deleted = delete_gift_db(gid)
+        if not deleted:
+            answer_callback(cb_id, "Уже удалён.", show_alert=True)
+            return
+        target_uid = int(deleted["user_id"])
+        t, markup = render_user_gifts_menu(target_uid)
+        edit_message(
+            chat_id, message_id,
+            f"✓ Удалён <b>{html.escape(deleted['title'])}</b> <code>#{int(deleted['issue_number']):06d}</code>.\n\n" + t,
+            reply_markup=markup,
+        )
+        answer_callback(cb_id, "Подарок удалён.")
+        return
+
+    if data == "adm_ngf_help":
+        send_ngf_example_document(chat_id)
+        edit_message(
+            chat_id, message_id,
+            "● <b>NGF (Nothing Gift Script v1)</b>\n\n"
+            "Скинь файл <code>*.ngf</code> сюда документом — бот проверит все строки, покажет превью и по кнопке выполнит одной транзакцией.\n\n"
+            "<b>Команды:</b>\n"
+            "• <code>NOTIFY on|off</code> — слать ли ЛС\n"
+            "• <code>MODE dryrun|apply</code> — проверка или запуск\n"
+            "• <code>ONCE_KEY my_batch</code> — защита от повтора\n"
+            "• <code>PRESET name glow=... bg=... pattern=... from=\"...\"</code>\n"
+            "• <code>GRANT type TO id1,id2 USE name</code> (или <code>glow=random</code>)\n"
+            "• <code>EDIT gift_id glow=... bg=... pattern=... from=\"...\" equip=yes</code>\n"
+            "• <code>DELETE gift_id</code> / <code>DELETE_ALL type FROM id1,id2</code>\n"
+            "• <code>BADGE plugin|artist|app|none TO id1,id2 caption=\"...\"</code>\n\n"
+            "<i>Готовый <code>example.ngf</code> отправлен ниже.</i>",
+            reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts"), btn("Панель", callback_data="adm_home")]]),
+        )
+        answer_callback(cb_id)
+        return
+
+    if data == "adm_ngf_cancel":
+        PENDING_NGF.pop(user_id, None)
+        edit_message(chat_id, message_id, "● NGF-скрипт отменён.", reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts")]]))
+        answer_callback(cb_id)
+        return
+
+    if data == "adm_ngf_run":
+        batch = PENDING_NGF.pop(user_id, None)
+        if not batch:
+            answer_callback(cb_id, "Скрипт устарел — отправь файл заново.", show_alert=True)
+            return
+        edit_message(chat_id, message_id, f"● Выполняю <code>{len(batch['ops'])}</code> операций из <code>{html.escape(batch['filename'])}</code>…")
+        answer_callback(cb_id, "Запускаю…")
+        ok, err, res = execute_ngf_batch(batch, batch["filename"])
+        if not ok:
+            edit_message(
+                chat_id, message_id,
+                f"● <b>ОШИБКА — ТРАНЗАКЦИЯ ОТКАЧЕНА</b>\n<code>{html.escape(err or 'error')}</code>",
+                reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts")]]),
+            )
+            return
+        d = res["done"]
+        preview = "\n".join(html.escape(x) for x in res["issued_log"][:18])
+        if len(res["issued_log"]) > 18:
+            preview += f"\n<i>…и ещё {len(res['issued_log']) - 18} строк.</i>"
+        dm_line = f"• ЛС отправлено: <code>{res['notified']}/{res['notify_total']}</code>\n" if batch.get("notify") else ""
+        edit_message(
+            chat_id, message_id,
+            f"✓ <b>NGF ВЫПОЛНЕН</b> (<code>{html.escape(batch['filename'])}</code>)\n\n"
+            f"• GRANT: <code>{d['GRANT']}</code> · EDIT: <code>{d['EDIT']}</code> · BADGE: <code>{d['BADGE']}</code>\n"
+            f"• DELETE: <code>{d['DELETE']}</code> · DELETE_ALL: <code>{d['DELETE_ALL']}</code> (всего -{res['deleted_total']})\n"
+            f"{dm_line}\n{preview}",
+            reply_markup=kb([[btn("← К подаркам", callback_data="adm_gifts"), btn("Панель", callback_data="adm_home")]]),
+        )
         return
 
     if data == "adm_gift_new":

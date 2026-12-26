@@ -665,6 +665,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private DialogsActivityTopPanelLayout topPanelLayout;
     private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
+    private View nyInviteCell;
     private DialogsHintCell dialogsHintCell;
     private UnconfirmedAuthHintCell authHintCell;
     private Long cacheSize, deviceSize;
@@ -6747,6 +6748,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkCommunityPendingRequestsVisible(true);
         checkUnconfirmedAuthHintCellVisibility();
         checkActiveGiftAuctionsHintCellVisibility();
+        checkNyInviteCellVisibility();
     }
 
     private void checkUnconfirmedAuthHintCellVisibility() {
@@ -6789,6 +6791,69 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (activeGiftAuctionsHintCell != null) {
             topPanelLayout.setViewVisible(activeGiftAuctionsHintCell, isVisible);
+        }
+    }
+
+    private void checkNyInviteCellVisibility() {
+        if (fragmentView == null || topPanelLayout == null || getContext() == null) {
+            return;
+        }
+        final boolean isVisible = !isInPreviewMode()
+                && !onlySelect
+                && folderId == 0 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT
+                && org.telegram.nothing.newyear.NothingNewYearConfig.isEventActive()
+                && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment())
+                && !animatorSearchVisible.getValue();
+        if (isVisible && nyInviteCell == null) {
+            final Context ctx = getContext();
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14), dp(9), dp(12), dp(9));
+            row.setBackground(Theme.getSelectorDrawable(false));
+
+            ImageView icon = new ImageView(ctx);
+            icon.setImageResource(R.drawable.ng_ny_laptop_icon);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            row.addView(icon, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+
+            LinearLayout col = new LinearLayout(ctx);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView title = new TextView(ctx);
+            title.setText("Новогоднее письмо от Кактуса");
+            title.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+            title.setTextColor(org.telegram.nothing.ui.NothingTheme.textPrimary());
+            title.setSingleLine(true);
+            col.addView(title);
+
+            TextView sub = new TextView(ctx);
+            sub.setText("Прийти к Кактусу на Новый год · до 7 января");
+            sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
+            sub.setTextColor(org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED);
+            sub.setSingleLine(true);
+            col.addView(sub);
+            row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
+
+            TextView action = new TextView(ctx);
+            action.setText("Открыть");
+            action.setTypeface(org.telegram.nothing.ui.NothingTheme.getNdotFont());
+            action.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f);
+            action.setTextColor(Color.WHITE);
+            action.setPadding(dp(11), dp(6), dp(11), dp(6));
+            android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+            pillBg.setCornerRadius(dp(14));
+            pillBg.setColor(org.telegram.nothing.ui.NothingTheme.COLOR_NOTHING_RED);
+            action.setBackground(pillBg);
+            row.addView(action, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+
+            row.setOnClickListener(v -> org.telegram.nothing.newyear.NothingNewYearLetterDialog.show(DialogsActivity.this, false));
+            nyInviteCell = row;
+            topPanelLayout.addView(nyInviteCell);
+            topPanelLayout.setPriority(nyInviteCell, 6);
+        }
+        if (nyInviteCell != null) {
+            topPanelLayout.setViewVisible(nyInviteCell, isVisible);
         }
     }
 
@@ -7485,6 +7550,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         updateGhostHeaderIcon();
         checkUi_itemGhostVisibility();
         org.telegram.nothing.NothingChannelCheck.checkOnLaunch(this);
+        checkNyInviteCellVisibility();
+        if (!onlySelect && !isInPreviewMode() && folderId == 0 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            org.telegram.nothing.newyear.NothingNewYearLetterDialog.maybeShowFirstLaunch(this);
+        }
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
@@ -7511,8 +7580,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             final BaseFragment lastFragment = parentLayout != null ? parentLayout.getLastFragment() : null;
             final long returnedDialogId = lastFragment instanceof ChatActivity ? ((ChatActivity) lastFragment).getDialogId() : 0;
             for (int a = 0; a < viewPages.length; a++) {
-                if (!edgeDlg && viewPages[a].listView != null) {
-                    org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[a].listView);
+                if (viewPages[a].listView != null) {
+                    if (!edgeDlg) {
+                        org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[a].listView);
+                    } else {
+                        org.telegram.nothing.visuals.NothingEdgeMotionController.settleRecycler(viewPages[a].listView);
+                    }
                 }
                 if (returnedDialogId != 0 && viewPages[a].getVisibility() == View.VISIBLE) {
                     viewPages[a].updateListAfterChat(returnedDialogId);

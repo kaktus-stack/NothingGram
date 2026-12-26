@@ -5519,7 +5519,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 final float orbitCx = avatarContainer != null ? avatarContainer.getX() + avW * 0.5f : 0f;
                 final float orbitCy = avatarContainer != null ? avatarContainer.getY() + avH * 0.5f : 0f;
                 final float orbitR = Math.min(avW, avH) * 0.5f;
-                final boolean showOrbit = profileOrbitGifts != null && !profileOrbitGifts.isEmpty() && orbitR > 8f && avatarAnimationProgress < 0.85f && currentExpandAnimatorValue < 0.35f;
+                final boolean showOrbit = profileOrbitGifts != null && !profileOrbitGifts.isEmpty() && orbitR > 8f && !(openAnimationInProgress && playProfileAnimation == 2) && currentExpandAnimatorValue < 0.35f;
                 if (showOrbit) {
                     org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
                             canvas, profileOrbitGifts, orbitCx, orbitCy, orbitR, userId, false
@@ -5591,7 +5591,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {
-                if (userId > 0 && avatarAnimationProgress < 0.85f && currentExpandAnimatorValue < 0.35f
+                if (userId > 0 && !(openAnimationInProgress && playProfileAnimation == 2) && currentExpandAnimatorValue < 0.35f
                         && org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInProfile()) {
                     if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                         org.telegram.nothing.gifts.NothingGift hit = org.telegram.nothing.gifts.NothingGiftOrbitRenderer.hitTest(userId, ev.getX(), ev.getY(), dp(14));
@@ -9789,6 +9789,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             boolean infoChanged = (mask & MessagesController.UPDATE_MASK_AVATAR) != 0 || (mask & MessagesController.UPDATE_MASK_NAME) != 0 || (mask & MessagesController.UPDATE_MASK_STATUS) != 0 || (mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0;
             if (userId != 0) {
+                if (mask == 0 && avatarContainer2 != null) {
+                    avatarContainer2.invalidate();
+                }
                 if (infoChanged) {
                     updateProfileData(true);
                 }

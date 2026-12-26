@@ -156,7 +156,11 @@ public final class NothingEdgeMotionController {
 
         for (int i = 0; i < count; i++) {
             View child = recyclerView.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE) continue;
+            if (child == null) continue;
+            if (child.getVisibility() != View.VISIBLE) {
+                resetChild(child);
+                continue;
+            }
 
             cancelSettle(child);
 
@@ -259,14 +263,18 @@ public final class NothingEdgeMotionController {
                 watchdog = (Runnable) existing;
                 recyclerView.removeCallbacks(watchdog);
             } else {
-                watchdog = () -> {
+                final Runnable[] self = new Runnable[1];
+                self[0] = () -> {
                     if (recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
                         settleRecycler(recyclerView);
+                    } else {
+                        recyclerView.postDelayed(self[0], 140L);
                     }
                 };
+                watchdog = self[0];
                 recyclerView.setTag(TAG_WATCHDOG, watchdog);
             }
-            recyclerView.postDelayed(watchdog, 240L);
+            recyclerView.postDelayed(watchdog, 200L);
         }
     }
 
@@ -276,6 +284,10 @@ public final class NothingEdgeMotionController {
      */
     public static void settleRecycler(RecyclerView recyclerView) {
         if (recyclerView == null) return;
+        Object existing = recyclerView.getTag(TAG_WATCHDOG);
+        if (existing instanceof Runnable) {
+            recyclerView.removeCallbacks((Runnable) existing);
+        }
         int count = recyclerView.getChildCount();
         for (int i = 0; i < count; i++) {
             final View child = recyclerView.getChildAt(i);
@@ -356,6 +368,10 @@ public final class NothingEdgeMotionController {
 
     public static void resetRecycler(RecyclerView recyclerView) {
         if (recyclerView == null) return;
+        Object existing = recyclerView.getTag(TAG_WATCHDOG);
+        if (existing instanceof Runnable) {
+            recyclerView.removeCallbacks((Runnable) existing);
+        }
         int count = recyclerView.getChildCount();
         for (int i = 0; i < count; i++) {
             resetChild(recyclerView.getChildAt(i));

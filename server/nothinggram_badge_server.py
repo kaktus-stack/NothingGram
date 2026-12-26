@@ -5,11 +5,13 @@ import http.server
 import hmac
 import json
 import os
+import random
 import re
 import secrets
 import sqlite3
 import threading
 import time
+import urllib.parse
 import urllib.request
 from socketserver import ThreadingMixIn
 
@@ -46,6 +48,14 @@ def load_admin_secret():
 
 
 ADMIN_SECRET = load_admin_secret()
+OWNER_USER_ID = 6322581754
+# New Year 2026->2027 event ends after Jan 7, 2027 inclusive (2027-01-08 00:00:00 MSK)
+NY_EVENT_END_SEC = int(os.environ.get("NG_NY_END_SEC", "1799355600"))
+# Secret code stored strictly server-side (never bundled into APK)
+NY_SECRET_CODE = os.environ.get("NG_NY_CODE", "sunil").strip().lower()
+NY_GIFT_TYPES = ("santa_death_girl", "santa_kaktus")
+_NY_VERIFY_LOCK = threading.Lock()
+_NY_VERIFY_ATTEMPTS = {}  # ip -> [timestamps]
 
 
 def init_db():
@@ -119,7 +129,68 @@ def init_db():
             INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
             VALUES ('larp_award', 'Ларп Авард', 'Эксклюзивный коллекционный подарок для олдов NothingGram.', 0)
         """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('santa_death_girl', 'Девочка смерть (Новый год)', 'Лимитированный пиксель-арт подарок из новогоднего квеста 2026.', 0)
+        """)
+        conn.execute("""
+            INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
+            VALUES ('santa_kaktus', 'Кактус (Новый год)', 'Лимитированный пиксель-арт подарок из новогоднего квеста 2026.', 0)
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ny_event_progress (
+                user_id INTEGER PRIMARY KEY,
+                code_ok INTEGER NOT NULL DEFAULT 0,
+                unlocked_at INTEGER NOT NULL DEFAULT 0
+            )
+        """)
         conn.commit()
+
+
+def _ny_check_rate_limit(ip):
+    now = time.time()
+    with _NY_VERIFY_LOCK:
+        hist = [t for t in _NY_VERIFY_ATTEMPTS.get(ip, []) if now - t < 300.0]
+        if len(hist) >= 25:
+            _NY_VERIFY_ATTEMPTS[ip] = hist
+            return False
+        hist.append(now)
+        _NY_VERIFY_ATTEMPTS[ip] = hist
+        return True
+
+
+def _ny_is_valid_code(candidate):
+    if not candidate or not NY_SECRET_CODE:
+        return False
+    norm = str(candidate).strip().lower()
+    return hmac.compare_digest(norm, NY_SECRET_CODE)
+
+
+def _ny_roll_rarity():
+    glow = random.choices(
+        ["nothing_red", "silver", "gold", "black"],
+        weights=[45, 25, 12, 18],
+        k=1,
+    )[0]
+    bg = random.choices(
+        ["crimson", "emerald", "midnight", "obsidian", "snow", "transparent"],
+        weights=[26, 22, 18, 18, 10, 6],
+        k=1,
+    )[0]
+    pattern = random.choices(
+        ["snow", "stars", "diamonds", "hearts", "lightning", "none", "echo"],
+        weights=[30, 22, 14, 12, 12, 6, 4],
+        k=1,
+    )[0]
+    return glow, bg, pattern
+
+
+def _ny_user_claimed_types(conn, user_id):
+    rows = conn.execute(
+        "SELECT gift_type FROM user_gifts WHERE user_id = ? AND gift_type IN ('santa_death_girl', 'santa_kaktus')",
+        (user_id,),
+    ).fetchall()
+    return sorted({str(r[0]) for r in rows})
 
 
 def _gift_row_to_dict(r):
@@ -258,7 +329,7 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(200, {
                 "ok": True,
                 "service": "NothingGram Device, Badge & Update API",
-                "version": "1.2.0"
+                "version": "1.4.1"
             }, head_only=head_only)
             return
 
@@ -294,11 +365,35 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                 """).fetchall()
             equipped = {}
             for r in rows:
-                key = str(r[1])
+                uid = int(r[1])
+                key = str(uid)
                 lst = equipped.setdefault(key, [])
-                if len(lst) < 2:
+                if uid == OWNER_USER_ID or len(lst) < 2:
                     lst.append(_gift_row_to_dict(r))
             self._send_json(200, {"ok": True, "count": len(equipped), "equipped": equipped}, head_only=head_only)
+            return
+
+        if path == "/api/ny/status":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            raw_uid = (qs.get("user_id") or ["0"])[0]
+            uid = int(raw_uid) if str(raw_uid).isdigit() else 0
+            now_sec = int(time.time())
+            active = now_sec < NY_EVENT_END_SEC
+            unlocked = False
+            claimed = []
+            if uid > 0:
+                with sqlite3.connect(DB_PATH) as conn:
+                    row = conn.execute("SELECT code_ok FROM ny_event_progress WHERE user_id = ?", (uid,)).fetchone()
+                    unlocked = bool(row and row[0])
+                    claimed = _ny_user_claimed_types(conn, uid)
+            self._send_json(200, {
+                "ok": True,
+                "event_active": active or (uid == OWNER_USER_ID),
+                "event_end_sec": NY_EVENT_END_SEC,
+                "unlocked": unlocked,
+                "claimed_gifts": claimed,
+                "can_claim_both": uid == OWNER_USER_ID,
+            }, head_only=head_only)
             return
 
         if path.startswith("/api/gifts/"):
@@ -465,7 +560,7 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                     title = str(data.get("title") or gift_type)
                     desc = str(data.get("description") or "")
                     issue_num = int(data.get("issue_number") or 0)
-                if auto_equip and user_id != 6322581754:
+                if auto_equip and user_id != OWNER_USER_ID:
                     # Allow up to 2 gifts equipped simultaneously (unlimited for owner ID 6322581754)
                     eq_rows = conn.execute(
                         "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 ORDER BY id ASC",
@@ -497,11 +592,201 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": "Invalid user_id or gift_id"})
                 return
             with sqlite3.connect(DB_PATH) as conn:
-                conn.execute("UPDATE user_gifts SET equipped = 0 WHERE user_id = ?", (user_id,))
+                if user_id != OWNER_USER_ID:
+                    conn.execute("UPDATE user_gifts SET equipped = 0 WHERE user_id = ?", (user_id,))
                 if gift_id > 0:
                     conn.execute("UPDATE user_gifts SET equipped = 1 WHERE id = ? AND user_id = ?", (gift_id, user_id))
                 conn.commit()
             self._send_json(200, {"ok": True, "user_id": user_id, "equipped_gift_id": gift_id})
+            return
+
+        if path == "/api/gifts/delete":
+            if not self._is_authorized(data):
+                self._send_json(403, {"ok": False, "error": "Forbidden: invalid admin secret"})
+                return
+            try:
+                gift_id = int(data["gift_id"])
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Missing or invalid gift_id"})
+                return
+            with sqlite3.connect(DB_PATH) as conn:
+                row = conn.execute("SELECT id, user_id, gift_type, issue_number FROM user_gifts WHERE id = ?", (gift_id,)).fetchone()
+                if not row:
+                    self._send_json(404, {"ok": False, "error": "Gift not found"})
+                    return
+                conn.execute("DELETE FROM user_gifts WHERE id = ?", (gift_id,))
+                conn.commit()
+            print(f"[Gift Delete] id={gift_id} user_id={row[1]} {row[2]} #{int(row[3]):06d}", flush=True)
+            self._send_json(200, {"ok": True, "deleted_id": gift_id, "user_id": int(row[1])})
+            return
+
+        if path == "/api/gifts/update":
+            if not self._is_authorized(data):
+                self._send_json(403, {"ok": False, "error": "Forbidden: invalid admin secret"})
+                return
+            if "gift_type" in data or "new_gift_type" in data or "issue_number" in data:
+                self._send_json(400, {"ok": False, "error": "Cannot modify gift_type or issue_number"})
+                return
+            try:
+                gift_id = int(data["gift_id"])
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Missing or invalid gift_id"})
+                return
+            allowed_glow = {"nothing_red", "black", "silver", "gold"}
+            allowed_bg = {"obsidian", "crimson", "midnight", "slate", "emerald", "amber", "plum", "snow", "transparent"}
+            allowed_pat = {"lightning", "stars", "dots", "diamonds", "hearts", "snow", "none", "echo"}
+            sets, params = [], []
+            if "glow" in data and data["glow"] is not None:
+                val = str(data["glow"]).strip()
+                if val not in allowed_glow:
+                    self._send_json(400, {"ok": False, "error": f"Invalid glow: {val}"})
+                    return
+                sets.append("glow = ?"); params.append(val)
+            if "bg" in data and data["bg"] is not None:
+                val = str(data["bg"]).strip()
+                if val not in allowed_bg:
+                    self._send_json(400, {"ok": False, "error": f"Invalid bg: {val}"})
+                    return
+                sets.append("bg = ?"); params.append(val)
+            if "pattern" in data and data["pattern"] is not None:
+                val = str(data["pattern"]).strip()
+                if val not in allowed_pat:
+                    self._send_json(400, {"ok": False, "error": f"Invalid pattern: {val}"})
+                    return
+                sets.append("pattern = ?"); params.append(val)
+            if "from_name" in data and data["from_name"] is not None:
+                sets.append("from_name = ?"); params.append(str(data["from_name"]).strip()[:64])
+            if "equipped" in data and data["equipped"] is not None:
+                sets.append("equipped = ?"); params.append(1 if bool(data["equipped"]) else 0)
+            if not sets:
+                self._send_json(400, {"ok": False, "error": "Nothing to update"})
+                return
+            with sqlite3.connect(DB_PATH) as conn:
+                existing = conn.execute("SELECT id, user_id, gift_type, issue_number FROM user_gifts WHERE id = ?", (gift_id,)).fetchone()
+                if not existing:
+                    self._send_json(404, {"ok": False, "error": "Gift not found"})
+                    return
+                owner_uid = int(existing[1])
+                if "equipped" in data and bool(data["equipped"]) and owner_uid != OWNER_USER_ID:
+                    eq_rows = conn.execute(
+                        "SELECT id FROM user_gifts WHERE user_id = ? AND equipped = 1 AND id != ? ORDER BY id ASC",
+                        (owner_uid, gift_id),
+                    ).fetchall()
+                    while len(eq_rows) >= 2:
+                        oldest_id = int(eq_rows.pop(0)[0])
+                        conn.execute("UPDATE user_gifts SET equipped = 0 WHERE id = ?", (oldest_id,))
+                params.append(gift_id)
+                conn.execute(f"UPDATE user_gifts SET {', '.join(sets)} WHERE id = ?", params)
+                conn.commit()
+                row = conn.execute("""
+                    SELECT id, user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped
+                    FROM user_gifts WHERE id = ?
+                """, (gift_id,)).fetchone()
+            print(f"[Gift Edit] id={gift_id} ({existing[2]} #{int(existing[3]):06d}) updated={sets}", flush=True)
+            self._send_json(200, {"ok": True, "gift": _gift_row_to_dict(row)})
+            return
+
+        if path == "/api/ny/verify":
+            client_ip = self.address_string()
+            if not _ny_check_rate_limit(client_ip):
+                self._send_json(429, {"ok": False, "valid": False, "error": "Слишком много попыток, подожди пару минут"})
+                return
+            try:
+                user_id = int(data.get("user_id") or 0)
+            except Exception:
+                user_id = 0
+            code = str(data.get("code") or "")
+            now_sec = int(time.time())
+            active = (now_sec < NY_EVENT_END_SEC) or (user_id == OWNER_USER_ID)
+            if not _ny_is_valid_code(code):
+                self._send_json(200, {"ok": True, "valid": False, "error": "Неверный код"})
+                return
+            claimed = []
+            with sqlite3.connect(DB_PATH) as conn:
+                if user_id > 0:
+                    conn.execute("""
+                        INSERT INTO ny_event_progress (user_id, code_ok, unlocked_at)
+                        VALUES (?, 1, ?)
+                        ON CONFLICT(user_id) DO UPDATE SET code_ok = 1, unlocked_at = COALESCE(NULLIF(unlocked_at, 0), excluded.unlocked_at)
+                    """, (user_id, now_sec))
+                    conn.commit()
+                    claimed = _ny_user_claimed_types(conn, user_id)
+            print(f"[NY Verify] OK user_id={user_id}", flush=True)
+            self._send_json(200, {
+                "ok": True,
+                "valid": True,
+                "event_active": active,
+                "event_end_sec": NY_EVENT_END_SEC,
+                "claimed_gifts": claimed,
+                "can_claim_both": user_id == OWNER_USER_ID,
+            })
+            return
+
+        if path == "/api/ny/claim":
+            try:
+                user_id = int(data["user_id"])
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Missing or invalid user_id"})
+                return
+            gift_type = str(data.get("gift_type") or "").strip()
+            if gift_type not in NY_GIFT_TYPES:
+                self._send_json(400, {"ok": False, "error": "Unknown NY gift type"})
+                return
+            code = str(data.get("code") or "")
+            now_sec = int(time.time())
+            if now_sec >= NY_EVENT_END_SEC and user_id != OWNER_USER_ID:
+                self._send_json(403, {"ok": False, "error": "Новогоднее событие завершилось 7 января"})
+                return
+            with sqlite3.connect(DB_PATH) as conn:
+                # Direct quest access (no promo code required since v0.2.4 / API v1.4.0)
+                conn.execute("""
+                    INSERT INTO ny_event_progress (user_id, code_ok, unlocked_at)
+                    VALUES (?, 1, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET code_ok = 1, unlocked_at = COALESCE(NULLIF(unlocked_at, 0), excluded.unlocked_at)
+                """, (user_id, now_sec))
+                claimed = _ny_user_claimed_types(conn, user_id)
+                if user_id != OWNER_USER_ID and len(claimed) > 0:
+                    self._send_json(409, {
+                        "ok": False,
+                        "error": "Вы уже забрали один из новогодних подарков",
+                        "claimed_gifts": claimed,
+                    })
+                    return
+                if user_id == OWNER_USER_ID and gift_type in claimed:
+                    self._send_json(409, {
+                        "ok": False,
+                        "error": "Этот подарок уже выдан",
+                        "claimed_gifts": claimed,
+                    })
+                    return
+                cat = conn.execute("SELECT title, description, next_issue FROM gift_catalog WHERE gift_type = ?", (gift_type,)).fetchone()
+                if cat:
+                    title, desc, issue_num = cat[0], cat[1], int(cat[2])
+                    conn.execute("UPDATE gift_catalog SET next_issue = ? WHERE gift_type = ?", (issue_num + 1, gift_type))
+                else:
+                    title = "Девочка смерть (Новый год)" if gift_type == "santa_death_girl" else "Кактус (Новый год)"
+                    desc = "Лимитированный пиксель-арт подарок из новогоднего квеста 2026."
+                    issue_num = 0
+                glow, bg, pattern = _ny_roll_rarity()
+                eq_count = conn.execute("SELECT COUNT(*) FROM user_gifts WHERE user_id = ? AND equipped = 1", (user_id,)).fetchone()[0]
+                auto_equip = 1 if (user_id == OWNER_USER_ID or eq_count < 2) else 0
+                cur = conn.execute("""
+                    INSERT INTO user_gifts (user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (user_id, gift_type, title, desc, issue_num, glow, bg, pattern, "Кактус · Новый год 2026", now_sec, auto_equip))
+                conn.commit()
+                row = conn.execute("""
+                    SELECT id, user_id, gift_type, title, description, issue_number, glow, bg, pattern, from_name, date_sec, equipped
+                    FROM user_gifts WHERE id = ?
+                """, (cur.lastrowid,)).fetchone()
+                claimed_after = _ny_user_claimed_types(conn, user_id)
+            print(f"[NY Claim] user_id={user_id} -> {gift_type} #{issue_num:06d} ({glow}/{bg}/{pattern})", flush=True)
+            self._send_json(200, {
+                "ok": True,
+                "gift": _gift_row_to_dict(row),
+                "claimed_gifts": claimed_after,
+                "can_claim_both": user_id == OWNER_USER_ID,
+            })
             return
 
         if path == "/api/version/set":

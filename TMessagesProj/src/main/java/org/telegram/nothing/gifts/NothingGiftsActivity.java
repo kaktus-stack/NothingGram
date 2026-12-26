@@ -185,11 +185,13 @@ public class NothingGiftsActivity extends BaseFragment {
         LinearLayout studioCard = makeCard(context);
 
         addRowSelector(studioCard, context, NothingLocale.tr("Gift", "Подарок"),
-                new String[]{NothingGift.TYPE_DEATH_GIRL, NothingGift.TYPE_YES_MEME, NothingGift.TYPE_LARP_AWARD},
+                new String[]{NothingGift.TYPE_DEATH_GIRL, NothingGift.TYPE_YES_MEME, NothingGift.TYPE_LARP_AWARD, NothingGift.TYPE_SANTA_DEATH_GIRL, NothingGift.TYPE_SANTA_KAKTUS},
                 new String[]{
                         NothingLocale.tr("Death Girl", "Девочка смерть"),
                         "YES!",
-                        NothingLocale.tr("Larp Award (OG)", "Ларп Авард (Олдам)")
+                        NothingLocale.tr("Larp Award (OG)", "Ларп Авард (Олдам)"),
+                        NothingLocale.tr("Death Girl (NY)", "Девочка смерть (НГ)"),
+                        NothingLocale.tr("Kaktus (NY)", "Кактус (НГ)")
                 },
                 () -> previewType,
                 val -> { previewType = val; updatePreview(); });
@@ -273,6 +275,8 @@ public class NothingGiftsActivity extends BaseFragment {
     private NothingGift buildPreviewGift() {
         String desc = NothingGift.TYPE_LARP_AWARD.equals(previewType)
                 ? NothingLocale.tr("Exclusive collectible gift for NothingGram OGs.", "Эксклюзивный подарок для олдов NothingGram.")
+                : (NothingGift.TYPE_SANTA_DEATH_GIRL.equals(previewType) || NothingGift.TYPE_SANTA_KAKTUS.equals(previewType))
+                ? NothingLocale.tr("Limited pixel-art New Year 2026->2027 quest gift.", "Лимитированный пиксель-арт подарок из новогоднего квеста 2026.")
                 : NothingLocale.tr("Live preview of collectible attributes.", "Живое превью параметров подарка.");
         int issue = NothingGift.TYPE_DEATH_GIRL.equals(previewType) ? 0 : (NothingGift.TYPE_YES_MEME.equals(previewType) ? 1 : 2);
         return new NothingGift(

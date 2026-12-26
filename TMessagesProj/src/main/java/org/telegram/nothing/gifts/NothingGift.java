@@ -21,6 +21,8 @@ public class NothingGift {
     public static final String TYPE_DEATH_GIRL = "death_girl";
     public static final String TYPE_YES_MEME = "yes_meme";
     public static final String TYPE_LARP_AWARD = "larp_award";
+    public static final String TYPE_SANTA_DEATH_GIRL = "santa_death_girl";
+    public static final String TYPE_SANTA_KAKTUS = "santa_kaktus";
 
     // 4 glow smoke colors
     public static final String GLOW_NOTHING_RED = "nothing_red";
@@ -135,6 +137,12 @@ public class NothingGift {
         }
         if (TYPE_LARP_AWARD.equals(type)) {
             return NothingLocale.tr("Larp Award", "Ларп Авард");
+        }
+        if (TYPE_SANTA_DEATH_GIRL.equals(type)) {
+            return NothingLocale.tr("Death Girl (NY 2027)", "Девочка смерть (Новый год)");
+        }
+        if (TYPE_SANTA_KAKTUS.equals(type)) {
+            return NothingLocale.tr("Kaktus (NY 2027)", "Кактус (Новый год)");
         }
         return NothingLocale.tr("Death Girl", "Девочка смерть");
     }
