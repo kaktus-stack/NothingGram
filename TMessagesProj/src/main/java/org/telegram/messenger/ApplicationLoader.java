@@ -383,6 +383,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             app.exteraless.icons.IconPackManager.getInstance().ensureInitialized();
             org.telegram.nothing.device.NothingDeviceManager.getInstance().registerSelf();
             org.telegram.nothing.updates.NothingUpdateController.startPeriodicCheck();
+            org.telegram.nothing.technical.NothingCrashReporter.flushPendingCrashIfEnabled();
 
             // Asynchronously initialize NothingGram plugins & Chaquopy runtime in background
             Utilities.globalQueue.postRunnable(() -> {
@@ -942,6 +943,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             try {
                 app.exteraless.plugins.PluginsWatchdog.onUncaughtException(error);
                 app.exteraless.crash.CrashLog.record(thread, error);
+                org.telegram.nothing.technical.NothingCrashReporter.recordPendingCrash(thread, error);
             } catch (Throwable ignored) {
             }
             if (systemUncaughtExceptionHandler != null) {

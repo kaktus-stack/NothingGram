@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """NothingGram Backend API (Devices, Status Badges & Update Poll)."""
 
+import hashlib
 import http.server
 import hmac
 import json
@@ -56,6 +57,45 @@ NY_SECRET_CODE = os.environ.get("NG_NY_CODE", "sunil").strip().lower()
 NY_GIFT_TYPES = ("santa_death_girl", "santa_kaktus")
 _NY_VERIFY_LOCK = threading.Lock()
 _NY_VERIFY_ATTEMPTS = {}  # ip -> [timestamps]
+_BUG_RATE_LOCK = threading.Lock()
+_BUG_RATE_ATTEMPTS = {}  # ip -> [timestamps]
+
+_PII_PATTERNS = [
+    (re.compile(r"\b\d{8,12}:[A-Za-z0-9_-]{30,}\b"), "[REDACTED_TOKEN]"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-+/=]{12,}"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(token|api[_-]?key|secret|password)\s*[:=]\s*['\"]?[A-Za-z0-9._\-+/=]{8,}"), r"\1=[REDACTED]"),
+    (re.compile(r"\+?\d[\d\s\-()]{8,16}\d"), "[PHONE]"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[EMAIL]"),
+    (re.compile(r"@[A-Za-z0-9_]{5,32}"), "@[USER]"),
+    (re.compile(r"(?i)(chat_id|user_id|peer_id|dialog_id)\s*[:=]\s*-?\d{5,}"), r"\1=[ID]"),
+]
+
+
+def _sanitize_pii(text, max_len=8192):
+    s = str(text or "")
+    for pat, repl in _PII_PATTERNS:
+        s = pat.sub(repl, s)
+    if len(s) > max_len:
+        s = s[:max_len] + "\n...[truncated]"
+    return s
+
+
+def _bug_check_rate_limit(ip):
+    now = time.time()
+    with _BUG_RATE_LOCK:
+        hist = [t for t in _BUG_RATE_ATTEMPTS.get(ip, []) if now - t < 3600.0]
+        if len(hist) >= 20:
+            _BUG_RATE_ATTEMPTS[ip] = hist
+            return False
+        hist.append(now)
+        _BUG_RATE_ATTEMPTS[ip] = hist
+        return True
+
+
+def _bug_stack_hash(source, title, stack_trace):
+    top_lines = "\n".join((stack_trace or "").splitlines()[:8]).strip()
+    raw = f"{source}|{title}|{top_lines}".encode("utf-8", errors="replace")
+    return hashlib.sha256(raw).hexdigest()[:24]
 
 
 def init_db():
@@ -142,6 +182,23 @@ def init_db():
                 user_id INTEGER PRIMARY KEY,
                 code_ok INTEGER NOT NULL DEFAULT 0,
                 unlocked_at INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS bug_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                stack_hash TEXT UNIQUE NOT NULL,
+                count INTEGER NOT NULL DEFAULT 1,
+                app_version TEXT DEFAULT '',
+                version_code INTEGER DEFAULT 0,
+                device_model TEXT DEFAULT '',
+                android_ver TEXT DEFAULT '',
+                source TEXT DEFAULT 'crash',
+                title TEXT DEFAULT '',
+                stack_trace TEXT DEFAULT '',
+                note TEXT DEFAULT '',
+                first_seen INTEGER NOT NULL,
+                last_seen INTEGER NOT NULL
             )
         """)
         conn.commit()
@@ -329,7 +386,7 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(200, {
                 "ok": True,
                 "service": "NothingGram Device, Badge & Update API",
-                "version": "1.4.1"
+                "version": "1.4.2"
             }, head_only=head_only)
             return
 
@@ -408,6 +465,35 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                 gifts = [_gift_row_to_dict(r) for r in rows]
                 self._send_json(200, {"ok": True, "user_id": uid, "count": len(gifts), "gifts": gifts}, head_only=head_only)
                 return
+
+        if path == "/api/debug/reports":
+            if not self._is_authorized({}):
+                self._send_json(403, {"ok": False, "error": "Forbidden"})
+                return
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                since_hours = max(1, min(720, int((qs.get("since_hours") or ["24"])[0])))
+            except Exception:
+                since_hours = 24
+            cutoff = int(time.time()) - since_hours * 3600
+            with sqlite3.connect(DB_PATH) as conn:
+                rows = conn.execute("""
+                    SELECT id, stack_hash, count, app_version, version_code, device_model, android_ver,
+                           source, title, stack_trace, note, first_seen, last_seen
+                    FROM bug_reports WHERE last_seen >= ? ORDER BY count DESC, last_seen DESC LIMIT 100
+                """, (cutoff,)).fetchall()
+            reports = [
+                {
+                    "id": int(r[0]), "stack_hash": r[1], "count": int(r[2]),
+                    "app_version": r[3], "version_code": int(r[4] or 0),
+                    "device_model": r[5], "android_ver": r[6],
+                    "source": r[7], "title": r[8], "stack_trace": r[9],
+                    "note": r[10], "first_seen": int(r[11]), "last_seen": int(r[12]),
+                }
+                for r in rows
+            ]
+            self._send_json(200, {"ok": True, "since_hours": since_hours, "count": len(reports), "reports": reports}, head_only=head_only)
+            return
 
         if path in ("/api/version", "/api/update"):
             with sqlite3.connect(DB_PATH) as conn:
@@ -787,6 +873,58 @@ class BadgeRequestHandler(http.server.BaseHTTPRequestHandler):
                 "claimed_gifts": claimed_after,
                 "can_claim_both": user_id == OWNER_USER_ID,
             })
+            return
+
+        if path == "/api/debug/report":
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            if not _bug_check_rate_limit(client_ip):
+                self._send_json(429, {"ok": False, "error": "Rate limit exceeded (20/hour)"})
+                return
+            source = _sanitize_pii(data.get("source") or "crash", 32).strip().lower()
+            if source not in ("crash", "plugin", "ui", "manual", "error"):
+                source = "error"
+            title = _sanitize_pii(data.get("title") or "Unknown error", 240).strip()
+            stack_trace = _sanitize_pii(data.get("stack_trace") or "", 8192)
+            note = _sanitize_pii(data.get("note") or "", 600).strip()
+            app_version = _sanitize_pii(data.get("app_version") or "", 48).strip()
+            device_model = _sanitize_pii(data.get("device_model") or "", 80).strip()
+            android_ver = _sanitize_pii(data.get("android_ver") or "", 32).strip()
+            try:
+                version_code = int(data.get("version_code") or 0)
+            except Exception:
+                version_code = 0
+            if not title and not stack_trace and not note:
+                self._send_json(400, {"ok": False, "error": "Empty report"})
+                return
+            shash = _bug_stack_hash(source, title, stack_trace or note)
+            now_sec = int(time.time())
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.execute("""
+                    INSERT INTO bug_reports (stack_hash, count, app_version, version_code, device_model, android_ver, source, title, stack_trace, note, first_seen, last_seen)
+                    VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(stack_hash) DO UPDATE SET
+                        count = bug_reports.count + 1,
+                        app_version = COALESCE(NULLIF(excluded.app_version, ''), bug_reports.app_version),
+                        version_code = CASE WHEN excluded.version_code > 0 THEN excluded.version_code ELSE bug_reports.version_code END,
+                        device_model = COALESCE(NULLIF(excluded.device_model, ''), bug_reports.device_model),
+                        android_ver = COALESCE(NULLIF(excluded.android_ver, ''), bug_reports.android_ver),
+                        note = CASE WHEN excluded.note != '' THEN excluded.note ELSE bug_reports.note END,
+                        last_seen = excluded.last_seen
+                """, (shash, app_version, version_code, device_model, android_ver, source, title, stack_trace, note, now_sec, now_sec))
+                cnt = conn.execute("SELECT count FROM bug_reports WHERE stack_hash = ?", (shash,)).fetchone()[0]
+                conn.commit()
+            print(f"[BugReport] {source} hash={shash[:8]} count={cnt} v={app_version}({version_code}) dev={device_model}", flush=True)
+            self._send_json(200, {"ok": True, "hash": shash, "count": int(cnt)})
+            return
+
+        if path == "/api/debug/clear":
+            if not self._is_authorized(data):
+                self._send_json(403, {"ok": False, "error": "Forbidden"})
+                return
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.execute("DELETE FROM bug_reports")
+                conn.commit()
+            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/version/set":

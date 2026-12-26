@@ -30,12 +30,15 @@ import shutil
 import signal
 import sqlite3
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-BOT_VERSION = "1.5.0"
+BOT_VERSION = "1.5.1"
+DEFAULT_TESTER_IDS = (5870969982,)
+DIGEST_HOUR_MSK = 21  # daily bug report digest at 21:00 UTC+3
 RESTART_EXIT_CODE = 42
 API_PORT = int(os.environ.get("NG_PORT", "3000"))
 
@@ -301,6 +304,38 @@ def init_db():
                 applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS bug_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                stack_hash TEXT UNIQUE NOT NULL,
+                count INTEGER NOT NULL DEFAULT 1,
+                app_version TEXT DEFAULT '',
+                version_code INTEGER DEFAULT 0,
+                device_model TEXT DEFAULT '',
+                android_ver TEXT DEFAULT '',
+                source TEXT DEFAULT 'crash',
+                title TEXT DEFAULT '',
+                stack_trace TEXT DEFAULT '',
+                note TEXT DEFAULT '',
+                first_seen INTEGER NOT NULL,
+                last_seen INTEGER NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS testers (
+                user_id INTEGER PRIMARY KEY,
+                note TEXT DEFAULT '',
+                added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_kv (
+                key TEXT PRIMARY KEY,
+                val TEXT DEFAULT ''
+            )
+        """)
+        for tid in DEFAULT_TESTER_IDS:
+            conn.execute("INSERT OR IGNORE INTO testers (user_id, note) VALUES (?, 'beta tester')", (int(tid),))
         conn.execute("""
             INSERT OR IGNORE INTO gift_catalog (gift_type, title, description, next_issue)
             VALUES ('death_girl', 'Девочка смерть', 'Коллекционный подарок первого выпуска по мотивам «Палитры Смерти».', 0)
@@ -1365,6 +1400,120 @@ def execute_ngf_batch(batch, filename=""):
     }
 
 
+def get_tester_ids():
+    with get_conn() as conn:
+        rows = conn.execute("SELECT user_id, note FROM testers ORDER BY added_at ASC").fetchall()
+    return [(int(r["user_id"]), str(r["note"] or "")) for r in rows]
+
+
+def is_tester(user_id):
+    if is_admin(user_id):
+        return True
+    try:
+        uid = int(user_id)
+    except Exception:
+        return False
+    with get_conn() as conn:
+        row = conn.execute("SELECT 1 FROM testers WHERE user_id = ?", (uid,)).fetchone()
+    return row is not None
+
+
+def send_document_bytes(chat_id, filename, content_bytes, caption=""):
+    boundary = "----NGDocBoundary" + secrets.token_hex(8)
+    parts = [
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{int(chat_id)}\r\n".encode("utf-8"),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode("utf-8"),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"{filename}\"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n".encode("utf-8") + content_bytes + b"\r\n",
+        f"--{boundary}--\r\n".encode("utf-8"),
+    ]
+    body = b"".join(parts)
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendDocument"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        return {"ok": False, "description": str(e)}
+
+
+def build_bug_digest_text(since_hours=24):
+    cutoff = int(time.time()) - int(since_hours) * 3600
+    with get_conn() as conn:
+        rows = conn.execute("""
+            SELECT stack_hash, count, app_version, version_code, device_model, android_ver,
+                   source, title, stack_trace, note, first_seen, last_seen
+            FROM bug_reports WHERE last_seen >= ? ORDER BY count DESC, last_seen DESC LIMIT 100
+        """, (cutoff,)).fetchall()
+    msk_now = time.strftime("%Y-%m-%d %H:%M MSK", time.gmtime(time.time() + 3 * 3600))
+    total_hits = sum(int(r["count"]) for r in rows)
+    lines = [
+        f"# NothingGram Bug & Crash Digest",
+        f"Generated: {msk_now}",
+        f"Window: last {since_hours}h | Unique: {len(rows)} | Total hits: {total_hits}",
+        "",
+    ]
+    if not rows:
+        lines.append("No bug reports recorded in this period.")
+        return "\n".join(lines), 0, 0
+    for idx, r in enumerate(rows, 1):
+        last_str = time.strftime("%Y-%m-%d %H:%M MSK", time.gmtime(int(r["last_seen"]) + 3 * 3600))
+        lines.append(f"## {idx}. [{str(r['source']).upper()}] x{r['count']} — {r['title']}")
+        lines.append(f"- Hash: `{r['stack_hash'][:12]}` | Last: {last_str}")
+        lines.append(f"- Version: {r['app_version']} ({r['version_code']}) | Device: {r['device_model']} | Android: {r['android_ver']}")
+        if r["note"]:
+            lines.append(f"- Note: {r['note']}")
+        st = (r["stack_trace"] or "").strip()
+        if st:
+            excerpt = "\n".join(st.splitlines()[:25])
+            lines.append("```text")
+            lines.append(excerpt)
+            lines.append("```")
+        lines.append("")
+    return "\n".join(lines), len(rows), total_hits
+
+
+def send_bug_digest_to(chat_ids, since_hours=24, skip_if_empty=False):
+    text, uniq, total = build_bug_digest_text(since_hours)
+    if skip_if_empty and uniq == 0:
+        return 0
+    day = time.strftime("%Y%m%d", time.gmtime(time.time() + 3 * 3600))
+    fname = f"nothinggram_bug_digest_{day}.md"
+    caption = f"NothingGram Bug Digest ({since_hours}h): {uniq} unique / {total} hits"
+    data = text.encode("utf-8")
+    sent = 0
+    for cid in dict.fromkeys(int(x) for x in chat_ids if x):
+        res = send_document_bytes(cid, fname, data, caption=caption)
+        if res.get("ok"):
+            sent += 1
+        time.sleep(0.1)
+    return sent
+
+
+def daily_bug_digest_loop():
+    while True:
+        try:
+            now_msk = time.gmtime(time.time() + 3 * 3600)
+            day_key = time.strftime("%Y-%m-%d", now_msk)
+            if now_msk.tm_hour >= DIGEST_HOUR_MSK:
+                with get_conn() as conn:
+                    row = conn.execute("SELECT val FROM bot_kv WHERE key = 'last_bug_digest_day'").fetchone()
+                    last_day = row["val"] if row else ""
+                if last_day != day_key:
+                    recipients = list(ADMIN_IDS) + [t[0] for t in get_tester_ids()]
+                    sent = send_bug_digest_to(recipients, since_hours=24, skip_if_empty=True)
+                    with get_conn() as conn:
+                        conn.execute(
+                            "INSERT INTO bot_kv (key, val) VALUES ('last_bug_digest_day', ?) "
+                            "ON CONFLICT(key) DO UPDATE SET val = excluded.val",
+                            (day_key,),
+                        )
+                        conn.commit()
+                    print(f"[Digest] {day_key} sent to {sent} recipient(s)", flush=True)
+        except Exception as e:
+            print(f"[Digest] loop error: {e}", flush=True)
+        time.sleep(60)
+
+
 def send_ngf_example_document(chat_id):
     """Uploads a ready-to-edit example.ngf document using multipart/form-data (stdlib only)."""
     boundary = "----NGFBoundary" + secrets.token_hex(8)
@@ -1739,6 +1888,55 @@ def handle_message(msg):
 
     if text.startswith("/id"):
         send_message(chat_id, f"● Твой Telegram ID: <code>{int(user_id)}</code>")
+        return
+
+    if text.startswith("/reports"):
+        if not is_tester(user_id):
+            send_message(chat_id, "● Команда доступна только админу и тестерам.")
+            return
+        parts = text.split()
+        hrs = 24
+        if len(parts) > 1 and parts[1].isdigit():
+            hrs = max(1, min(720, int(parts[1])))
+        send_bug_digest_to([chat_id], since_hours=hrs, skip_if_empty=False)
+        return
+
+    if text.startswith("/testers") and is_admin(user_id):
+        rows = get_tester_ids()
+        if not rows:
+            send_message(chat_id, "● Список тестеров пуст.")
+        else:
+            body = "\n".join(f"• <code>{tid}</code>" + (f" — {html.escape(note)}" if note else "") for tid, note in rows)
+            send_message(chat_id, f"● <b>ТЕСТЕРЫ</b> (суточный дайджест в {DIGEST_HOUR_MSK}:00 МСК)\n\n{body}")
+        return
+
+    if text.startswith("/addtester") and is_admin(user_id):
+        parts = text.split(maxsplit=2)
+        if len(parts) < 2 or not parts[1].isdigit():
+            send_message(chat_id, "Формат: <code>/addtester 123456789 имя</code>")
+            return
+        tid = int(parts[1])
+        note = parts[2].strip()[:80] if len(parts) > 2 else ""
+        with get_conn() as conn:
+            conn.execute(
+                "INSERT INTO testers (user_id, note) VALUES (?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET note = excluded.note",
+                (tid, note),
+            )
+            conn.commit()
+        send_message(chat_id, f"✓ Добавил тестера <code>{tid}</code> ({html.escape(note or 'beta')}).")
+        return
+
+    if text.startswith("/deltester") and is_admin(user_id):
+        parts = text.split()
+        if len(parts) < 2 or not parts[1].isdigit():
+            send_message(chat_id, "Формат: <code>/deltester 123456789</code>")
+            return
+        tid = int(parts[1])
+        with get_conn() as conn:
+            conn.execute("DELETE FROM testers WHERE user_id = ?", (tid,))
+            conn.commit()
+        send_message(chat_id, f"✓ Удалил тестера <code>{tid}</code>.")
         return
 
     if text.startswith("/start"):
@@ -2467,6 +2665,7 @@ def main():
     ]}, timeout=15)
 
     send_startup_notices()
+    threading.Thread(target=daily_bug_digest_loop, name="daily-bug-digest", daemon=True).start()
 
     offset = 0
     while True:

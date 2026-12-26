@@ -79,10 +79,24 @@ public class NothingLogsActivity extends BaseFragment {
         });
         switchCard.addView(loggingSwitchCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
+        View swDiv = new View(context);
+        swDiv.setBackgroundColor(NothingTheme.divider());
+        switchCard.addView(swDiv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 16, 0, 16, 0));
+
+        TextCheckCell autoReportCell = new TextCheckCell(context);
+        autoReportCell.setBackgroundColor(0x00000000);
+        autoReportCell.setTextAndCheck("Автоотправка анонимных крашей", NothingCrashReporter.isAutoSendEnabled(), false);
+        autoReportCell.setOnClickListener(v -> {
+            boolean nv = !NothingCrashReporter.isAutoSendEnabled();
+            NothingCrashReporter.setAutoSendEnabled(nv);
+            autoReportCell.setChecked(nv);
+        });
+        switchCard.addView(autoReportCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         contentLayout.addView(switchCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 8));
 
         TextView switchDesc = new TextView(context);
-        switchDesc.setText("Локальная запись журнала отладки, сетевых запросов и трассировок ошибок. Помогает оперативно находить причины сбоев. Данные никуда не отправляются без вашего ведома.");
+        switchDesc.setText("При сбоях вырезаются телефоны, @юзернеймы, токены и chat_id. Уходит только стек-трейс, версия, модель и Android — тестеру раз в сутки в дайджесте.");
         switchDesc.setTextColor(NothingTheme.textMuted());
         switchDesc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         switchDesc.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(16));
@@ -200,7 +214,12 @@ public class NothingLogsActivity extends BaseFragment {
         logcatBtnRow.addView(copyLogcatBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 4, 0));
         logcatBtnRow.addView(exportAllBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 0, 0));
 
-        logcatCard.addView(logcatBtnRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        logcatCard.addView(logcatBtnRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        Button sendReportBtn = createSmallButton(context, "Отправить баг-репорт разработчику", v -> showSendReportDialog(context, crashReport));
+        sendReportBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(10), NothingTheme.COLOR_NOTHING_RED));
+        sendReportBtn.setTextColor(0xFFFFFFFF);
+        logcatCard.addView(sendReportBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         contentLayout.addView(logcatCard, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 4, 14, 16));
 
@@ -224,6 +243,29 @@ public class NothingLogsActivity extends BaseFragment {
         mainScrollView.addView(contentLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         fragmentView = mainScrollView;
         return fragmentView;
+    }
+
+    private void showSendReportDialog(Context context, String crashReport) {
+        if (getParentActivity() == null) return;
+        org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        b.setTitle("Отправить баг-репорт");
+        android.widget.EditText noteEdit = new android.widget.EditText(context);
+        noteEdit.setHint("Коротко опиши баг (что делал перед этим)");
+        noteEdit.setTextColor(NothingTheme.textPrimary());
+        noteEdit.setHintTextColor(NothingTheme.textMuted());
+        noteEdit.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        b.setView(noteEdit);
+        b.setPositiveButton("Отправить", (d, w) -> {
+            String note = noteEdit.getText() != null ? noteEdit.getText().toString().trim() : "";
+            String logTail = logcatTextView != null && logcatTextView.getText() != null ? logcatTextView.getText().toString() : "";
+            String payload = !TextUtils.isEmpty(crashReport) ? (crashReport + "\n--- LOGCAT ---\n" + logTail) : logTail;
+            String title = !TextUtils.isEmpty(note) ? note : (!TextUtils.isEmpty(crashReport) ? "Crash Report" : "Manual Bug Report");
+            NothingCrashReporter.reportAsync(!TextUtils.isEmpty(crashReport) ? "crash" : "manual", title, payload, note, (ok, msg) -> {
+                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show();
+            });
+        });
+        b.setNegativeButton("Отмена", null);
+        showDialog(b.create());
     }
 
     private Button createSmallButton(Context context, String label, View.OnClickListener onClickListener) {
