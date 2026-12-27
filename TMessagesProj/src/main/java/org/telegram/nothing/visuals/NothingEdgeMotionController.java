@@ -97,10 +97,11 @@ public final class NothingEdgeMotionController {
         int count = recyclerView.getChildCount();
         if (count == 0) return;
 
-        if (!enabled || recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
-            for (int i = 0; i < count; i++) {
-                resetChild(recyclerView.getChildAt(i));
-            }
+        if (!enabled
+                || recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE
+                || recyclerView.getWindowVisibility() != View.VISIBLE
+                || !recyclerView.isShown()) {
+            resetRecycler(recyclerView);
             return;
         }
 
@@ -265,8 +266,10 @@ public final class NothingEdgeMotionController {
             } else {
                 final Runnable[] self = new Runnable[1];
                 self[0] = () -> {
-                    if (recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
-                        settleRecycler(recyclerView);
+                    if (!recyclerView.isAttachedToWindow()
+                            || recyclerView.getWindowVisibility() != View.VISIBLE
+                            || recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                        resetRecycler(recyclerView);
                     } else {
                         recyclerView.postDelayed(self[0], 140L);
                     }
@@ -284,6 +287,12 @@ public final class NothingEdgeMotionController {
      */
     public static void settleRecycler(RecyclerView recyclerView) {
         if (recyclerView == null) return;
+        if (recyclerView.getWindowVisibility() != View.VISIBLE
+                || !recyclerView.isShown()
+                || !ValueAnimator.areAnimatorsEnabled()) {
+            resetRecycler(recyclerView);
+            return;
+        }
         Object existing = recyclerView.getTag(TAG_WATCHDOG);
         if (existing instanceof Runnable) {
             recyclerView.removeCallbacks((Runnable) existing);
@@ -360,6 +369,7 @@ public final class NothingEdgeMotionController {
             child.setScaleY(1f);
             child.setAlpha(1f);
             child.setTag(TAG_APPLIED, null);
+            child.invalidate();
         }
         if (child.getTag(TAG_HAPTIC_CROSSED) != null) {
             child.setTag(TAG_HAPTIC_CROSSED, null);

@@ -7220,54 +7220,207 @@ public class ChatActivity extends BaseFragment implements
                             && org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats()
                             && getSideMenuAlpha() < 1.f
                             && !(mcell instanceof ChatMessageCell && ((ChatMessageCell) mcell).isCompactLayout())) {
-                        // Draw user's own avatar (+ up to 2 3D orbiting gifts) on the right edge of outgoing messages
-                        TLRPC.User selfUser = getUserConfig().getCurrentUser();
-                        if (selfUser != null) {
-                            if (nothingSelfChatAvatar == null) {
-                                nothingSelfChatAvatar = new ImageReceiver(chatListView);
-                                nothingSelfChatAvatar.setRoundRadius(dp(17));
-                                AvatarDrawable selfDrawable = new AvatarDrawable();
-                                selfDrawable.setInfo(currentAccount, selfUser);
-                                nothingSelfChatAvatar.setForUserOrChat(selfUser, selfDrawable);
-                                nothingSelfChatAvatar.onAttachedToWindow();
+                        // Grouped sticky outgoing avatar (same logic as incoming avatars):
+                        // only the lowest visible message of a consecutive outgoing burst draws the avatar + gift orbits.
+                        final MessageObject.GroupedMessages groupedMessages = getValidGroupedMessage(message);
+                        boolean replaceAnimation = chatListView.isFastScrollAnimationRunning()
+                                || (groupedMessages != null && groupedMessages.transitionParams.backgroundChangeBounds);
+                        boolean skipSelfAvatar = false;
+                        if (mcell.drawPinnedBottom()) {
+                            int p;
+                            if (mcell.willRemovedAfterAnimation()) {
+                                p = chatScrollHelper.positionToOldView.indexOfValue(child);
+                                if (p >= 0) {
+                                    p = chatScrollHelper.positionToOldView.keyAt(p);
+                                }
+                            } else {
+                                ViewHolder holder = chatListView.getChildViewHolder(child);
+                                p = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
                             }
-                            boolean replaceAnimation = chatListView.isFastScrollAnimationRunning();
-                            float selfTx = mcell.getSlidingOffsetX();
-                            float outY = (replaceAnimation ? child.getTop() : child.getY());
-                            outY += (mcell instanceof ChatMessageCell) ? ((ChatMessageCell) mcell).getPaddingTopAnimated() : child.getPaddingTop();
-                            outY += (mcell instanceof ChatMessageCell) ? (cell.getLayoutHeight() + cell.getTransitionParams().deltaBottom) : child.getHeight();
-                            int maxY = chatListView.getMeasuredHeight() - chatListView.getPaddingBottom();
-                            if (outY > maxY) outY = maxY;
-                            float topBound = (replaceAnimation ? child.getTop() : child.getY()) + child.getPaddingTop();
-                            if (outY - dp(38) < topBound) outY = topBound + dp(38);
-                            int cellBottom = replaceAnimation ? child.getBottom() : (int) (mcell.getY() + mcell.getMeasuredHeight() + mcell.getDeltaBottom());
-                            if (outY > cellBottom) outY = cellBottom;
+                            if (p >= 0) {
+                                int nextPosition;
+                                if (groupedMessages != null && position != null) {
+                                    int idx = groupedMessages.posArray.indexOf(position);
+                                    int size = groupedMessages.posArray.size();
+                                    if ((position.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0) {
+                                        nextPosition = p - size + idx;
+                                    } else {
+                                        nextPosition = p - 1;
+                                        for (int a = idx + 1; a < size; a++) {
+                                            if (groupedMessages.posArray.get(a).minY > position.maxY) {
+                                                break;
+                                            } else {
+                                                nextPosition--;
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    nextPosition = p - 1;
+                                }
+                                View lowerView = null;
+                                if (mcell.willRemovedAfterAnimation()) {
+                                    lowerView = chatScrollHelper.positionToOldView.get(nextPosition);
+                                } else {
+                                    ViewHolder holder = chatListView.findViewHolderForAdapterPosition(nextPosition);
+                                    if (holder != null) {
+                                        lowerView = holder.itemView;
+                                    }
+                                }
+                                if (lowerView instanceof IMessageCell) {
+                                    MessageObject lowerMsg = ((IMessageCell) lowerView).getMessageObject();
+                                    if (lowerMsg != null && lowerMsg.isOutOwner() && !lowerMsg.deleted) {
+                                        skipSelfAvatar = true;
+                                    }
+                                }
+                            }
+                        }
+                        if (!skipSelfAvatar) {
+                            TLRPC.User selfUser = getUserConfig().getCurrentUser();
+                            if (selfUser != null) {
+                                if (nothingSelfChatAvatar == null) {
+                                    nothingSelfChatAvatar = new ImageReceiver(chatListView);
+                                    nothingSelfChatAvatar.setRoundRadius(dp(17));
+                                    AvatarDrawable selfDrawable = new AvatarDrawable();
+                                    selfDrawable.setInfo(currentAccount, selfUser);
+                                    nothingSelfChatAvatar.setForUserOrChat(selfUser, selfDrawable);
+                                    nothingSelfChatAvatar.onAttachedToWindow();
+                                }
+                                float selfTx = mcell.getSlidingOffsetX();
+                                int outY = (int) (replaceAnimation ? child.getTop() : child.getY());
+                                outY += (mcell instanceof ChatMessageCell) ? ((ChatMessageCell) mcell).getPaddingTopAnimated() : child.getPaddingTop();
+                                outY += (mcell instanceof ChatMessageCell) ? (cell.getLayoutHeight() + cell.getTransitionParams().deltaBottom) : child.getHeight();
+                                int maxY = chatListView.getMeasuredHeight() - chatListView.getPaddingBottom();
+                                if (outY > maxY) {
+                                    outY = maxY;
+                                }
 
-                            float avSize = dp(34);
-                            float avX = chatListView.getMeasuredWidth() - dp(40) + selfTx;
-                            float avY = outY - dp(38);
-                            nothingSelfChatAvatar.setImageCoords(avX, avY, avSize, avSize);
-                            nothingSelfChatAvatar.setAlpha(1f - getSideMenuAlpha());
+                                if (!replaceAnimation && child.getTranslationY() != 0) {
+                                    canvas.restore();
+                                }
 
-                            java.util.List<org.telegram.nothing.gifts.NothingGift> selfOrbitGifts = null;
-                            if (org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
-                                selfOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(selfUser.id);
-                            }
-                            final boolean hasSelfOrbit = selfOrbitGifts != null && !selfOrbitGifts.isEmpty();
-                            float ocx = avX + avSize * 0.5f;
-                            float ocy = avY + avSize * 0.5f;
-                            float orad = avSize * 0.5f;
-                            if (hasSelfOrbit) {
-                                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
-                                        canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, false
-                                );
-                            }
-                            nothingSelfChatAvatar.draw(canvas);
-                            if (hasSelfOrbit) {
-                                org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
-                                        canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, true
-                                );
-                                chatListView.postInvalidateDelayed(16);
+                                IMessageCell topCell = mcell;
+                                int topBound = (replaceAnimation ? child.getTop() : (int) child.getY()) + child.getPaddingTop();
+                                if (topCell.drawPinnedTop()) {
+                                    int p;
+                                    if (topCell.willRemovedAfterAnimation()) {
+                                        p = chatScrollHelper.positionToOldView.indexOfValue(child);
+                                        if (p >= 0) {
+                                            p = chatScrollHelper.positionToOldView.keyAt(p);
+                                        }
+                                    } else {
+                                        ViewHolder holder = chatListView.getChildViewHolder(child);
+                                        p = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
+                                    }
+                                    if (p >= 0) {
+                                        int tries = 0;
+                                        while (tries < 20) {
+                                            tries++;
+                                            int prevPosition;
+                                            if (groupedMessages != null && position != null && topCell == mcell) {
+                                                int idx = groupedMessages.posArray.indexOf(position);
+                                                if (idx < 0) {
+                                                    break;
+                                                }
+                                                if ((position.flags & MessageObject.POSITION_FLAG_TOP) != 0) {
+                                                    prevPosition = p + idx + 1;
+                                                } else {
+                                                    prevPosition = p + 1;
+                                                    for (int a = idx - 1; a >= 0; a--) {
+                                                        if (groupedMessages.posArray.get(a).maxY < position.minY) {
+                                                            break;
+                                                        } else {
+                                                            prevPosition++;
+                                                        }
+                                                    }
+                                                }
+                                            } else {
+                                                prevPosition = p + 1;
+                                            }
+                                            View upperView = null;
+                                            if (topCell.willRemovedAfterAnimation()) {
+                                                upperView = chatScrollHelper.positionToOldView.get(prevPosition);
+                                            } else {
+                                                ViewHolder holder = chatListView.findViewHolderForAdapterPosition(prevPosition);
+                                                if (holder != null) {
+                                                    upperView = holder.itemView;
+                                                }
+                                            }
+                                            if (upperView instanceof IMessageCell) {
+                                                IMessageCell upperCell = (IMessageCell) upperView;
+                                                MessageObject upperMsg = upperCell.getMessageObject();
+                                                if (upperMsg == null || !upperMsg.isOutOwner() || upperMsg.deleted) {
+                                                    break;
+                                                }
+                                                topBound = upperView.getTop() + upperView.getPaddingTop();
+                                                topCell = upperCell;
+                                                if (!topCell.drawPinnedTop()) {
+                                                    break;
+                                                }
+                                                p = prevPosition;
+                                            } else {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                if (outY - dp(38) < topBound) {
+                                    outY = topBound + dp(38);
+                                }
+                                if (!mcell.drawPinnedBottom()) {
+                                    int cellBottom = replaceAnimation ? child.getBottom() : (int) (mcell.getY() + mcell.getMeasuredHeight() + mcell.getDeltaBottom());
+                                    if (outY > cellBottom) {
+                                        outY = cellBottom;
+                                    }
+                                }
+
+                                canvas.save();
+                                if (mcell instanceof ChatMessageCell) {
+                                    final ChatMessageCell cmc = (ChatMessageCell) mcell;
+                                    if (cmc.getCurrentMessagesGroup() != null && cmc.getCurrentMessagesGroup().transitionParams.backgroundChangeBounds) {
+                                        outY -= (int) cmc.getTranslationY();
+                                    }
+                                }
+                                if (mcell.shouldDrawAlphaLayer()) {
+                                    nothingSelfChatAvatar.setAlpha((1f - getSideMenuAlpha()) * mcell.getAlpha());
+                                    canvas.scale(
+                                            mcell.getScaleX(), mcell.getScaleY(),
+                                            mcell.getX() + mcell.getPivotX(),
+                                            mcell.getY() + (mcell.getHeight() >> 1)
+                                    );
+                                } else {
+                                    nothingSelfChatAvatar.setAlpha(1f - getSideMenuAlpha());
+                                }
+
+                                float avSize = dp(34);
+                                float avX = chatListView.getMeasuredWidth() - dp(40) + selfTx;
+                                float avY = outY - dp(38);
+                                nothingSelfChatAvatar.setImageCoords(avX, avY, avSize, avSize);
+
+                                java.util.List<org.telegram.nothing.gifts.NothingGift> selfOrbitGifts = null;
+                                if (org.telegram.nothing.gifts.NothingGiftManager.isOrbitEnabledInChats()) {
+                                    selfOrbitGifts = org.telegram.nothing.gifts.NothingGiftManager.getEquippedGifts(selfUser.id);
+                                }
+                                final boolean hasSelfOrbit = selfOrbitGifts != null && !selfOrbitGifts.isEmpty();
+                                float ocx = avX + avSize * 0.5f;
+                                float ocy = avY + avSize * 0.5f;
+                                float orad = avSize * 0.5f;
+                                if (hasSelfOrbit) {
+                                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                            canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, false
+                                    );
+                                }
+                                nothingSelfChatAvatar.draw(canvas);
+                                if (hasSelfOrbit) {
+                                    org.telegram.nothing.gifts.NothingGiftOrbitRenderer.drawOrbits(
+                                            canvas, selfOrbitGifts, ocx, ocy, orad, selfUser.id, true
+                                    );
+                                    chatListView.postInvalidateDelayed(16);
+                                }
+                                canvas.restore();
+
+                                if (!replaceAnimation && child.getTranslationY() != 0) {
+                                    canvas.save();
+                                }
                             }
                         }
                     }

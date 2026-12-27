@@ -2258,6 +2258,39 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             lastTop = t;
             scrollAdditionalOffset = 0;
             parentPage.pageAdditionalOffset = 0;
+            if (getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(this);
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility != View.VISIBLE || getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(this);
+            }
+            if (visibility == View.VISIBLE) {
+                post(() -> {
+                    if (getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                        org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(this);
+                    }
+                });
+            }
+        }
+
+        @Override
+        public void onWindowFocusChanged(boolean hasWindowFocus) {
+            super.onWindowFocusChanged(hasWindowFocus);
+            if (!hasWindowFocus || getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(this);
+            }
+            if (hasWindowFocus) {
+                post(() -> {
+                    if (getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                        org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(this);
+                    }
+                });
+            }
         }
 
         @Override
@@ -7575,22 +7608,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterTabsViewBackground.invalidateDisplayList();
         }
         if (viewPages != null) {
-            final boolean edgeDlg = org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionEnabled()
-                    && org.telegram.nothing.visuals.NothingVisualsConfig.isEdgeMotionDialogs();
             final BaseFragment lastFragment = parentLayout != null ? parentLayout.getLastFragment() : null;
             final long returnedDialogId = lastFragment instanceof ChatActivity ? ((ChatActivity) lastFragment).getDialogId() : 0;
             for (int a = 0; a < viewPages.length; a++) {
-                if (viewPages[a].listView != null) {
-                    if (!edgeDlg) {
-                        org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[a].listView);
-                    } else {
-                        org.telegram.nothing.visuals.NothingEdgeMotionController.settleRecycler(viewPages[a].listView);
-                    }
+                final RecyclerListView lv = viewPages[a].listView;
+                if (lv != null) {
+                    org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(lv);
                 }
                 if (returnedDialogId != 0 && viewPages[a].getVisibility() == View.VISIBLE) {
                     viewPages[a].updateListAfterChat(returnedDialogId);
                 } else {
                     viewPages[a].dialogsAdapter.notifyDataSetChanged();
+                }
+                if (lv != null) {
+                    lv.post(() -> {
+                        if (lv.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                            org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(lv);
+                        }
+                    });
                 }
             }
         }
@@ -7844,6 +7879,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (viewPages != null) {
             for (int a = 0; a < viewPages.length; a++) {
+                if (viewPages[a].listView != null) {
+                    org.telegram.nothing.visuals.NothingEdgeMotionController.resetRecycler(viewPages[a].listView);
+                }
                 viewPages[a].dialogsAdapter.pause();
             }
         }
