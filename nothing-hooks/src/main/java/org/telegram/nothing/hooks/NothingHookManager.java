@@ -27,12 +27,16 @@ public class NothingHookManager {
         Log.i(TAG, "Initializing NothingGram visual engine and ART hooks...");
         NothingTheme.init(context);
         
-        try {
-            PineConfig.debug = false;
-            PineConfig.debuggable = false;
-            Log.i(TAG, "Pine ART method hooking engine initialized (version " + de.robv.android.xposed.XposedBridge.getXposedVersion() + ").");
-        } catch (Throwable t) {
-            Log.e(TAG, "Failed to initialize Pine ART hooks", t);
+        if (android.os.Build.VERSION.SDK_INT >= 37) {
+            Log.w(TAG, "Skipping Pine ART initialization on Android 17+ (API " + android.os.Build.VERSION.SDK_INT + ").");
+        } else {
+            try {
+                PineConfig.debug = false;
+                PineConfig.debuggable = false;
+                Log.i(TAG, "Pine ART method hooking engine initialized (version " + de.robv.android.xposed.XposedBridge.getXposedVersion() + ").");
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to initialize Pine ART hooks", t);
+            }
         }
 
         // Register hooks for theme overrides and custom shaders

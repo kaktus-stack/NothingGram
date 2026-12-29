@@ -803,6 +803,19 @@ public class NothingVisualsActivity extends BaseFragment {
         animOptionsContainer.addView(cursorDetails, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         textAnimMainCell.setOnClickListener(v -> {
+            if (!NothingTextAnimationController.isRuntimeHookSafe()) {
+                textAnimMainCell.setChecked(false);
+                animOptionsContainer.setVisibility(View.GONE);
+                android.widget.Toast.makeText(
+                        context,
+                        NothingLocale.tr(
+                                "Disabled on Android 17 (Pine ART hook crash in View.draw)",
+                                "Временно отключено на Android 17 (краш Pine ART-хуков в View.draw)"
+                        ),
+                        android.widget.Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
             boolean newVal = !animCtrl.isEnabled();
             animCtrl.setEnabled(newVal);
             textAnimMainCell.setChecked(newVal);

@@ -105,6 +105,10 @@ public class NothingHookBridge {
      * Hooks a specific Method or Constructor.
      */
     public static String hookMethod(String pluginId, Member method, PyObject beforeCb, PyObject afterCb, PyObject replaceCb, int priority) {
+        if (android.os.Build.VERSION.SDK_INT >= 37) {
+            NothingPluginLog.w("NothingHookBridge", "Pine ART hooks are disabled on Android 17+ (API " + android.os.Build.VERSION.SDK_INT + ") to prevent crashes.");
+            return null;
+        }
         if (method == null) {
             FileLog.e("NothingHookBridge: method is null");
             return null;

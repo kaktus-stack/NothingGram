@@ -45,14 +45,23 @@ public class NothingTextAnimationController {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    public static boolean isRuntimeHookSafe() {
+        // Pine 0.3.0 ART hooks on Android 17+ (API 37+) corrupt receiver objects or SIGSEGV in View.draw.
+        return android.os.Build.VERSION.SDK_INT < 37;
+    }
+
     public synchronized void init() {
-        if (!isEnabled()) {
+        if (!isRuntimeHookSafe() || !isEnabled()) {
             return;
         }
         start();
     }
 
     public synchronized void start() {
+        if (!isRuntimeHookSafe()) {
+            Log.w(TAG, "TextAnimationCore disabled on Android 17+ (API " + android.os.Build.VERSION.SDK_INT + ") due to Pine ART incompatibility.");
+            return;
+        }
         if (isLoaded && coreClass != null) {
             syncSettings();
             return;
@@ -137,10 +146,15 @@ public class NothingTextAnimationController {
     }
 
     public boolean isEnabled() {
-        return getPrefs().getBoolean("enabled", false);
+        return isRuntimeHookSafe() && getPrefs().getBoolean("enabled", false);
     }
 
     public void setEnabled(boolean enabled) {
+        if (enabled && !isRuntimeHookSafe()) {
+            Log.w(TAG, "Ignoring TextAnimation enable on Android 17+ (API " + android.os.Build.VERSION.SDK_INT + ").");
+            getPrefs().edit().putBoolean("enabled", false).apply();
+            return;
+        }
         getPrefs().edit().putBoolean("enabled", enabled).apply();
         if (enabled) {
             start();
