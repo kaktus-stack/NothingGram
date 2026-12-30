@@ -13965,7 +13965,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!reactionsLayoutInBubble.isEmpty && (currentPosition == null || ((currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0 && (currentPosition.flags & MessageObject.POSITION_FLAG_LEFT) != 0)) && !reactionsLayoutInBubble.isSmall) {
             if (currentMessageObject.type == MessageObject.TYPE_EMOJIS || currentMessageObject.isAnimatedEmoji() || currentMessageObject.isAnyKindOfSticker()) {
                 if (currentMessageObject.isOutOwner()) {
-                    reactionsLayoutInBubble.x = getMeasuredWidth() - reactionsLayoutInBubble.width - dp(16);//AndroidUtilities.displaySize.x - maxWidth - dp(17);
+                    final int refW = layoutWidth > 0 ? layoutWidth : (
+                            !isCompactLayout() && org.telegram.nothing.gifts.NothingGiftManager.isShowOwnAvatarInChats()
+                                    ? Math.max(dp(120), getMeasuredWidth() - dp(44))
+                                    : getMeasuredWidth()
+                    );
+                    reactionsLayoutInBubble.x = refW - reactionsLayoutInBubble.width - dp(16);
                 } else {
                     reactionsLayoutInBubble.x = getCurrentBackgroundLeft();
                 }

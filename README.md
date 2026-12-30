@@ -7,7 +7,8 @@
 [English](#english) • [Русский](#русский)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-red.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![CI/CD Build](https://github.com/kaktus-nothing/NothingGram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kaktus-nothing/NothingGram/actions/workflows/build-apk.yml)
+[![Version](https://img.shields.io/badge/Version-v0.2.4_(1285)-D71921.svg)](https://github.com/kaktus-stack/NothingGram/releases/tag/v0.2.4)
+[![CI/CD Build](https://github.com/kaktus-stack/NothingGram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kaktus-stack/NothingGram/actions/workflows/build-apk.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android-black.svg?logo=android)](#tech-stack)
 [![Style](https://img.shields.io/badge/Style-Nothing_OS_%2B_Material_3-lightgrey.svg)](#features)
 
@@ -32,6 +33,14 @@
 - **Hybrid In-Process Plugin Engine**:
   - **Python (via Chaquopy)**: Write userbots, parsers, and quick automation scripts on the fly.
   - **Java / Kotlin (DEX)**: High-speed plugins with direct access to Telegram internal memory, TDLib/Mtproto methods, and UI hierarchy.
+- **NothingGram Gifts & Device Badges**:
+  - Collectible gifts with 3D interlocking orbits around avatars (chats, profiles, and settings).
+  - Connected phone model badge next to nicknames.
+- **Liquid Glass Studio & Edge Motion**:
+  - Unified glass rules across chat list header, folder tabs, and floating bottom navigation bar.
+  - Hardware-accelerated scroll-edge animations with tactile feedback and automatic wake alignment.
+- **Built-in Extras & Stability**:
+  - New Year 2026→2027 pixel-art quest event, Space Shooter mini-game with persistent upgrades, and opt-in crash reporter (`NothingCrashReporter`) with automatic Android 17 (API 37) Pine ART safety guard.
 - **🔴 Revolutionary `.nplug` Ecosystem & AI Code Auditor**:
   - Tap any `.nplug` file in any chat to open the frosted glass installation sheet.
   - Inspect plugin archive contents and source code on the fly.
@@ -60,6 +69,14 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 - **Гибридный движок плагинов**:
   - **Python (через Chaquopy)**: Написание скриптов, быстрых юзерботов и триггеров на лету.
   - **Java / Kotlin (DEX)**: Полноценные производительные плагины, работающие прямо в памяти клиента с доступом к внутренним методам Telegram (`MessagesController`, сетевой стек, хуки интерфейса).
+- **Подарки NothingGram и бейджи устройств**:
+  - Коллекционные подарки с 3D-орбитами вокруг аватарок (в чатах, профиле и настройках).
+  - Отображение модели телефона рядом с ником.
+- **Liquid Glass Studio и Edge Motion**:
+  - Единые правила матового стекла для шапки чатов, вкладок папок и нижней панели.
+  - Плавная краевая анимация списка чатов с тактильным откликом и автовыравниванием после блокировки/разблокировки экрана.
+- **Встроенные фишки и стабильность**:
+  - Новогодний пиксельный квест 2026→2027, мини-игра про космос с прокачкой и опциональный краш-репортер (`NothingCrashReporter`) с защитой от крашей Pine ART-хуков на Android 17 (API 37).
 - **🔴 Экосистема `.nplug` и встроенный ИИ-Аудитор Безопасности**:
   - Нажатие на файл `.nplug` в чате открывает всплывающую стеклянную панель установки.
   - Предпросмотр дерева файлов архива и исходного кода плагина.
@@ -81,5 +98,5 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 ---
 
 <div align="center">
-<sub>Crafted with passion by <a href="https://github.com/kaktus-nothing">kaktus-nothing</a></sub>
+<sub>Crafted with passion by <a href="https://github.com/kaktus-stack">kaktus-stack</a></sub>
 </div>
