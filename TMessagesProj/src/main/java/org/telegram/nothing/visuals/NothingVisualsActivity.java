@@ -51,9 +51,9 @@ public class NothingVisualsActivity extends BaseFragment {
 
     private static String[] getTextParticleStyles() {
         if (NothingLocale.isRussian()) {
-            return new String[]{"⚫ Точки", "✨ Искры", "❄️ Снежинки", "🌸 Сакура", "🔤 Символы"};
+            return new String[]{"⚫ Точки", "✨ Искры", "❄️ Снег", "🌸 Сакура", "🔤 Символы", "◉ Глифы", "🔥 Угли"};
         } else {
-            return new String[]{"⚫ Dots", "✨ Sparks", "❄️ Snowflakes", "🌸 Sakura", "🔤 Symbols"};
+            return new String[]{"⚫ Dots", "✨ Sparks", "❄️ Snow", "🌸 Sakura", "🔤 Symbols", "◉ Glyphs", "🔥 Embers"};
         }
     }
 
@@ -548,6 +548,25 @@ public class NothingVisualsActivity extends BaseFragment {
         // Start typing demo loop
         startTypingDemo(previewInput);
 
+        // --- QUICK 1-TAP PRESETS ---
+        animOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("Quick presets", "Быстрые пресеты")));
+        final String[] presetLabels = {"Nothing", "Silk", "Sakura", "Turbo"};
+        final String[] presetKeys = {"nothing", "silk", "sakura", "turbo"};
+        animOptionsContainer.addView(createSegmentedPillSelector(
+                context,
+                presetLabels,
+                -1,
+                index -> {
+                    animCtrl.applyPreset(presetKeys[index]);
+                    android.widget.Toast.makeText(
+                            context,
+                            NothingLocale.tr("Preset applied: ", "Применён пресет: ") + presetLabels[index],
+                            android.widget.Toast.LENGTH_SHORT
+                    ).show();
+                    presentFragment(new NothingVisualsActivity(), true);
+                }
+        ));
+
         // --- SUB-HEADER: ПАРАМЕТРЫ СИМВОЛОВ ---
         animOptionsContainer.addView(createCardSubheader(context, NothingLocale.tr("Letter appearance", "Появление букв")));
 
@@ -803,19 +822,6 @@ public class NothingVisualsActivity extends BaseFragment {
         animOptionsContainer.addView(cursorDetails, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         textAnimMainCell.setOnClickListener(v -> {
-            if (!NothingTextAnimationController.isRuntimeHookSafe()) {
-                textAnimMainCell.setChecked(false);
-                animOptionsContainer.setVisibility(View.GONE);
-                android.widget.Toast.makeText(
-                        context,
-                        NothingLocale.tr(
-                                "Disabled on Android 17 (Pine ART hook crash in View.draw)",
-                                "Временно отключено на Android 17 (краш Pine ART-хуков в View.draw)"
-                        ),
-                        android.widget.Toast.LENGTH_LONG
-                ).show();
-                return;
-            }
             boolean newVal = !animCtrl.isEnabled();
             animCtrl.setEnabled(newVal);
             textAnimMainCell.setChecked(newVal);
@@ -1060,7 +1066,7 @@ public class NothingVisualsActivity extends BaseFragment {
                 "NothingGram — pure aesthetics.",
                 "Плавный ввод текста 120 FPS.",
                 "AMOLED Black & NDot typography.",
-                "Pine ART хуки в действии."
+                "120 FPS нативный движок."
         };
         final int[] state = new int[]{0, 0, 0}; // phraseIdx, charIdx, isDeleting (0=typing, 1=deleting)
 

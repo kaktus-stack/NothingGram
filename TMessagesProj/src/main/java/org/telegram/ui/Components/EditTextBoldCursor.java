@@ -161,6 +161,7 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     boolean drawInMaim;
     ShapeDrawable cursorDrawable;
+    private final org.telegram.nothing.visuals.textanim.NothingTextAnimator nothingTextAnimator;
 
     private List<TextWatcher> registeredTextWatchers = new ArrayList<>();
     private boolean isTextWatchersSuppressed = false;
@@ -221,6 +222,8 @@ public class EditTextBoldCursor extends EditTextEffects {
             setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }
         init();
+        nothingTextAnimator = new org.telegram.nothing.visuals.textanim.NothingTextAnimator(this);
+        super.addTextChangedListener(nothingTextAnimator.getWatcher());
     }
 
     public void useAnimatedTextDrawable() {
@@ -916,6 +919,10 @@ public class EditTextBoldCursor extends EditTextEffects {
         }
 
         int topPadding = getExtendedPaddingTop();
+        int ntaOrigX = getTotalPaddingLeft();
+        int ntaVoff = (getGravity() & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.TOP
+                ? (getTotalPaddingTop() - topPadding) : 0;
+        int ntaOrigY = topPadding + ntaVoff;
         InlineMathController inlineMath = getInlineMath();
         int mathLeft = inlineMath == null ? 0 : getTotalPaddingLeft();
         int mathTop = inlineMath == null ? 0 : getTotalPaddingTop();
@@ -939,6 +946,9 @@ public class EditTextBoldCursor extends EditTextEffects {
         canvas.save();
         if (inlineMath != null) {
             inlineMath.clipReplacedParagraph(canvas, mathTop);
+        }
+        if (nothingTextAnimator != null) {
+            nothingTextAnimator.beforeSuperDraw(canvas, ntaOrigX, ntaOrigY);
         }
         canvas.translate(0, topPadding);
         try {
@@ -1049,6 +1059,9 @@ public class EditTextBoldCursor extends EditTextEffects {
         if (inlineMath != null) {
             inlineMath.draw(canvas, mathLeft, mathTop, getScrollY(), getScrollY() + getMeasuredHeight());
         }
+        if (nothingTextAnimator != null) {
+            nothingTextAnimator.afterSuperDraw(canvas, ntaOrigX, ntaOrigY);
+        }
         if (lineVisible && lineColor != 0) {
             int lineWidth = dp(1);
             boolean wasLineActive = lineActive;
@@ -1121,6 +1134,9 @@ public class EditTextBoldCursor extends EditTextEffects {
     }
 
     protected void drawCursor(Canvas canvas, GradientDrawable drawable) {
+        if (nothingTextAnimator != null && nothingTextAnimator.drawCursor(canvas, drawable, cursorColor)) {
+            return;
+        }
         drawable.draw(canvas);
     }
 
@@ -1208,6 +1224,9 @@ public class EditTextBoldCursor extends EditTextEffects {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (nothingTextAnimator != null) {
+            nothingTextAnimator.onDetached();
+        }
         attachedToWindow = null;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Choreographer60FpsContent.getInstance().removeFrameCallback(invalidateCallback);
