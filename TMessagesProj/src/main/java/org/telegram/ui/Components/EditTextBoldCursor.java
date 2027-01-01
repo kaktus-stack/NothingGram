@@ -919,9 +919,19 @@ public class EditTextBoldCursor extends EditTextEffects {
         }
 
         int topPadding = getExtendedPaddingTop();
-        int ntaOrigX = getTotalPaddingLeft();
-        int ntaVoff = (getGravity() & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.TOP
-                ? (getTotalPaddingTop() - topPadding) : 0;
+        int ntaOrigX = getCompoundPaddingLeft();
+        int ntaVoff = 0;
+        if ((getGravity() & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.TOP) {
+            if (getVerticalOffsetMethod != null) {
+                try {
+                    ntaVoff = (int) getVerticalOffsetMethod.invoke(this, false);
+                } catch (Throwable ignored) {
+                    ntaVoff = getTotalPaddingTop() - topPadding;
+                }
+            } else {
+                ntaVoff = getTotalPaddingTop() - topPadding;
+            }
+        }
         int ntaOrigY = topPadding + ntaVoff;
         InlineMathController inlineMath = getInlineMath();
         int mathLeft = inlineMath == null ? 0 : getTotalPaddingLeft();
