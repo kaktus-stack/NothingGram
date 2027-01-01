@@ -7,7 +7,7 @@
 [English](#english) • [Русский](#русский)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-red.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Version](https://img.shields.io/badge/Version-v0.2.4_(1285)-D71921.svg)](https://github.com/kaktus-stack/NothingGram/releases/tag/v0.2.4)
+[![Version](https://img.shields.io/badge/Version-v0.2.4.1_(1287)-D71921.svg)](https://github.com/kaktus-stack/NothingGram/releases/tag/v0.2.4.1)
 [![CI/CD Build](https://github.com/kaktus-stack/NothingGram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/kaktus-stack/NothingGram/actions/workflows/build-apk.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android-black.svg?logo=android)](#tech-stack)
 [![Style](https://img.shields.io/badge/Style-Nothing_OS_%2B_Material_3-lightgrey.svg)](#features)
@@ -40,7 +40,7 @@
   - Unified glass rules across chat list header, folder tabs, and floating bottom navigation bar.
   - Hardware-accelerated scroll-edge animations with tactile feedback and automatic wake alignment.
 - **Built-in Extras & Stability**:
-  - New Year 2026→2027 pixel-art quest event, Space Shooter mini-game with persistent upgrades, and opt-in crash reporter (`NothingCrashReporter`) with automatic Android 17 (API 37) Pine ART safety guard.
+  - New Year 2026→2027 pixel-art quest event, Space Shooter mini-game with persistent upgrades, native Canvas typing animations (zero Pine `View.draw` hooks), and opt-in crash reporter (`NothingCrashReporter`) with Android 17 (API 37) Pine ART safety guard.
 - **🔴 Revolutionary `.nplug` Ecosystem & AI Code Auditor**:
   - Tap any `.nplug` file in any chat to open the frosted glass installation sheet.
   - Inspect plugin archive contents and source code on the fly.
@@ -76,7 +76,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.
   - Единые правила матового стекла для шапки чатов, вкладок папок и нижней панели.
   - Плавная краевая анимация списка чатов с тактильным откликом и автовыравниванием после блокировки/разблокировки экрана.
 - **Встроенные фишки и стабильность**:
-  - Новогодний пиксельный квест 2026→2027, мини-игра про космос с прокачкой и опциональный краш-репортер (`NothingCrashReporter`) с защитой от крашей Pine ART-хуков на Android 17 (API 37).
+  - Новогодний пиксельный квест 2026→2027, мини-игра про космос с прокачкой, нативные Canvas-анимации печати (без Pine-хуков `View.draw`) и опциональный краш-репортер (`NothingCrashReporter`) с защитой от крашей Pine ART-хуков на Android 17 (API 37).
 - **🔴 Экосистема `.nplug` и встроенный ИИ-Аудитор Безопасности**:
   - Нажатие на файл `.nplug` в чате открывает всплывающую стеклянную панель установки.
   - Предпросмотр дерева файлов архива и исходного кода плагина.
